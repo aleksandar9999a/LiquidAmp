@@ -1,0 +1,42 @@
+---
+description: React component, file, and StyleSheet conventions
+alwaysApply: true
+---
+
+# React components
+
+- Function declarations for components. One component per file.
+- Named exports only. The one exception is a file in `src/app/`: it default-exports one feature screen and has no other code.
+- Callbacks and local helpers may be arrow functions.
+- Component files are PascalCase and match the component: `PlayerView.tsx`.
+- Hooks and utils are camelCase: `usePlayer.ts`, `formatTime.ts`.
+- Styles live in the same file, below the component, in `StyleSheet.create`.
+
+```tsx
+import { StyleSheet, Text, View } from 'react-native'
+
+import { Track } from '../model/Track'
+
+
+type PlayerViewProps = {
+  track: Track
+}
+
+export function PlayerView({ track }: PlayerViewProps) {
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>{track.title}</Text>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  title: {
+    fontSize: 16,
+  },
+})
+
+```

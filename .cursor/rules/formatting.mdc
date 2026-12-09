@@ -1,0 +1,33 @@
+---
+description: LiquidAmp formatting — no semicolons, quotes, and blank lines
+alwaysApply: true
+---
+
+# Formatting
+
+Prettier, once the project exists: `semi: false`, `singleQuote: true`, `trailingComma: "all"`, `printWidth: 100`, `tabWidth: 2`.
+
+- No statement semicolons. Keep the semicolons inside `for (;;)`. They are part of the syntax.
+- Do not start a statement with `(` or `[`. That pattern needs a leading semicolon.
+- `const` by default. Use `let` only when the binding changes. Never `var`.
+- Two blank lines between the import block and the first line of code.
+- The file ends with one blank line.
+- Always write those two blank lines. Do not collapse them when editing.
+
+```tsx
+import { Platform } from 'react-native'
+
+
+const seekStepSeconds = 5
+
+export function seekMarkers() {
+  const markers: number[] = []
+
+  for (let step = 0; step < seekStepSeconds; step += 1) {
+    markers.push(step)
+  }
+
+  return Platform.OS === 'web' ? [] : markers
+}
+
+```

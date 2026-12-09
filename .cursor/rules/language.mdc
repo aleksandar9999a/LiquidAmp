@@ -1,0 +1,16 @@
+---
+description: English language and naming for LiquidAmp code and commits
+alwaysApply: true
+---
+
+# Language and naming
+
+- Identifiers, comments, commit messages, and docs are English.
+- A comment is one `//` line and only for a non-obvious why. No block comments. No JSDoc.
+- Booleans start with `is`, `has`, or `can`.
+- Replace magic numbers with named constants.
+
+```tsx
+// Keeps the deck time from jumping when the stream buffers.
+const displayedPosition = isBuffering ? lastStablePosition : position
+```

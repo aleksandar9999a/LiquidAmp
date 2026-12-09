@@ -1,0 +1,46 @@
+---
+description: LiquidAmp commit messages and GitHub pull requests
+alwaysApply: true
+---
+
+# Git
+
+GitHub. The integration branch is `dev`. A task branch is `feature/<kebab-name>`, cut from `dev`. Do not commit on `dev`.
+
+## Commits
+
+English. Imperative subject, no trailing period, about 72 characters.
+
+The body has two parts:
+
+- What changed: the behavior that changed
+- How to test: the steps that show the change works
+
+One commit per task. A fix after the manual check is a new commit on the same branch. Commit after ESLint, TypeScript, and unit tests pass. Do not push until the pull request. Do not commit secrets.
+
+```
+Show the current track title on the lock screen
+
+What changed:
+- Write the active track title into the lock screen metadata when playback starts
+- Clear the title when playback stops
+
+How to test:
+- Play a track, lock the phone, and confirm the title matches the track
+- Skip to the next track and confirm the lock screen title updates
+```
+
+## Pull requests
+
+Open a pull request into `dev` only after the user approves the manual check. The title uses the commit subject style. The body has the same two parts.
+
+```
+## What changed
+- Write the active track title into the lock screen metadata when playback starts
+- Clear the title when playback stops
+
+## How to test
+- [ ] Play a track, lock the phone, and confirm the title matches the track
+- [ ] Skip to the next track and confirm the lock screen title updates
+- [ ] ESLint, TypeScript, and unit tests passed
+```

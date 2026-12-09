@@ -1,0 +1,27 @@
+---
+description: LiquidAmp control flow — switch is forbidden, enum is allowed
+alwaysApply: true
+---
+
+# Control flow
+
+`switch` is forbidden. Use `if` / `else if`, or a lookup record when every branch is a value.
+
+```tsx
+export enum PlaybackState {
+  Playing = 'playing',
+  Paused = 'paused',
+  Stopped = 'stopped',
+}
+
+const labelByState: Record<PlaybackState, string> = {
+  [PlaybackState.Playing]: 'Playing',
+  [PlaybackState.Paused]: 'Paused',
+  [PlaybackState.Stopped]: 'Stopped',
+}
+
+export function labelFor(state: PlaybackState) {
+  return labelByState[state]
+}
+
+```
