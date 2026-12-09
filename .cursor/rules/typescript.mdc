@@ -1,0 +1,30 @@
+---
+description: TypeScript strictness for LiquidAmp
+alwaysApply: true
+---
+
+# TypeScript
+
+- `strict: true`. No `any`. No non-null assertions (`!`).
+- Omit a return type when the returned expression already makes it obvious. Annotate it when branches would widen a public result.
+- `enum` is allowed. A string union is allowed. Do not use `const enum`. Babel in Expo does not inline it.
+- Do not enable `verbatimModuleSyntax`.
+- Import a type with a normal import. Do not write `import type` or `import { type X }`.
+- `export type` stays allowed. Expo `isolatedModules` needs it for a type-only export.
+- Async work uses `async` / `await`.
+
+```tsx
+import { Track } from '../model/Track'
+
+
+export enum PlaybackState {
+  Playing = 'playing',
+  Paused = 'paused',
+  Stopped = 'stopped',
+}
+
+export function titleOf(track: Track) {
+  return track.title
+}
+
+```

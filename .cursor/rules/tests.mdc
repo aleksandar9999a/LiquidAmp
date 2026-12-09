@@ -1,0 +1,29 @@
+---
+description: How LiquidAmp unit tests are written
+alwaysApply: true
+---
+
+# Tests
+
+- Jest with `jest-expo`. A component or hook test uses `@testing-library/react-native`.
+- Put `Name.test.ts` or `Name.test.tsx` beside the file it tests.
+- Test the public behavior. Do not export a function only so a test can reach it.
+- `describe` names the unit. `it` states the behavior in English.
+- One behavior per `it`. Mock only an edge: audio, filesystem, clock, or navigation.
+- Do not mock the unit under test, Valtio, or React.
+- No snapshot tests.
+- Code rules apply inside a test: no `any`, no `!`, no `import type`, no `switch`, no statement semicolons.
+
+```ts
+import { nextPosition } from './nextPosition'
+
+
+const seekStepSeconds = 5
+
+describe('nextPosition', () => {
+  it('moves forward by the seek step', () => {
+    expect(nextPosition(10, true)).toBe(10 + seekStepSeconds)
+  })
+})
+
+```

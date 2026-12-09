@@ -1,0 +1,46 @@
+---
+description: LiquidAmp architecture — features, routing, audio, glass, and persistence
+alwaysApply: true
+---
+
+# Architecture
+
+iOS and Android. No web. v1 is local files, playlists, and a library with search and bookmarks. No radio.
+
+## Folders
+
+- `src/app/` is expo-router. A route file default-exports one feature screen and has no other code. This is the only default export in the project.
+- `src/features/player/` plays audio. `src/features/library/` is local files, search, and bookmarks. `src/features/playlists/` is playlists.
+- Each feature holds `NameScreen.tsx`, `components/`, `hooks/`, and `state/`.
+- `src/features/player/audio/` is the only folder that imports `expo-audio`.
+- `src/ui/` is shared UI and the only folder that imports `expo-glass-effect` and `expo-blur`.
+- `src/model/` holds shared types such as `Track`.
+
+## Dependencies
+
+- `library` and `playlists` may call `player`. `player` imports neither.
+- Features may import `src/ui` and `src/model`. `src/ui` imports no feature.
+- Screens call the player audio module. They do not import `expo-audio`.
+
+## Audio
+
+- Playback uses `expo-audio`, including background playback and lock screen controls.
+- The player instance and the queue live in module scope inside `audio/`, not in a React effect.
+- `audio/` writes playback state. UI reads it from `player/state/`.
+
+## Glass
+
+- On iOS 26 and later, `GlassView` renders only when the glass API is available, liquid glass is available, and reduce transparency is off.
+- Android and older iOS use the shared fallback in `src/ui/`.
+- Screens do not branch on the glass API.
+
+## Persistence
+
+- The library index, playlists, and bookmarks persist on the device. No account.
+
+## State
+
+- Valtio `2.3.2` or newer. Older 2.x breaks on Hermes.
+- Each feature has one proxy in its `state/` folder. Render reads `useSnapshot`. Writes go to the proxy, outside render.
+- `audio/` may write the player proxy directly.
+- Ephemeral UI state may stay in `useState`. Feature state does not.

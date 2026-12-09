@@ -1,0 +1,34 @@
+---
+description: Relative imports and ESLint rules for LiquidAmp
+alwaysApply: true
+---
+
+# Imports and lint
+
+- Relative paths only. No `@/` alias. No `index.ts` barrel files.
+- Order: external packages, then parent imports, then sibling imports. One blank line between groups.
+- Two blank lines after the last import, before code.
+
+When the Expo project is initialized, Prettier owns formatting and ESLint owns the rest.
+
+- Unused imports and variables are errors.
+- `@typescript-eslint/no-explicit-any` and `no-non-null-assertion` are errors.
+- `@typescript-eslint/consistent-type-imports` uses `prefer: "no-type-imports"`.
+- `@typescript-eslint/consistent-type-exports` may require `export type`.
+- `no-restricted-syntax` forbids `SwitchStatement`.
+- Do not add a rule that requires `import type`.
+
+```tsx
+import { useState } from 'react'
+
+import { Track } from '../model/Track'
+import { formatTime } from './formatTime'
+
+
+export function useTrackLabel(track: Track) {
+  const [isExpanded, setIsExpanded] = useState(false)
+
+  return { isExpanded, setIsExpanded, label: formatTime(track.duration) }
+}
+
+```
