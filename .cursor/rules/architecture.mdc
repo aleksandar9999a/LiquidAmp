@@ -10,9 +10,9 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 ## Folders
 
 - `src/app/` is expo-router. A route file default-exports one feature screen and has no other code. This is the only default export in the project.
-- `src/features/player/` plays audio. `src/features/library/` is local files, search, and bookmarks. `src/features/playlists/` is playlists.
+- `src/features/player/` plays audio. `src/features/library/` is local files, search, and bookmarks. `src/features/playlists/` is playlists. `src/features/localization/` holds the shipped dictionaries and the saved language.
 - Each feature holds `ui/`, `hooks/`, `dataSources/`, and `types/`.
-- Each unit has its own folder. A component, a screen, a type, an enum, and a test double have no test. Every other module has its test beside it.
+- Each unit has its own folder. A component, a screen, a type, an enum, a test double, and a locale dictionary have no test. Every other module has its test beside it.
 - `types/` holds the feature types.
 - `ui/components/` holds components. A component lives in `ui/components/NameView/NameView.tsx`. `ui/screens/` holds screens. A screen lives in `ui/screens/NameScreen/NameScreen.tsx`.
 - `dataSources/` holds data sources only. Each one is its own folder, `dataSources/nameDataSource/nameDataSource.ts`, with its test beside it. A data source delivers data.
@@ -24,7 +24,7 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 ## Dependencies
 
 - `library` and `playlists` may call `player`. `player` imports neither.
-- Features may import `src/features/theme/ui` and `src/model`. Theme UI components import no other feature.
+- Features may import `src/features/theme/ui`, `useLocalization`, `setLanguage`, and `src/model`. Theme UI components import no other feature. A screen passes translated strings into them.
 - Screens call the player audio module. They do not import `expo-audio`.
 
 ## Audio
@@ -41,7 +41,13 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 
 ## Persistence
 
-- The library index, playlists, and bookmarks persist on the device. No account.
+- The library index, playlists, bookmarks, and the chosen language persist on the device. No account.
+
+## Localization
+
+- English and Bulgarian ship in the app. English is the default.
+- A user-facing string is a key on the localization dictionary. Both languages define every key.
+- `loadLocalization()` runs before the first screen. `setLanguage` writes the choice and updates the proxy.
 
 ## State
 

@@ -17,7 +17,8 @@ Review the change against the `code-standards` skill and `.cursor/rules/`. Repor
 - `player` importing `library` or `playlists`
 - Feature state kept in `useState`, or a render that reads a Valtio proxy instead of `useSnapshot`
 - `useMemo` or `useCallback` without a `//` comment that says why the compiler cannot memoize the value
-- A component or a screen with a test, or a data source, hook, or other non-component module with no colocated test
+- An inline function in a JSX prop
+- A component, a screen, or a locale dictionary with a test, or a data source, hook, or other non-component module with no colocated test
 - A snapshot test, or a mock of the unit under test
 - An import wrapped onto more than one line, or an import group missing its `//` name or placed out of order
 - A function parameter list split across lines

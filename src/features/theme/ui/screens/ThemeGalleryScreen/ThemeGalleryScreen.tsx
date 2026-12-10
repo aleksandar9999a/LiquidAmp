@@ -25,9 +25,11 @@ import { ToolButtonView } from '../../components/ToolButtonView/ToolButtonView'
 import { TransportButtonView } from '../../components/TransportButtonView/TransportButtonView'
 
 // DataSources
+import { languages, setLanguage } from '../../../../localization/dataSources/localizationDataSource/localizationDataSource'
 import { setGlassMode } from '../../../dataSources/themeDataSource/themeDataSource'
 
 // Types
+import { Language } from '../../../../localization/types/language/language'
 import { GlassMode } from '../../../types/glassMode/glassMode'
 
 // Third-Party Libs
@@ -35,6 +37,7 @@ import { SymbolView } from 'expo-symbols'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 // Hooks
+import { useLocalization } from '../../../../localization/hooks/useLocalization/useLocalization'
 import { useTheme } from '../../../hooks/useTheme/useTheme'
 
 
@@ -51,12 +54,108 @@ const playlistsTab = 'playlists'
 
 export function ThemeGalleryScreen() {
   const theme = useTheme()
+  const localization = useLocalization()
   const [pressedName, setPressedName] = useState('None')
   const [isShuffleOn, setIsShuffleOn] = useState(true)
   const [isFilterOn, setIsFilterOn] = useState(true)
   const [isTransportOn, setIsTransportOn] = useState(true)
   const [segment, setSegment] = useState(songsSegment)
   const [tab, setTab] = useState(libraryTab)
+
+  function handlePausePress() {
+    setPressedName('Pause')
+  }
+
+  function handleShufflePress() {
+    setPressedName('Shuffle')
+  }
+
+  function handleAllPress() {
+    setIsFilterOn((isActive) => !isActive)
+    setPressedName('All')
+  }
+
+  function handleMorePress() {
+    setPressedName('More')
+  }
+
+  function handleNextPress() {
+    setPressedName('Next')
+  }
+
+  function handleClearPress() {
+    setPressedName('Clear')
+  }
+
+  function handlePreviousPress() {
+    setPressedName('Previous')
+  }
+
+  function handlePlayPress() {
+    setIsTransportOn((isActive) => !isActive)
+    setPressedName('Play')
+  }
+
+  function handleShuffleChipPress() {
+    setIsShuffleOn((isActive) => !isActive)
+    setPressedName('SHUFFLE')
+  }
+
+  function handleMarkPress() {
+    setPressedName('MARK')
+  }
+
+  function handleAddPress() {
+    setPressedName('ADD')
+  }
+
+  function handleSongsPress() {
+    setSegment(songsSegment)
+    setPressedName('Songs')
+  }
+
+  function handleAlbumsPress() {
+    setSegment(albumsSegment)
+    setPressedName('Albums')
+  }
+
+  function handleLibraryPress() {
+    setTab(libraryTab)
+    setPressedName('Library')
+  }
+
+  function handlePlaylistsPress() {
+    setTab(playlistsTab)
+    setPressedName('Playlists')
+  }
+
+  function handleGlassPress() {
+    setGlassMode(GlassMode.Glass)
+    setPressedName('Glass')
+  }
+
+  function handleBlurPress() {
+    setGlassMode(GlassMode.Blur)
+    setPressedName('Blur')
+  }
+
+  function handleSolidPress() {
+    setGlassMode(GlassMode.Solid)
+    setPressedName('Solid')
+  }
+
+  function handleEnglishPress() {
+    setLanguage(Language.English)
+  }
+
+  function handleBulgarianPress() {
+    setLanguage(Language.Bulgarian)
+  }
+
+  const pressByLanguage: Record<Language, () => void> = {
+    [Language.English]: handleEnglishPress,
+    [Language.Bulgarian]: handleBulgarianPress,
+  }
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.color.board }]}>
@@ -121,10 +220,8 @@ export function ThemeGalleryScreen() {
                 tintColor={primaryLabelColor}
               />
             }
-            label="Pause"
-            onPress={() => {
-              setPressedName('Pause')
-            }}
+            label={localization.dict.pause}
+            onPress={handlePausePress}
             size="large"
           />
 
@@ -139,10 +236,8 @@ export function ThemeGalleryScreen() {
                   tintColor={theme.color.text}
                 />
               }
-              label="Shuffle"
-              onPress={() => {
-                setPressedName('Shuffle')
-              }}
+              label={localization.dict.shuffle}
+              onPress={handleShufflePress}
               selectedColor={theme.color.text}
               size="regular"
               surface={theme.surface}
@@ -153,10 +248,7 @@ export function ThemeGalleryScreen() {
               glassMode={theme.glassMode}
               active={isFilterOn}
               label="All"
-              onPress={() => {
-                setIsFilterOn((isActive) => !isActive)
-                setPressedName('All')
-              }}
+              onPress={handleAllPress}
               selectedColor={theme.color.text}
               size="filter"
               surface={theme.surface}
@@ -174,9 +266,7 @@ export function ThemeGalleryScreen() {
                   tintColor={theme.color.text}
                 />
               }
-              onPress={() => {
-                setPressedName('More')
-              }}
+              onPress={handleMorePress}
               size="bar"
               surface={theme.surface}
             />
@@ -190,9 +280,7 @@ export function ThemeGalleryScreen() {
                   tintColor={theme.color.text}
                 />
               }
-              onPress={() => {
-                setPressedName('Next')
-              }}
+              onPress={handleNextPress}
               size="mini"
             />
 
@@ -205,9 +293,7 @@ export function ThemeGalleryScreen() {
                   tintColor={theme.color.textTertiary}
                 />
               }
-              onPress={() => {
-                setPressedName('Clear')
-              }}
+              onPress={handleClearPress}
               size="clear"
             />
           </View>
@@ -229,13 +315,11 @@ export function ThemeGalleryScreen() {
               }
               ledColor={theme.color.lcd}
               ledFaintColor={theme.color.lcdFaint}
-              onPress={() => {
-                setPressedName('Previous')
-              }}
+              onPress={handlePreviousPress}
             />
 
             <TransportButtonView
-              accessibilityLabel="Play"
+              accessibilityLabel={localization.dict.play}
               icon={
                 <SymbolView
                   name="play.fill"
@@ -246,10 +330,7 @@ export function ThemeGalleryScreen() {
               active={isTransportOn}
               ledColor={theme.color.lcd}
               ledFaintColor={theme.color.lcdFaint}
-              onPress={() => {
-                setIsTransportOn((isActive) => !isActive)
-                setPressedName('Play')
-              }}
+              onPress={handlePlayPress}
             />
           </GlassSurfaceView>
 
@@ -258,14 +339,11 @@ export function ThemeGalleryScreen() {
               color={theme.color.textSecondary}
               glassMode={theme.glassMode}
               active={isShuffleOn}
-              label="SHUFFLE"
+              label={localization.dict.shuffle}
               ledColor={theme.color.lcd}
               ledFaintColor={theme.color.lcdFaint}
               markedColor={theme.color.amber}
-              onPress={() => {
-                setIsShuffleOn((isActive) => !isActive)
-                setPressedName('SHUFFLE')
-              }}
+              onPress={handleShuffleChipPress}
               selectedColor={theme.color.text}
               surface={theme.surface}
             />
@@ -285,9 +363,7 @@ export function ThemeGalleryScreen() {
               ledColor={theme.color.lcd}
               ledFaintColor={theme.color.lcdFaint}
               markedColor={theme.color.amber}
-              onPress={() => {
-                setPressedName('MARK')
-              }}
+              onPress={handleMarkPress}
               selectedColor={theme.color.text}
               surface={theme.surface}
             />
@@ -296,9 +372,7 @@ export function ThemeGalleryScreen() {
               color={theme.color.textSecondary}
               glassMode={theme.glassMode}
               label="ADD"
-              onPress={() => {
-                setPressedName('ADD')
-              }}
+              onPress={handleAddPress}
               surface={theme.surface}
             />
           </View>
@@ -312,11 +386,8 @@ export function ThemeGalleryScreen() {
             <SegmentButtonView
               color={theme.color.textSecondary}
               active={segment === songsSegment}
-              label="Songs"
-              onPress={() => {
-                setSegment(songsSegment)
-                setPressedName('Songs')
-              }}
+              label={localization.dict.songs}
+              onPress={handleSongsPress}
               selectedColor={theme.color.text}
               style={styles.segment}
             />
@@ -324,11 +395,8 @@ export function ThemeGalleryScreen() {
             <SegmentButtonView
               color={theme.color.textSecondary}
               active={segment === albumsSegment}
-              label="Albums"
-              onPress={() => {
-                setSegment(albumsSegment)
-                setPressedName('Albums')
-              }}
+              label={localization.dict.albums}
+              onPress={handleAlbumsPress}
               selectedColor={theme.color.text}
               style={styles.segment}
             />
@@ -350,11 +418,8 @@ export function ThemeGalleryScreen() {
                 />
               }
               active={tab === libraryTab}
-              label="Library"
-              onPress={() => {
-                setTab(libraryTab)
-                setPressedName('Library')
-              }}
+              label={localization.dict.library}
+              onPress={handleLibraryPress}
               selectedColor={theme.color.amber}
             />
 
@@ -368,11 +433,8 @@ export function ThemeGalleryScreen() {
                 />
               }
               active={tab === playlistsTab}
-              label="Playlists"
-              onPress={() => {
-                setTab(playlistsTab)
-                setPressedName('Playlists')
-              }}
+              label={localization.dict.playlists}
+              onPress={handlePlaylistsPress}
               selectedColor={theme.color.amber}
             />
           </GlassSurfaceView>
@@ -392,11 +454,8 @@ export function ThemeGalleryScreen() {
             <SegmentButtonView
               color={theme.color.textSecondary}
               active={theme.glassMode === GlassMode.Glass}
-              label="Glass"
-              onPress={() => {
-                setGlassMode(GlassMode.Glass)
-                setPressedName('Glass')
-              }}
+              label={localization.dict.glass}
+              onPress={handleGlassPress}
               selectedColor={theme.color.text}
               style={styles.segment}
             />
@@ -404,11 +463,8 @@ export function ThemeGalleryScreen() {
             <SegmentButtonView
               color={theme.color.textSecondary}
               active={theme.glassMode === GlassMode.Blur}
-              label="Blur"
-              onPress={() => {
-                setGlassMode(GlassMode.Blur)
-                setPressedName('Blur')
-              }}
+              label={localization.dict.blur}
+              onPress={handleBlurPress}
               selectedColor={theme.color.text}
               style={styles.segment}
             />
@@ -416,11 +472,8 @@ export function ThemeGalleryScreen() {
             <SegmentButtonView
               color={theme.color.textSecondary}
               active={theme.glassMode === GlassMode.Solid}
-              label="Solid"
-              onPress={() => {
-                setGlassMode(GlassMode.Solid)
-                setPressedName('Solid')
-              }}
+              label={localization.dict.solid}
+              onPress={handleSolidPress}
               selectedColor={theme.color.text}
               style={styles.segment}
             />
@@ -429,6 +482,31 @@ export function ThemeGalleryScreen() {
           <SmallView style={{ color: theme.color.textSecondary }}>
             {`Last press: ${pressedName}`}
           </SmallView>
+        </View>
+
+        <View style={styles.group}>
+          <LabelView style={{ color: theme.color.amber }}>
+            {localization.dict.language}
+          </LabelView>
+
+          <GlassSurfaceView
+            glassMode={theme.glassMode}
+            interactive
+            style={styles.modeRow}
+            surface={theme.surface}
+          >
+            {languages.map((option) => (
+              <SegmentButtonView
+                key={option.code}
+                color={theme.color.textSecondary}
+                active={localization.language === option.code}
+                label={option.language}
+                onPress={pressByLanguage[option.code]}
+                selectedColor={theme.color.text}
+                style={styles.segment}
+              />
+            ))}
+          </GlassSurfaceView>
         </View>
       </ScrollView>
     </SafeAreaView>
