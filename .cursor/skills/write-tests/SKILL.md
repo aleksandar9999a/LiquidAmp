@@ -13,9 +13,9 @@ A behavior change gets a test beside the module that owns the behavior. A stylin
 
 ## Where
 
-- `formatTime.test.ts` sits next to `formatTime.ts`
-- `PlayerView.test.tsx` sits next to `PlayerView.tsx`
-- A hook test uses `renderHook` and sits next to the hook
+- `ui/formatTime/formatTime.test.ts` sits next to `formatTime.ts`
+- `ui/PlayerView/PlayerView.test.tsx` sits next to `PlayerView.tsx`
+- A hook test uses `renderHook` and sits in `hooks/useName/` next to the hook
 
 ## How
 

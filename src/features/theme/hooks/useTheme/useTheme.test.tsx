@@ -1,0 +1,51 @@
+import { act, renderHook } from '@testing-library/react-native'
+
+import { setGlassMode } from '../../dataSources/themeDataSource/themeDataSource'
+import { clearThemeFiles } from '../../dataSources/themeDataSource/themeFileMock'
+import { GlassMode } from '../../types/glassMode/glassMode'
+
+import { useTheme } from './useTheme'
+
+
+const blurFill = 'rgba(24, 24, 32, 0.58)'
+const deckGraphite = '#1C1D25'
+const lcdGreen = '#3CFF6B'
+
+jest.mock('expo-file-system', () => {
+  const mock = jest.requireActual('../../dataSources/themeDataSource/themeFileMock')
+
+  return mock.themeFileModule()
+})
+
+describe('useTheme', () => {
+  beforeEach(() => {
+    clearThemeFiles()
+    setGlassMode(GlassMode.Glass)
+  })
+
+  it('returns deck graphite and LCD green when the mode is solid', async () => {
+    await act(() => {
+      setGlassMode(GlassMode.Solid)
+    })
+
+    const { result } = await renderHook(() => useTheme())
+
+    expect(result.current.surface.fill).toBe(deckGraphite)
+    expect(result.current.color.lcd).toBe(lcdGreen)
+  })
+
+  it('changes the surface when the mode changes from glass to blur', async () => {
+    await act(() => {
+      setGlassMode(GlassMode.Glass)
+    })
+
+    const { result } = await renderHook(() => useTheme())
+
+    await act(() => {
+      setGlassMode(GlassMode.Blur)
+    })
+
+    expect(result.current.glassMode).toBe(GlassMode.Blur)
+    expect(result.current.surface.fill).toBe(blurFill)
+  })
+})
