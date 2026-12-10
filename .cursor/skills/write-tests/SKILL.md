@@ -13,8 +13,9 @@ A behavior change in a data source, a hook, or any other non-component module ge
 
 ## Where
 
-- A hook test uses `renderHook` and sits in `hooks/useName/` next to the hook
-- A data source test sits in `dataSources/nameDataSource/` next to the data source
+- A hook test uses `renderHook` and sits in `presentation/hooks/useName/` next to the hook
+- A data source test sits in `data/dataSources/nameDataSource/` next to the data source
+- A service test sits in `domain/services/nameService/` next to the service
 
 ## How
 

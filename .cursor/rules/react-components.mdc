@@ -8,7 +8,7 @@ alwaysApply: true
 - Function declarations for components. One component per file.
 - A component name ends with `View`. A screen name ends with `Screen`.
 - The file is PascalCase and matches the name: `PlayerView.tsx`, `PlayerScreen.tsx`.
-- Named exports only. The one exception is a file in `src/app/`: it default-exports one feature screen and has no other code.
+- Named exports only. A route file in `src/app/` default-exports one screen and has no other code. `_layout.tsx` loads saved preferences, then renders the stack.
 - A local helper may be an arrow function. A function passed to a JSX prop is a function declaration in the component. An inline function in a prop is forbidden.
 - Hooks and utils are camelCase: `usePlayer.ts`, `formatTime.ts`.
 - Styles live in the same file, below the component, in `StyleSheet.create`.
@@ -23,7 +23,7 @@ alwaysApply: true
 import { StyleSheet, Text, View } from 'react-native'
 
 // Types
-import { Track } from '../model/Track'
+import { Track } from '../../../domain/types/track/track'
 
 
 type PlayerViewProps = {
