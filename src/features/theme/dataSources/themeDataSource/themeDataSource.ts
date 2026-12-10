@@ -1,10 +1,14 @@
-import { File, Paths } from 'expo-file-system'
-import { proxy } from 'valtio'
-
-import { GlassMode } from '../../types/glassMode/glassMode'
+// DataSources
 import { paletteFor } from '../paletteDataSource/paletteDataSource'
 import { surfaceFor } from '../surfaceDataSource/surfaceDataSource'
 import { typeRolesFor } from '../typeRolesDataSource/typeRolesDataSource'
+
+// Types
+import { GlassMode } from '../../types/glassMode/glassMode'
+
+// Third-Party Libs
+import { File, Paths } from 'expo-file-system'
+import { proxy } from 'valtio'
 
 
 const themeFileName = 'theme.json'

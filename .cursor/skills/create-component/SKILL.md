@@ -7,18 +7,20 @@ description: Create a LiquidAmp React Native component. Use when the user asks t
 
 Follow the `code-standards` skill and `.cursor/rules/architecture.mdc`.
 
-1. PascalCase name. The file matches: `PlayerView.tsx`. One component in the file.
-2. A feature component goes in `src/features/<feature>/ui/Name/Name.tsx`. Shared UI, including glass, goes in `src/ui/Name.tsx`. Ask which feature when it is unclear.
-3. `export function Name`. Props type in the same file. `StyleSheet.create` below the component.
+1. The name ends with `View`. PascalCase. The file matches: `PlayerView.tsx`. One component in the file. Do not add a test.
+2. A feature component goes in `src/features/<feature>/ui/components/Name/Name.tsx`. Text, buttons, and glass go in `src/features/theme/ui/components/Name/Name.tsx`.
+3. `export function Name`. Props type in the same file. A prop is optional when the component can render a default. These props stay plain: `disabled`, `active`, `marked`, `selected`, `interactive`. Do not use `useMemo` or `useCallback`. The React Compiler memoizes. Use one only when the compiler cannot see the value, and leave a `//` comment that says why. The parameter list stays on one line. `StyleSheet.create` below the component. Leave one blank line between sibling elements. A JSX tag with two props or fewer stays on one line. More than two props: each prop on its own line, and `>` or `/>` on its own line.
 4. The parent imports the named export with a relative path. No barrel file.
-5. Do not import `expo-audio`, `expo-glass-effect`, or `expo-blur`. Playback goes through `src/features/player/audio/`. Glass goes through `src/ui/`.
+5. Do not import `expo-audio`, `expo-glass-effect`, or `expo-blur`. Playback goes through `src/features/player/audio/`. Glass goes through `src/features/theme/ui/`.
 6. Stop when the component renders its props. Do not add a route or fetching unless the user asked.
 
 ## Skeleton
 
 ```tsx
+// React
 import { StyleSheet, Text, View } from 'react-native'
 
+// Types
 import { Track } from '../../../../model/Track'
 
 

@@ -1,9 +1,14 @@
-import { act, renderHook } from '@testing-library/react-native'
-
-import { setGlassMode } from '../../dataSources/themeDataSource/themeDataSource'
+// DataSources
 import { clearThemeFiles } from '../../dataSources/themeDataSource/themeFileMock'
+import { setGlassMode } from '../../dataSources/themeDataSource/themeDataSource'
+
+// Types
 import { GlassMode } from '../../types/glassMode/glassMode'
 
+// Third-Party Libs
+import { act, renderHook } from '@testing-library/react-native'
+
+// Hooks
 import { useTheme } from './useTheme'
 
 

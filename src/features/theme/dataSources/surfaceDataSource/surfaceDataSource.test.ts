@@ -1,7 +1,9 @@
-import { GlassMode } from '../../types/glassMode/glassMode'
+// DataSources
 import { paletteFor } from '../paletteDataSource/paletteDataSource'
-
 import { surfaceFor } from './surfaceDataSource'
+
+// Types
+import { GlassMode } from '../../types/glassMode/glassMode'
 
 
 const blurFill = 'rgba(24, 24, 32, 0.58)'

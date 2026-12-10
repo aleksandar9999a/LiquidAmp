@@ -1,6 +1,8 @@
-import { GlassMode } from '../../types/glassMode/glassMode'
-
+// DataSources
 import { paletteFor } from './paletteDataSource'
+
+// Types
+import { GlassMode } from '../../types/glassMode/glassMode'
 
 
 describe('paletteDataSource', () => {

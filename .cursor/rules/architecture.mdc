@@ -12,19 +12,19 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 - `src/app/` is expo-router. A route file default-exports one feature screen and has no other code. This is the only default export in the project.
 - `src/features/player/` plays audio. `src/features/library/` is local files, search, and bookmarks. `src/features/playlists/` is playlists.
 - Each feature holds `ui/`, `hooks/`, `dataSources/`, and `types/`.
-- Each unit has its own folder. That folder holds the implementation and its test. A type has no test.
+- Each unit has its own folder. A component, a screen, a type, an enum, and a test double have no test. Every other module has its test beside it.
 - `types/` holds the feature types.
-- `ui/` holds components. A screen lives in `ui/NameScreen/NameScreen.tsx`.
+- `ui/components/` holds components. A component lives in `ui/components/NameView/NameView.tsx`. `ui/screens/` holds screens. A screen lives in `ui/screens/NameScreen/NameScreen.tsx`.
 - `dataSources/` holds data sources only. Each one is its own folder, `dataSources/nameDataSource/nameDataSource.ts`, with its test beside it. A data source delivers data.
 - Hooks read feature data from a data source. They do not import that data themselves.
 - `src/features/player/audio/` is the only folder that imports `expo-audio`.
-- `src/ui/` is shared UI and the only folder that imports `expo-glass-effect` and `expo-blur`.
+- `src/features/theme/ui/` holds the text, buttons, and glass. It is the only folder that imports `expo-glass-effect` and `expo-blur`.
 - `src/model/` holds shared types such as `Track`.
 
 ## Dependencies
 
 - `library` and `playlists` may call `player`. `player` imports neither.
-- Features may import `src/ui` and `src/model`. `src/ui` imports no feature.
+- Features may import `src/features/theme/ui` and `src/model`. Theme UI components import no other feature.
 - Screens call the player audio module. They do not import `expo-audio`.
 
 ## Audio
@@ -36,7 +36,7 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 ## Glass
 
 - On iOS 26 and later, `GlassView` renders only when the glass API is available, liquid glass is available, and reduce transparency is off.
-- Android and older iOS use the shared fallback in `src/ui/`.
+- Android and older iOS use the shared fallback in `src/features/theme/ui/`.
 - Screens do not branch on the glass API.
 
 ## Persistence

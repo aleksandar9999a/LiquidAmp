@@ -1,10 +1,12 @@
-import { GlassMode } from '../../types/glassMode/glassMode'
+// DataSources
 import { paletteFor } from '../paletteDataSource/paletteDataSource'
 import { surfaceFor } from '../surfaceDataSource/surfaceDataSource'
 import { typeRolesFor } from '../typeRolesDataSource/typeRolesDataSource'
-
-import { loadTheme, setGlassMode, themeState } from './themeDataSource'
 import { clearThemeFiles, replaceThemeFile } from './themeFileMock'
+import { loadTheme, setGlassMode, themeState } from './themeDataSource'
+
+// Types
+import { GlassMode } from '../../types/glassMode/glassMode'
 
 
 jest.mock('expo-file-system', () => {

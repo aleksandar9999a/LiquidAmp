@@ -6,9 +6,9 @@ alwaysApply: true
 # Language and naming
 
 - Identifiers, comments, commit messages, and docs are English.
-- A comment is one `//` line and only for a non-obvious why. No block comments. No JSDoc.
-- Booleans start with `is`, `has`, or `can`.
-- Replace magic numbers with named constants.
+- A comment is one `//` line and only for a non-obvious why. No block comments. No JSDoc. Import groups are the exception: each group starts with its name.
+- Booleans start with `is`, `has`, or `can`. These props stay plain: `disabled`, `active`, `marked`, `selected`, `interactive`.
+- Replace magic numbers with named constants. A number that only sets a style goes in `StyleSheet`.
 
 ```tsx
 // Keeps the deck time from jumping when the stream buffers.

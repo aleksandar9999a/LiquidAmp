@@ -1,12 +1,5 @@
-import { StyleSheet, View } from 'react-native'
+// UI
+import { ThemeGalleryScreen } from '../features/theme/ui/screens/ThemeGalleryScreen/ThemeGalleryScreen'
 
 
-export default function IndexRoute() {
-  return <View style={styles.container} />
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-})
+export default ThemeGalleryScreen

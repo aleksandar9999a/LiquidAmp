@@ -13,8 +13,39 @@ Prettier, once the project exists: `semi: false`, `singleQuote: true`, `trailing
 - Two blank lines between the import block and the first line of code.
 - The file ends with one blank line.
 - Always write those two blank lines. Do not collapse them when editing.
+- A function parameter list stays on one line, even past `printWidth`.
+- In TSX, leave one blank line between sibling elements.
+- A JSX tag with two props or fewer stays on one line, including `>` or `/>`.
+- A JSX tag with more than two props puts each prop on its own line. `>` or `/>` is on its own line.
+- A ternary with a JSX branch keeps the condition on its own line. `?` and `:` start the next lines. The JSX branch sits in parentheses.
 
 ```tsx
+export function ChipView({ color, label, onPress }: ChipViewProps) {
+  return (
+    <View>
+      {active
+        ? icon
+        : (
+            <View style={styles.led} />
+          )
+      }
+
+      <LabelView color={color} role={role}>
+        {label}
+      </LabelView>
+
+      <PrimaryButtonView
+        fillColor={fillColor}
+        label={label}
+        onPress={onPress}
+      />
+    </View>
+  )
+}
+```
+
+```tsx
+// React
 import { Platform } from 'react-native'
 
 

@@ -6,15 +6,23 @@ alwaysApply: true
 # React components
 
 - Function declarations for components. One component per file.
+- A component name ends with `View`. A screen name ends with `Screen`.
+- The file is PascalCase and matches the name: `PlayerView.tsx`, `PlayerScreen.tsx`.
 - Named exports only. The one exception is a file in `src/app/`: it default-exports one feature screen and has no other code.
 - Callbacks and local helpers may be arrow functions.
-- Component files are PascalCase and match the component: `PlayerView.tsx`.
 - Hooks and utils are camelCase: `usePlayer.ts`, `formatTime.ts`.
 - Styles live in the same file, below the component, in `StyleSheet.create`.
+- The parameter list of the component stays on one line.
+- Leave one blank line between sibling elements.
+- A JSX tag with two props or fewer stays on one line, including `>` or `/>`. More than two props: each prop on its own line, and `>` or `/>` on its own line.
+- A prop is optional when the component can render a default. These props stay plain: `disabled`, `active`, `marked`, `selected`, `interactive`.
+- Do not use `useMemo` or `useCallback`. The React Compiler memoizes. Use one only when the compiler cannot see the value, and leave a `//` comment that says why.
 
 ```tsx
+// React
 import { StyleSheet, Text, View } from 'react-native'
 
+// Types
 import { Track } from '../model/Track'
 
 

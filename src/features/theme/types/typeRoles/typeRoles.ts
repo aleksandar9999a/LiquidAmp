@@ -1,14 +1,23 @@
+// React
+import { TextStyle } from 'react-native'
+
+
 type TypeRole = {
   fontFamily: string
   fontSize: number
-  fontWeight: string
+  fontWeight: TextStyle['fontWeight']
+  letterSpacing?: number
 }
 
 export type TypeRoles = {
-  title: TypeRole
-  body: TypeRole
-  lcd: TypeRole
-  brand: TypeRole & {
-    letterSpacing: number
-  }
+  h1: TypeRole
+  h2: TypeRole
+  h3: TypeRole
+  h4: TypeRole
+  h5: TypeRole
+  h6: TypeRole
+  p: TypeRole
+  small: TypeRole
+  span: TypeRole
+  label: TypeRole
 }

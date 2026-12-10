@@ -13,14 +13,22 @@ Review the change against the `code-standards` skill and `.cursor/rules/`. Repor
 - `import type`, `import { type ... }`, default export outside `src/app/`, `index.ts` barrel, `@/` import
 - A `src/app/` file that does more than default-export one feature screen
 - `expo-audio` imported outside `src/features/player/audio/`
-- `expo-glass-effect` or `expo-blur` imported outside `src/ui/`
+- `expo-glass-effect` or `expo-blur` imported outside `src/features/theme/ui/`
 - `player` importing `library` or `playlists`
 - Feature state kept in `useState`, or a render that reads a Valtio proxy instead of `useSnapshot`
-- A behavior change with no colocated test, a snapshot test, or a mock of the unit under test
+- `useMemo` or `useCallback` without a `//` comment that says why the compiler cannot memoize the value
+- A component or a screen with a test, or a data source, hook, or other non-component module with no colocated test
+- A snapshot test, or a mock of the unit under test
+- An import wrapped onto more than one line, or an import group missing its `//` name or placed out of order
+- A function parameter list split across lines
+- Sibling elements in TSX with no blank line between them
+- A JSX ternary written as `condition ? (`
+- A JSX tag with more than two props kept on one line, or with `>` or `/>` on the last prop's line
+- A JSX tag with two props or fewer split across lines
 - Statement semicolons, or a statement that starts with `(` or `[`
 - Missing blank lines: two after the imports, one at the end of the file
 - More than one component in a file, or a file name that does not match
-- A screen file that does not end with `Screen`
+- A component that does not end with `View`, or a screen that does not end with `Screen`
 - `StyleSheet` outside the component file
 - JSDoc, block comments, or identifiers and comments that are not English
 

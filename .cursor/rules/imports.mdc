@@ -6,7 +6,9 @@ alwaysApply: true
 # Imports and lint
 
 - Relative paths only. No `@/` alias. No `index.ts` barrel files.
-- Order: external packages, then parent imports, then sibling imports. One blank line between groups.
+- Each import is one line. Do not wrap it.
+- Order: React, UI, DataSources, Types, Third-Party Libs, Hooks. One blank line between groups.
+- Each group starts with one `//` comment naming that group: `// React`, `// UI`, `// DataSources`, `// Types`, `// Third-Party Libs`, `// Hooks`. Omit an empty group.
 - Two blank lines after the last import, before code.
 
 When the Expo project is initialized, Prettier owns formatting and ESLint owns the rest.
@@ -19,10 +21,14 @@ When the Expo project is initialized, Prettier owns formatting and ESLint owns t
 - Do not add a rule that requires `import type`.
 
 ```tsx
+// React
 import { useState } from 'react'
 
-import { Track } from '../model/Track'
+// UI
 import { formatTime } from './formatTime'
+
+// Types
+import { Track } from '../model/Track'
 
 
 export function useTrackLabel(track: Track) {
