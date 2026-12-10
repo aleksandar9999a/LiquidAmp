@@ -1,0 +1,1517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LiquidAmp · Design concept</title>
+<style>
+:root {
+  --lcd: #3cff6b;
+  --lcd-dim: rgba(60, 255, 107, 0.55);
+  --lcd-faint: rgba(60, 255, 107, 0.22);
+  --lcd-glow: 0 0 6px rgba(60, 255, 107, 0.5);
+  --amber: #ffb020;
+  --ember: #ff5a1f;
+  --select: rgba(47, 91, 255, 0.62);
+  --text: #f5f6fa;
+  --text-2: rgba(235, 235, 245, 0.62);
+  --text-3: rgba(235, 235, 245, 0.36);
+  --board: #09090d;
+  --sheet-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  --display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', system-ui, sans-serif;
+  --mono: 'SF Mono', ui-monospace, Menlo, Monaco, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html { background: var(--board) }
+body {
+  min-height: 100vh;
+  padding: 40px 48px 96px;
+  font-family: var(--ui);
+  color: var(--text);
+  background:
+    radial-gradient(1200px 600px at 8% -10%, rgba(255, 176, 32, 0.08), transparent 60%),
+    radial-gradient(1000px 700px at 100% 0%, rgba(47, 91, 255, 0.08), transparent 60%),
+    var(--board);
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer }
+ol, ul { list-style: none }
+svg.i { width: 22px; height: 22px; fill: currentColor; flex: none; display: block }
+
+/* Glass: three render modes mirror the architecture rules */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.06) 100%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.5),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.1),
+    0 10px 30px -8px rgba(0, 0, 0, 0.45);
+}
+.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(140% 70% at 15% -10%, rgba(255, 255, 255, 0.22), transparent 50%),
+    radial-gradient(90% 60% at 110% 120%, rgba(255, 255, 255, 0.1), transparent 60%);
+}
+body.mode-blur .glass {
+  background: rgba(24, 24, 32, 0.58);
+  -webkit-backdrop-filter: blur(28px);
+  backdrop-filter: blur(28px);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+}
+body.mode-blur .glass .glass { background: rgba(255, 255, 255, 0.08) }
+body.mode-solid .glass {
+  background: #1c1d25;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: none;
+}
+body.mode-solid .glass .glass { background: #2a2b35 }
+body.mode-blur .glass::before,
+body.mode-solid .glass::before { display: none }
+
+/* Board */
+.board-head { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap }
+.brand { display: flex; align-items: center; gap: 16px }
+.brand h1 { font: 300 30px/1.1 var(--display); letter-spacing: -0.01em }
+.brand h1 b { font-weight: 800; color: var(--amber) }
+.brand p { margin-top: 4px; font-size: 14px; color: var(--text-2) }
+.controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap }
+.pill-group { display: flex; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1) }
+.pill-group button { padding: 8px 14px; border-radius: 999px; font-size: 13px; color: var(--text-2) }
+.pill-group button.on { background: rgba(255, 255, 255, 0.14); color: var(--text) }
+.demo-btn { padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255, 176, 32, 0.5); color: var(--amber); font-size: 13px; font-weight: 600 }
+
+.section { margin-top: 56px }
+.section > h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 24px;
+  font: 700 12px/1 var(--mono);
+  letter-spacing: 0.24em;
+  color: var(--amber);
+  text-transform: uppercase;
+}
+.section > h2::after {
+  content: '';
+  flex: 1;
+  height: 7px;
+  background: repeating-linear-gradient(180deg, rgba(255, 176, 32, 0.35) 0 1px, transparent 1px 3px);
+}
+.section-note { margin: -8px 0 28px; font-size: 14px; color: var(--text-2) }
+.section-note b { color: var(--text) }
+body[data-only='screens'] .section:not(#screens),
+body[data-only='logo'] .section:not(#logo),
+body[data-only='system'] .section:not(#system) { display: none }
+
+/* Logo */
+.logo-grid { display: grid; grid-template-columns: minmax(560px, 1.25fr) 1fr; gap: 24px }
+.panel { padding: 32px; border-radius: 28px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07) }
+.logo-hero { display: flex; gap: 40px; align-items: center }
+.logo-hero .icon-xl svg { display: block; filter: drop-shadow(0 30px 60px rgba(255, 120, 30, 0.2)) }
+.panel .logo-copy h3 { margin: 0; font: 700 22px var(--display); letter-spacing: 0; text-transform: none; color: var(--text) }
+.logo-copy p { margin-top: 10px; max-width: 440px; font-size: 14.5px; line-height: 1.6; color: var(--text-2) }
+.wordmark { display: flex; align-items: center; gap: 12px; margin-top: 26px }
+.wm { font: 300 46px/1 var(--display); letter-spacing: -0.015em }
+.wm b {
+  font-weight: 800;
+  background: linear-gradient(180deg, #ffe45c, #ffb020 50%, #ff5a1f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.lockups { display: flex; gap: 12px; margin-top: 22px; flex-wrap: wrap }
+.lockup-tile { flex: 1; min-width: 220px; height: 76px; border-radius: 18px; display: grid; place-items: center; padding: 0 16px; overflow: hidden; position: relative }
+.lockup-tile.light { background: #eceef4 }
+.lockup-tile.light .wm { color: #14151f; font-size: 34px }
+.lockup-tile.colorful { background: radial-gradient(70% 120% at 0% 0%, #ff7a18, transparent 70%), radial-gradient(70% 120% at 100% 100%, #7a2cff, transparent 70%), #1a0b24 }
+.lockup-tile .titlecap { width: 100% }
+
+.variants { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px }
+.variants figure { display: flex; flex-direction: column; align-items: center; gap: 10px }
+.variants figcaption, .sizes figcaption { font: 600 11px var(--mono); letter-spacing: 0.14em; color: var(--text-2); text-transform: uppercase }
+.variant-tile { width: 100%; aspect-ratio: 1; border-radius: 20px; display: grid; place-items: center; background: #14141b }
+.variant-tile.light { background: #e9ebf2 }
+.variant-tile.colorful {
+  background:
+    radial-gradient(60% 60% at 20% 20%, #ff7a18, transparent 70%),
+    radial-gradient(60% 60% at 90% 80%, #2f5bff, transparent 70%),
+    radial-gradient(50% 50% at 80% 10%, #ff4fd8, transparent 70%),
+    #120a1e;
+}
+.variant-tile .clear-wrap { border-radius: 22.4%; -webkit-backdrop-filter: blur(10px) saturate(160%); backdrop-filter: blur(10px) saturate(160%) }
+.variant-tile svg { display: block }
+.sizes { display: flex; align-items: flex-end; gap: 22px; margin-top: 24px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.07) }
+.sizes figure { display: flex; flex-direction: column; align-items: center; gap: 8px }
+
+/* Screens */
+.screens { display: flex; gap: 48px 40px; flex-wrap: wrap; align-items: flex-start }
+.shot { width: 415px; display: flex; flex-direction: column; gap: 20px }
+.shot figcaption { padding: 0 8px }
+.shot h3 { display: flex; align-items: baseline; gap: 10px; font: 600 17px var(--display) }
+.shot h3 span { font: 600 11px var(--mono); letter-spacing: 0.16em; color: var(--amber) }
+.shot p { margin-top: 6px; font-size: 13.5px; line-height: 1.55; color: var(--text-2) }
+.shot p code { font: 500 12px var(--mono); color: var(--text) }
+
+.device {
+  width: 415px;
+  height: 874px;
+  padding: 11px;
+  border-radius: 66px;
+  background: #111116;
+  box-shadow: 0 0 0 1.5px #34343c, 0 0 0 5px #0a0a0d, 0 50px 100px -20px rgba(0, 0, 0, 0.7);
+}
+.screen { position: relative; width: 393px; height: 852px; border-radius: 55px; overflow: hidden; background: #000; isolation: isolate }
+.island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 124px; height: 36px; border-radius: 20px; background: #000; z-index: 40 }
+.statusbar { position: absolute; top: 0; left: 0; right: 0; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 46px; z-index: 30; font: 600 17px var(--ui) }
+.statusbar .sb-icons { display: flex; gap: 6px; align-items: center }
+.statusbar svg { fill: currentColor; display: block }
+.home { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 140px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.85); z-index: 40 }
+
+.wall { position: absolute; inset: 0; z-index: 0 }
+.wall-player { background: #0a0812 }
+.wall-player .art-bg { position: absolute; inset: -40px; filter: blur(40px) saturate(140%); opacity: 0.9 }
+.wall-player::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(10, 8, 18, 0.15) 0%, rgba(10, 8, 18, 0.35) 45%, rgba(10, 8, 18, 0.85) 85%),
+    radial-gradient(80% 40% at 50% 100%, rgba(47, 91, 255, 0.3), transparent 70%);
+}
+.wall-library {
+  background:
+    radial-gradient(70% 45% at 0% 0%, rgba(47, 91, 255, 0.5), transparent 70%),
+    radial-gradient(60% 40% at 100% 30%, rgba(0, 200, 170, 0.3), transparent 70%),
+    radial-gradient(80% 50% at 50% 100%, rgba(255, 90, 31, 0.25), transparent 70%),
+    #08090f;
+}
+.wall-search {
+  background:
+    radial-gradient(70% 45% at 100% 0%, rgba(0, 200, 170, 0.35), transparent 70%),
+    radial-gradient(60% 40% at 0% 35%, rgba(47, 91, 255, 0.4), transparent 70%),
+    radial-gradient(80% 50% at 50% 100%, rgba(122, 44, 255, 0.3), transparent 70%),
+    #07090e;
+}
+.wall-bookmarks {
+  background:
+    radial-gradient(70% 40% at 100% 0%, rgba(255, 176, 32, 0.42), transparent 70%),
+    radial-gradient(60% 45% at 0% 40%, rgba(196, 40, 160, 0.3), transparent 70%),
+    radial-gradient(80% 50% at 50% 100%, rgba(47, 91, 255, 0.3), transparent 70%),
+    #0b0910;
+}
+.wall-playlists {
+  background:
+    radial-gradient(70% 40% at 0% 0%, rgba(122, 44, 255, 0.45), transparent 70%),
+    radial-gradient(60% 45% at 100% 45%, rgba(255, 90, 140, 0.22), transparent 70%),
+    radial-gradient(80% 50% at 50% 100%, rgba(255, 90, 31, 0.28), transparent 70%),
+    #09080f;
+}
+.wall-detail { background: #0a0812 }
+.wall-detail .art-bg { position: absolute; top: -60px; left: -60px; right: -60px; height: 640px; filter: blur(50px) saturate(150%); opacity: 0.75 }
+.wall-detail::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 8, 18, 0.2), rgba(10, 8, 18, 0.6) 45%, #0a0812 75%) }
+
+.content { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; gap: 12px; padding: 56px 12px 0 }
+
+/* Album art, drawn in CSS for the mockup */
+.cover { border-radius: 14px; flex: none }
+.c1 {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 7%, rgba(40, 8, 60, 0.92) 7% 10%) 50% 76% / 46% 24% no-repeat,
+    radial-gradient(circle at 50% 62%, #ffe27a 0, #ffb020 12%, #ff5a8a 25.4%, transparent 26%),
+    linear-gradient(180deg, #140629 0%, #3d0f5e 45%, #a3206b 75%, #ff7a18 100%);
+}
+.c2 {
+  background:
+    radial-gradient(circle at 32% 36%, #ff8ad8 0 17%, transparent 17.5%),
+    radial-gradient(circle at 66% 64%, rgba(122, 92, 255, 0.9) 0 26%, transparent 26.5%),
+    linear-gradient(135deg, #2a0f3d, #120822);
+}
+.c3 {
+  background:
+    radial-gradient(circle, #0b0b10 0 11%, rgba(255, 255, 255, 0.5) 11.5% 12.5%, transparent 13%),
+    radial-gradient(circle, transparent 0 44%, #0b0b10 44.5%),
+    conic-gradient(from 210deg, #00e0ff, #7a5cff, #ff4fd8, #ffb020, #00e0ff);
+}
+.c4 {
+  background:
+    radial-gradient(circle at 62% 60%, #8ae8ff 0, #3fd0ff 10%, #1a5cff 24%, transparent 24.6%),
+    radial-gradient(ellipse 40% 6% at 62% 60%, transparent 70%, rgba(255, 255, 255, 0.55) 72%, transparent 80%),
+    radial-gradient(circle at 18% 22%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 80% 18%, #fff 0 1px, transparent 2px),
+    radial-gradient(circle at 30% 80%, #fff 0 1px, transparent 2px),
+    linear-gradient(180deg, #030712, #0b1a3a);
+}
+.c5 {
+  background:
+    linear-gradient(180deg, transparent 0 56%, #ff5a1f 56% 63%, #ffb020 63% 70%, #3fbf8f 70% 77%, transparent 77%),
+    linear-gradient(180deg, #f1e4c8, #dcc79c);
+}
+.c6 {
+  background:
+    radial-gradient(ellipse 60% 30% at 30% 40%, rgba(60, 255, 160, 0.7), transparent 70%),
+    radial-gradient(ellipse 50% 30% at 70% 30%, rgba(122, 80, 255, 0.6), transparent 70%),
+    linear-gradient(180deg, #02101a, #04303a 55%, #0a3a2f);
+}
+.c7 {
+  background:
+    linear-gradient(115deg, transparent 0 38%, #ffe45c 38% 44%, transparent 44% 52%, #ffe45c 52% 58%, transparent 58%),
+    linear-gradient(160deg, #ff3b2f, #ff7a18 55%, #2a0a0a);
+}
+.c8 {
+  background:
+    radial-gradient(circle, #3cff6b 0 1.6px, transparent 2px) 0 0 / 12% 12%,
+    radial-gradient(circle at 50% 50%, rgba(60, 255, 107, 0.35), transparent 60%),
+    linear-gradient(#0b1f12, #04110a);
+}
+.c9 {
+  background:
+    radial-gradient(circle at 38% 50%, rgba(63, 208, 255, 0.85) 0 28%, transparent 28.5%),
+    radial-gradient(circle at 62% 50%, rgba(255, 210, 63, 0.9) 0 28%, transparent 28.5%),
+    linear-gradient(180deg, #10131f, #1c2236);
+}
+
+/* LCD */
+.lcd {
+  background-color: #04060a;
+  background-image: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px);
+  border-radius: 18px;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: var(--lcd);
+  font-family: var(--mono);
+}
+.seg { display: block; overflow: visible; filter: drop-shadow(0 0 3px rgba(60, 255, 107, 0.55)) }
+.seg .on { fill: var(--lcd) }
+.seg .off { fill: var(--lcd); opacity: 0.08 }
+.glow { text-shadow: var(--lcd-glow) }
+.led { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: rgba(60, 255, 107, 0.18); flex: none }
+.led.on { background: var(--lcd); box-shadow: 0 0 6px var(--lcd) }
+
+.marquee {
+  overflow: hidden;
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent);
+}
+.marquee-track { display: inline-flex; animation: marquee 16s linear infinite }
+.marquee-track span { white-space: pre }
+@keyframes marquee { to { transform: translateX(-50%) } }
+body.paused .marquee-track { animation-play-state: paused }
+
+/* Title bars */
+.topbar { display: flex; gap: 10px; align-items: center; padding: 0 4px; flex: none }
+.titlecap { flex: 1; height: 44px; border-radius: 22px; display: flex; align-items: center; gap: 12px; padding: 0 18px }
+.grip { flex: 1; height: 9px; border-radius: 1px; background: repeating-linear-gradient(180deg, rgba(255, 176, 32, 0.8) 0 1px, transparent 1px 3px); opacity: 0.7 }
+.tb-word { display: flex; align-items: center; gap: 7px; font: 700 12px/1 var(--mono); letter-spacing: 0.3em; padding-left: 0.3em; white-space: nowrap }
+.tb-word svg { width: 13px; height: 13px; color: var(--amber) }
+.circle { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none }
+.circle svg.i { width: 20px; height: 20px }
+
+/* Player: artwork card */
+.player-content { padding-bottom: 186px }
+.artcard { flex: 1; min-height: 0; border-radius: 32px; padding: 6px }
+.media { position: relative; height: 100%; border-radius: 26px; overflow: hidden; display: grid; place-items: center; background: #000 }
+.media-fill { position: absolute; inset: -30px; filter: blur(22px) saturate(140%); opacity: 0.9 }
+.media-art { position: relative; height: calc(100% - 28px); aspect-ratio: 1; border-radius: 16px; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.12) }
+.media-btn { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center }
+.media-btn svg.i { width: 15px; height: 15px }
+.media-tag { position: absolute; left: 10px; bottom: 10px; height: 26px; padding: 0 10px; border-radius: 13px; display: flex; align-items: center; font: 700 9.5px var(--mono); letter-spacing: 0.14em }
+
+/* Player: deck */
+.deck { border-radius: 34px; padding: 12px; flex: none }
+.lcd-main { display: grid; grid-template-columns: 146px 1fr; gap: 12px; height: 124px; padding: 11px 12px 10px }
+.lcd-left { display: flex; flex-direction: column; justify-content: space-between }
+.lcd-time { display: flex; align-items: flex-start; gap: 7px; cursor: pointer }
+.lcd-state { padding-top: 3px }
+.lcd-state svg { width: 11px; height: 11px; filter: drop-shadow(0 0 3px rgba(60, 255, 107, 0.7)) }
+.spectrum { display: block; width: 146px; height: 48px }
+.lcd-right { display: flex; flex-direction: column; gap: 7px; min-width: 0 }
+.lcd-right .marquee { font: 600 12px/18px var(--mono); letter-spacing: 0.04em; text-shadow: var(--lcd-glow) }
+.meta-row { display: flex; gap: 6px; align-items: center; font: 500 10px/1 var(--mono); color: var(--lcd-dim) }
+.meta-box { display: flex; align-items: baseline; gap: 4px; padding: 4px 6px; border-radius: 6px; background: rgba(60, 255, 107, 0.06); border: 1px solid rgba(60, 255, 107, 0.15) }
+.meta-box b { font-size: 12px; color: var(--lcd); text-shadow: var(--lcd-glow) }
+.ind { letter-spacing: 0.12em; color: var(--lcd-faint) }
+.ind.on { color: var(--lcd); text-shadow: var(--lcd-glow) }
+.ind.amber { color: var(--amber); text-shadow: 0 0 6px rgba(255, 176, 32, 0.5) }
+
+.seek { margin: 16px 6px 0 }
+.track-groove { position: relative; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.45); box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.12) }
+.seek-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, var(--ember), var(--amber)); box-shadow: 0 0 12px rgba(255, 150, 40, 0.5) }
+.bm-flag { position: absolute; top: -13px; width: 9px; height: 11px; margin-left: -4.5px; background: var(--amber); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%); filter: drop-shadow(0 0 4px rgba(255, 176, 32, 0.6)) }
+.thumb { position: absolute; top: 50%; width: 30px; height: 20px; border-radius: 10px; transform: translate(-50%, -50%) }
+.seek-times { display: flex; justify-content: space-between; margin-top: 9px; font: 600 11px var(--mono); color: var(--text-2) }
+.seek-times .mid { color: var(--amber); letter-spacing: 0.1em; font-size: 10px }
+
+.mix { display: grid; grid-template-columns: auto 1fr auto 80px; align-items: center; gap: 10px; margin: 12px 6px 0; font: 700 10px var(--mono); letter-spacing: 0.14em; color: var(--text-2) }
+.mix .track-groove { height: 6px }
+.vol-level { position: absolute; left: 0; top: 0; bottom: 0; width: 72%; border-radius: inherit; background: linear-gradient(90deg, #18d84f, #d9ec3a 70%, #ff9a1f 88%, #ff3b2f) 0 0 / 138.9% 100% no-repeat }
+.bal-mark { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: rgba(255, 255, 255, 0.35) }
+.mix .thumb { width: 22px; height: 16px; border-radius: 8px }
+
+.transport { display: flex; gap: 2px; margin-top: 14px; padding: 5px; border-radius: 999px }
+.tbtn { position: relative; flex: 1; height: 46px; border-radius: 999px; display: grid; place-items: center }
+.tbtn svg.i { width: 21px; height: 21px }
+.tbtn.on { background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.08) }
+.tbtn .led { position: absolute; bottom: 5px; left: 50%; width: 4px; height: 4px; margin-left: -2px }
+.tbtn.on .led { background: var(--lcd); box-shadow: 0 0 6px var(--lcd) }
+
+.chips { display: flex; gap: 8px; margin-top: 10px }
+.chip { flex: 1; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; gap: 7px; font: 700 10px var(--mono); letter-spacing: 0.1em; color: var(--text-2) }
+.chip.on { color: var(--text) }
+.chip.on .led { background: var(--lcd); box-shadow: 0 0 6px var(--lcd) }
+.chip.mark { color: var(--amber) }
+.chip.mark svg { width: 12px; height: 12px }
+
+/* Player: window-shade playlist sheet */
+.sheet-clip { position: absolute; left: 0; right: 0; top: 108px; bottom: 100px; z-index: 5; overflow: hidden; padding: 0 12px; pointer-events: none }
+.sheet { pointer-events: auto; height: 100%; border-radius: 30px; padding: 0 10px 10px; display: flex; flex-direction: column; will-change: transform }
+.sheet-head { flex: none; padding-top: 7px; cursor: grab; touch-action: none; user-select: none }
+.sheet-head:active { cursor: grabbing }
+.grabber { display: block; width: 38px; height: 5px; margin: 0 auto 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.45) }
+.wtitle { display: flex; align-items: center; gap: 10px; height: 26px; padding: 0 8px; font: 700 10.5px/1 var(--mono); letter-spacing: 0.22em; white-space: nowrap }
+.wtitle .grip { height: 7px }
+.upnext { display: flex; align-items: center; gap: 8px; height: 22px; margin-top: 2px; padding: 0 8px; font: 600 11px var(--mono); color: var(--text-2) }
+.upnext .label { font-size: 9.5px; letter-spacing: 0.16em; color: var(--amber) }
+.upnext b { flex: 1; min-width: 0; font-weight: 500; color: var(--lcd); text-shadow: var(--lcd-glow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pl-list { flex: 1; min-height: 0; overflow: hidden; margin-top: 12px; padding: 6px; border-radius: 16px; font: 500 12.5px/32px var(--mono) }
+.pl-list li { display: flex; gap: 8px; height: 32px; padding: 0 8px; border-radius: 8px; text-shadow: 0 0 6px rgba(60, 255, 107, 0.35) }
+.pl-list .n { width: 22px; text-align: right; opacity: 0.7 }
+.pl-list .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.pl-list .d { opacity: 0.85 }
+.pl-list li.cur { background: var(--select); color: #fff; text-shadow: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2) }
+.pl-foot { flex: none; display: flex; align-items: center; gap: 6px; margin-top: 10px }
+.mbtn { height: 30px; padding: 0 10px; border-radius: 15px; font: 700 10px var(--mono); letter-spacing: 0.08em; color: var(--text-2) }
+.pl-total { margin-left: auto; height: 30px; padding: 0 10px; border-radius: 10px; display: flex; align-items: center; font: 600 11.5px var(--mono); text-shadow: var(--lcd-glow) }
+
+/* Bottom chrome: iOS 26 tab bar with a separate search tab */
+.tabbar { position: absolute; left: 20px; right: 20px; bottom: 26px; z-index: 10; height: 62px; display: flex; align-items: flex-end; gap: 10px }
+.tabs { flex: 1; height: 62px; border-radius: 31px; display: flex; gap: 2px; padding: 4px }
+.tab { flex: 1; border-radius: 27px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 600 10px var(--ui) }
+.tab svg.i { width: 24px; height: 24px }
+.tab.on { background: rgba(255, 255, 255, 0.14); color: var(--amber); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35) }
+.search-tab { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; flex: none }
+.search-tab svg.i { width: 24px; height: 24px }
+.tab-collapsed { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; flex: none; color: var(--amber) }
+.search-field { flex: 1; height: 54px; border-radius: 27px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 16px; font-size: 17px; color: var(--text) }
+.search-field > svg.i { width: 19px; height: 19px; color: var(--text-2) }
+.caret { width: 2px; height: 22px; margin-left: -6px; border-radius: 1px; background: var(--amber); animation: blink 1s steps(1) infinite }
+@keyframes blink { 50% { opacity: 0 } }
+.search-field .clear { margin-left: auto; color: var(--text-3) }
+.search-field .clear svg.i { width: 20px; height: 20px }
+
+.miniplayer { position: absolute; left: 20px; right: 20px; bottom: 98px; z-index: 10; height: 60px; border-radius: 30px; display: flex; align-items: center; gap: 10px; padding: 0 8px }
+.miniplayer .cover { width: 44px; height: 44px; border-radius: 22px }
+.mp-info { flex: 1; min-width: 0 }
+.mp-info b { display: block; font: 600 14px var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.mp-info span { font-size: 12px; color: var(--text-2) }
+.mp-lcd { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px; border-radius: 10px }
+.mp-lcd .spectrum { width: 26px; height: 16px }
+.mp-btn { width: 36px; height: 40px; display: grid; place-items: center }
+
+/* Shared list pieces */
+.segmented { flex: none; height: 36px; border-radius: 18px; display: flex; padding: 3px; margin: 0 4px }
+.segmented button { flex: 1; border-radius: 15px; font: 600 13px var(--ui); color: var(--text-2) }
+.segmented button.on { background: rgba(255, 255, 255, 0.18); color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4) }
+.scroll { flex: 1; min-height: 0; overflow: hidden; padding: 0 4px }
+.sec-head { display: flex; justify-content: space-between; align-items: center; margin: 4px 4px 10px; font: 700 11px var(--mono); letter-spacing: 0.18em; color: var(--text-2) }
+.sec-head .link { font: 600 13px var(--ui); letter-spacing: 0; color: var(--amber) }
+.albums { display: flex; gap: 12px; margin-right: -16px; margin-bottom: 18px }
+.album { width: 112px; flex: none }
+.album .cover { width: 112px; height: 112px; border-radius: 16px }
+.album b { display: block; margin-top: 8px; font: 600 13px var(--ui) }
+.album span { font-size: 12px; color: var(--text-2) }
+.lib-list { padding: 6px; margin-bottom: 16px }
+.lib-list li { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 10px; border-radius: 10px }
+.lib-list li + li:not(.cur) { box-shadow: inset 0 1px 0 rgba(60, 255, 107, 0.06) }
+.lib-list .n { width: 18px; font: 500 11px var(--mono); color: rgba(60, 255, 107, 0.45) }
+.lib-list .tt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.lib-list .tt b { font: 600 13px var(--mono); color: var(--lcd); text-shadow: var(--lcd-glow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.lib-list .tt i { font: normal 500 11px var(--mono); color: rgba(60, 255, 107, 0.5) }
+.lib-list .d { font: 500 12px var(--mono); color: rgba(60, 255, 107, 0.75) }
+.lib-list li.cur { background: var(--select) }
+.lib-list li.cur b, .lib-list li.cur .d, .lib-list li.cur .n { color: #fff; text-shadow: none }
+.lib-list li.cur i { color: rgba(255, 255, 255, 0.7) }
+.lib-list li.cur .n svg { width: 11px; height: 11px }
+mark { padding: 0 1px; border-radius: 3px; background: rgba(255, 176, 32, 0.2); color: var(--amber); text-shadow: 0 0 6px rgba(255, 176, 32, 0.45) }
+.lib-list li.cur mark { color: #ffd27a; background: rgba(255, 176, 32, 0.28) }
+
+/* Search */
+.scope { flex: none; display: flex; gap: 6px; padding: 0 4px }
+.scope button { height: 34px; padding: 0 12px; border-radius: 17px; font: 600 13px var(--ui); color: var(--text-2) }
+.scope button.on { color: var(--text); background: rgba(255, 255, 255, 0.22) }
+.top-result { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 26px; margin-bottom: 18px }
+.top-result .avatar { width: 64px; height: 64px; border-radius: 50% }
+.top-result b { display: block; font: 700 19px var(--display) }
+.top-result span { font-size: 13px; color: var(--text-2) }
+.top-result .circle { margin-left: auto; color: var(--amber) }
+
+/* Bookmarks: cue pads */
+.chiprow { display: flex; gap: 8px; align-items: center; margin-bottom: 12px }
+.fchip { height: 32px; padding: 0 13px; border-radius: 16px; display: flex; align-items: center; gap: 6px; font: 600 13px var(--ui); color: var(--text-2) }
+.fchip.on { color: var(--text); background: rgba(255, 255, 255, 0.22) }
+.fchip em { font: normal 600 11px var(--mono); color: var(--amber) }
+.chiprow .link { margin-left: auto; padding-right: 4px; font: 600 13px var(--ui); color: var(--amber) }
+.pads { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.pad { position: relative; height: 190px; border-radius: 26px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14) }
+.pad-art { position: absolute; inset: 0 }
+.pad-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0, 0, 0, 0.25), transparent 35%, rgba(0, 0, 0, 0.35)) }
+.pad.is-live { box-shadow: inset 0 0 0 1.5px rgba(255, 176, 32, 0.9), 0 0 28px -4px rgba(255, 176, 32, 0.45) }
+.pad-time { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 9px }
+.pad-play { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--amber) }
+.pad-play svg.i { width: 14px; height: 14px }
+.pad-info { position: absolute; left: 6px; right: 6px; bottom: 6px; border-radius: 20px; padding: 10px 12px 12px }
+.pad-info b { display: block; font: 700 16px var(--display) }
+.pad-info span { display: block; margin-top: 1px; font-size: 11.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pad-pos { position: relative; height: 3px; margin-top: 10px; border-radius: 2px; background: rgba(255, 255, 255, 0.2) }
+.pad-pos i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(255, 176, 32, 0.2), var(--amber)) }
+.pad-pos i::after { content: ''; position: absolute; right: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 8px rgba(255, 176, 32, 0.8) }
+
+/* Playlists: hero and mixtape tiles */
+.mosaic { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; overflow: hidden; border-radius: 18px; flex: none }
+.mosaic > i { display: block }
+.pl-hero { border-radius: 28px; padding: 12px; margin-bottom: 18px }
+.pl-hero-top { display: flex; gap: 14px }
+.pl-hero .mosaic { width: 112px; height: 112px }
+.hero-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center }
+.eyebrow { display: flex; gap: 6px; align-items: center; font: 700 10px var(--mono); letter-spacing: 0.18em; color: var(--amber) }
+.hero-info b { margin-top: 6px; font: 700 22px var(--display) }
+.hero-info .meta { margin-top: 2px; font-size: 13px; color: var(--text-2) }
+.hero-actions { display: flex; gap: 8px; margin-top: 12px }
+.pill { height: 36px; padding: 0 16px; border-radius: 18px; display: flex; align-items: center; gap: 7px; font: 600 14px var(--ui) }
+.pill svg.i { width: 15px; height: 15px }
+.pill.primary { color: #1d1204; background: linear-gradient(180deg, #ffcb52, #ffa31f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 6px 18px -6px rgba(255, 160, 30, 0.7) }
+.pill-circle { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center }
+.pill-circle svg.i { width: 17px; height: 17px }
+.hero-lcd { display: flex; align-items: center; gap: 10px; height: 36px; margin-top: 12px; padding: 0 12px; border-radius: 12px; font: 600 11px var(--mono) }
+.hero-lcd .spectrum { width: 54px; height: 16px }
+.lcd-bar { position: relative; flex: 1; height: 3px; border-radius: 2px; background: rgba(60, 255, 107, 0.15) }
+.lcd-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: inherit; background: var(--lcd); box-shadow: 0 0 6px var(--lcd) }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+.tile { position: relative; aspect-ratio: 1; border-radius: 24px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12) }
+.tile > .mosaic { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0 }
+.tile-time { position: absolute; top: 9px; left: 9px; padding: 5px 7px; border-radius: 8px }
+.tile-info { position: absolute; left: 6px; right: 6px; bottom: 6px; border-radius: 18px; padding: 9px 12px }
+.tile-info b { display: block; font: 600 14px var(--ui) }
+.tile-info span { font-size: 11.5px; color: var(--text-2) }
+.tile.new { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; box-shadow: none }
+.tile.new .plus { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--amber); background: rgba(255, 176, 32, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 176, 32, 0.35) }
+.tile.new b { font: 600 14px var(--ui) }
+.tile.new span { margin-top: -6px; font-size: 11.5px; color: var(--text-2) }
+
+/* Playlist detail */
+.pd-head { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 0 16px }
+.pd-head .mosaic { width: 176px; height: 176px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.1) }
+.pd-head h3 { margin-top: 14px; font: 700 24px var(--display) }
+.pd-head .meta { margin-top: 3px; font-size: 13px; color: var(--text-2) }
+.pd-head .meta .lcd-inline { font: 600 12px var(--mono); color: var(--lcd); text-shadow: var(--lcd-glow) }
+.pd-actions { display: flex; gap: 10px; width: 100%; margin-top: 14px; padding: 0 22px }
+.pd-actions .pill { flex: 1; justify-content: center; height: 44px; border-radius: 22px }
+.pd-list { border-radius: 24px; padding: 6px }
+.pd-list li { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 10px; border-radius: 16px }
+.pd-list li + li:not(.cur) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) }
+.pd-list .cover { position: relative; width: 40px; height: 40px; border-radius: 9px }
+.pd-list .tt { flex: 1; min-width: 0 }
+.pd-list .tt b { display: block; font: 600 14.5px var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pd-list .tt span { font-size: 12px; color: var(--text-2) }
+.pd-list .d { font: 500 12px var(--mono); color: var(--text-2) }
+.pd-list li.cur { background: var(--select) }
+.pd-list li.cur .tt span, .pd-list li.cur .d { color: rgba(255, 255, 255, 0.75) }
+.pd-list .cur .cover::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(0, 0, 0, 0.5) }
+.pd-list .cur .cover canvas { position: absolute; left: 9px; top: 10px; width: 22px; height: 20px }
+
+/* Design language */
+.sys-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px }
+.sys-grid .wide { grid-column: span 2 }
+.panel h3 { font: 700 12px var(--mono); letter-spacing: 0.2em; color: var(--text-2); text-transform: uppercase; margin-bottom: 18px }
+.swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px }
+.swatch .chip-color { height: 56px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.08) }
+.swatch b { display: block; margin-top: 8px; font: 600 13px var(--ui) }
+.swatch code { font: 500 11px var(--mono); color: var(--text-2) }
+.swatch p { margin-top: 3px; font-size: 12px; line-height: 1.4; color: var(--text-3) }
+.type-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 12px 0; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06) }
+.type-row code { font: 500 11px var(--mono); color: var(--text-3); white-space: nowrap }
+.modes li { padding: 12px 14px; border-radius: 14px; margin-bottom: 8px; border: 1px solid rgba(255, 255, 255, 0.06) }
+.modes li.on { border-color: rgba(255, 176, 32, 0.5); background: rgba(255, 176, 32, 0.06) }
+.modes b { display: block; font: 600 14px var(--ui) }
+.modes span { display: block; margin-top: 4px; font-size: 12.5px; line-height: 1.45; color: var(--text-2) }
+.map { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px }
+.map li { display: grid; grid-template-columns: 170px 1fr; gap: 14px; padding: 11px 0; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06); font-size: 13px; line-height: 1.45 }
+.map li span:first-child { font: 600 11px/1.6 var(--mono); letter-spacing: 0.06em; color: var(--amber); text-transform: uppercase }
+.map li span:last-child { color: var(--text-2) }
+.build li { display: flex; gap: 12px; padding: 9px 0; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06); font-size: 13px; color: var(--text-2) }
+.build code { min-width: 150px; font: 600 12px var(--mono); color: var(--lcd) }
+.seg-demo { display: flex; align-items: center; gap: 18px; margin-top: 18px; padding: 16px; border-radius: 16px }
+</style>
+</head>
+<body class="mode-glass">
+
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 4.8v14.4a1 1 0 0 0 1.5.86l11.6-7.2a1 1 0 0 0 0-1.72L9 3.94a1 1 0 0 0-1.5.86z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.5" y="4.5" width="4.6" height="15" rx="1.3"/><rect x="13.9" y="4.5" width="4.6" height="15" rx="1.3"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2.2"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><rect x="4.5" y="5" width="2.6" height="14" rx="1.1"/><path d="M19.5 6.1v11.8a.9.9 0 0 1-1.38.76L9 12.76a.9.9 0 0 1 0-1.52l9.12-5.9a.9.9 0 0 1 1.38.76z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><rect x="16.9" y="5" width="2.6" height="14" rx="1.1"/><path d="M4.5 6.1v11.8a.9.9 0 0 0 1.38.76L15 12.76a.9.9 0 0 0 0-1.52L5.88 5.34a.9.9 0 0 0-1.38.76z"/></symbol>
+  <symbol id="i-eject" viewBox="0 0 24 24"><path d="M11.2 4.9a1 1 0 0 1 1.6 0l6.7 8.5a.9.9 0 0 1-.7 1.5H5.2a.9.9 0 0 1-.7-1.5z"/><rect x="4.5" y="16.8" width="15" height="2.8" rx="1.1"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v15.2a.6.6 0 0 1-.95.49L12 16.8l-5.55 3.89a.6.6 0 0 1-.95-.49V5A1.5 1.5 0 0 1 7 3.5z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m15.5 15.5 4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.8l2.2 2.4h7a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 11v6M9 14h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="18.5" cy="12" r="1.9"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.6 2.5 5.2 13.4h5.6l-1.6 8.1 9.6-12h-5.9l2.2-7z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 17.5V6.2l10.5-2.2v11.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6.6" cy="17.8" r="2.6"/><circle cx="17" cy="15.6" r="2.6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h11M4 11h11M4 16h7M18.5 10v8.2M18.5 10c1 .3 2 1.1 2.4 2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16.6" cy="18.4" r="2.2"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h3c2 0 3.1.9 4.2 2.6l3.6 5.8c1.1 1.7 2.2 2.6 4.2 2.6H21M18 14.5l3 3-3 3M3 17h3c1.3 0 2.2-.4 3-1.1M14.9 8.1c.8-.7 1.7-1.1 3.1-1.1H21M18 4l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="m8.8 8.8 6.4 6.4m0-6.4-6.4 6.4" fill="none" stroke="#14141b" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<header class="board-head">
+  <div class="brand">
+    <div data-icon="default" data-size="60"></div>
+    <div>
+      <h1>Liquid<b>Amp</b></h1>
+      <p>Design concept v0.2 · classic desktop player soul, iOS 26 Liquid Glass body</p>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="pill-group" id="mode-switch">
+      <button data-mode="glass" class="on">Liquid Glass · iOS 26+</button>
+      <button data-mode="blur">Blur fallback · Android, iOS &lt; 26</button>
+      <button data-mode="solid">Reduce Transparency</button>
+    </div>
+    <button class="demo-btn" data-action="toggle" id="demo-btn">Pause demo</button>
+  </div>
+</header>
+
+<section class="section" id="logo">
+  <h2>01 · Logo</h2>
+  <div class="logo-grid">
+    <div class="panel">
+      <div class="logo-hero">
+        <div class="icon-xl" data-icon="default" data-size="240"></div>
+        <div class="logo-copy">
+          <h3>Liquid bolt</h3>
+          <p>A glass droplet holds an amber amp bolt. The bolt is the spark of the classic desktop players, the droplet is Liquid Glass, and the ripple under it is sound leaving the speaker. Amber on graphite keeps it readable as a tiny icon and on the lock screen.</p>
+          <div class="wordmark">
+            <div data-icon="mark" data-size="56"></div>
+            <span class="wm">Liquid<b>Amp</b></span>
+          </div>
+        </div>
+      </div>
+      <div class="lockups">
+        <div class="lockup-tile light"><span class="wm">Liquid<b>Amp</b></span></div>
+        <div class="lockup-tile colorful">
+          <div class="glass titlecap"><span class="grip"></span><span class="tb-word"><svg class="i"><use href="#i-bolt"/></svg>LIQUIDAMP</span><span class="grip"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="variants">
+        <figure><div class="variant-tile"><div data-icon="default" data-size="96"></div></div><figcaption>Default</figcaption></figure>
+        <figure><div class="variant-tile light"><div data-icon="light" data-size="96"></div></div><figcaption>Light</figcaption></figure>
+        <figure><div class="variant-tile colorful"><div class="clear-wrap" data-icon="clear" data-size="96"></div></div><figcaption>Clear</figcaption></figure>
+        <figure><div class="variant-tile"><div data-icon="tinted" data-size="96"></div></div><figcaption>Tinted</figcaption></figure>
+      </div>
+      <div class="sizes">
+        <figure><div data-icon="default" data-size="120"></div><figcaption>120</figcaption></figure>
+        <figure><div data-icon="default" data-size="80"></div><figcaption>80</figcaption></figure>
+        <figure><div data-icon="default" data-size="60"></div><figcaption>60</figcaption></figure>
+        <figure><div data-icon="default" data-size="40"></div><figcaption>40</figcaption></figure>
+        <figure><div data-icon="default" data-size="29"></div><figcaption>29</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="screens">
+  <h2>02 · Screens</h2>
+  <p class="section-note">Drag the playlist grabber on the first player (or tap <b>LIST</b>) to see the sheet animation. Current render mode: <b id="mode-label">Liquid Glass · iOS 26+</b></p>
+  <div class="screens">
+
+    <figure class="shot">
+      <div class="device"><div class="screen player-screen" data-sheet="collapsed">
+        <div class="wall wall-player"><div class="art-bg c1"></div></div>
+        <div class="content player-content" data-template="player"></div>
+        <div class="sheet-clip" data-template="sheet"></div>
+        <nav class="tabbar" data-tabbar="player"></nav>
+      </div></div>
+      <figcaption>
+        <h3>Player <span>MAIN WINDOW</span></h3>
+        <p>A glass card with the artwork sits above the deck. Its frame is 16:9, so a video can take the same spot later. The blurred artwork stays behind everything. The playlist rests at the bottom as its title bar, like the old window-shade mode, and shows what plays next.</p>
+      </figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="device"><div class="screen player-screen" data-sheet="expanded">
+        <div class="wall wall-player"><div class="art-bg c1"></div></div>
+        <div class="content player-content" data-template="player"></div>
+        <div class="sheet-clip" data-template="sheet"></div>
+        <nav class="tabbar" data-tabbar="player"></nav>
+      </div></div>
+      <figcaption>
+        <h3>Player · playlist open <span>SWIPE UP</span></h3>
+        <p>Swiping the title bar up slides the playlist over the player. The artwork card and the deck fade out and sink back. The sheet follows the finger, then springs to open or closed. Swipe down to bring the deck back.</p>
+      </figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="device"><div class="screen">
+        <div class="wall wall-library"></div>
+        <div class="content">
+          <div class="topbar">
+            <div class="glass titlecap"><span class="grip"></span><span class="tb-word">MEDIA LIBRARY</span><span class="grip"></span></div>
+            <button class="glass circle" aria-label="Add files"><svg class="i"><use href="#i-folder-plus"/></svg></button>
+          </div>
+          <div class="glass segmented"><button class="on">Songs</button><button>Albums</button><button>Artists</button><button>Bookmarks</button></div>
+          <div class="scroll">
+            <div class="sec-head"><span>RECENTLY ADDED</span><span class="link">See all</span></div>
+            <div class="albums">
+              <div class="album"><div class="cover c1"></div><b>Harbor Lights</b><span>Neon Harbor</span></div>
+              <div class="album"><div class="cover c3"></div><b>Ultraviolet</b><span>Mira Sol</span></div>
+              <div class="album"><div class="cover c4"></div><b>Low Orbit</b><span>Low Orbit</span></div>
+              <div class="album"><div class="cover c5"></div><b>Tape Hiss</b><span>The Tapedecks</span></div>
+            </div>
+            <div class="sec-head"><span>SONGS · 248</span><span class="link">A–Z</span></div>
+            <ol class="lcd lib-list">
+              <li><span class="n">01</span><span class="tt"><b>Afterglow</b><i>Velvet Static</i></span><span class="d">4:12</span></li>
+              <li><span class="n">02</span><span class="tt"><b>Cassette Summer</b><i>Parallax Bloom</i></span><span class="d">3:39</span></li>
+              <li><span class="n">03</span><span class="tt"><b>Chrome Hearts</b><i>Mira Sol</i></span><span class="d">4:05</span></li>
+              <li><span class="n">04</span><span class="tt"><b>Dial-Up Romance</b><i>The Modems</i></span><span class="d">3:12</span></li>
+              <li><span class="n">05</span><span class="tt"><b>Electric Tide</b><i>Low Orbit</i></span><span class="d">4:48</span></li>
+              <li class="cur"><span class="n"><svg class="i"><use href="#i-play"/></svg></span><span class="tt"><b>Midnight Drive</b><i>Neon Harbor</i></span><span class="d">3:51</span></li>
+              <li><span class="n">07</span><span class="tt"><b>Northern Lights</b><i>Aurora Unit</i></span><span class="d">6:02</span></li>
+              <li><span class="n">08</span><span class="tt"><b>Overdrive</b><i>Kilowatt Kids</i></span><span class="d">3:28</span></li>
+              <li><span class="n">09</span><span class="tt"><b>Rewind</b><i>The Tapedecks</i></span><span class="d">2:58</span></li>
+              <li><span class="n">10</span><span class="tt"><b>Signal Fade</b><i>Low Orbit</i></span><span class="d">5:17</span></li>
+            </ol>
+          </div>
+        </div>
+        <div class="glass miniplayer" data-template="miniplayer"></div>
+        <nav class="tabbar" data-tabbar="library"></nav>
+      </div></div>
+      <figcaption>
+        <h3>Library <span>MEDIA LIBRARY</span></h3>
+        <p>The search field is gone from the screen. Search now lives in the tab bar as its own glass circle, like Apple Music on iOS 26. Segments and the green LCD song list stay.</p>
+      </figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="device"><div class="screen">
+        <div class="wall wall-search"></div>
+        <div class="content">
+          <div class="topbar">
+            <div class="glass titlecap"><span class="grip"></span><span class="tb-word">SEARCH</span><span class="grip"></span></div>
+          </div>
+          <div class="scope">
+            <button class="glass on">All</button><button class="glass">Songs</button><button class="glass">Albums</button><button class="glass">Artists</button><button class="glass">Marks</button>
+          </div>
+          <div class="scroll">
+            <div class="sec-head"><span>TOP RESULT</span></div>
+            <div class="glass top-result">
+              <div class="cover c1 avatar"></div>
+              <div><b><mark>Neo</mark>n Harbor</b><span>Artist · 2 albums · 14 songs</span></div>
+              <button class="glass circle" aria-label="Play"><svg class="i"><use href="#i-play"/></svg></button>
+            </div>
+            <div class="sec-head"><span>SONGS · 4</span><span class="link">See all</span></div>
+            <ol class="lcd lib-list">
+              <li class="cur"><span class="n"><svg class="i"><use href="#i-play"/></svg></span><span class="tt"><b>Midnight Drive</b><i><mark>Neo</mark>n Harbor</i></span><span class="d">3:51</span></li>
+              <li><span class="n">02</span><span class="tt"><b>Harbor Lights</b><i><mark>Neo</mark>n Harbor</i></span><span class="d">4:02</span></li>
+              <li><span class="n">03</span><span class="tt"><b><mark>Neo</mark>n Rain</b><i>Kilowatt Kids</i></span><span class="d">3:17</span></li>
+              <li><span class="n">04</span><span class="tt"><b><mark>Neo</mark> Tokyo</b><i>The Modems</i></span><span class="d">2:49</span></li>
+            </ol>
+            <div class="sec-head"><span>ALBUMS · 2</span></div>
+            <div class="albums">
+              <div class="album"><div class="cover c1"></div><b>Harbor Lights</b><span><mark>Neo</mark>n Harbor</span></div>
+              <div class="album"><div class="cover c9"></div><b><mark>Neo</mark>n Bloom</b><span>Parallax Bloom</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="glass miniplayer" data-template="miniplayer"></div>
+        <nav class="tabbar" data-tabbar="search" data-query="neo"></nav>
+      </div></div>
+      <figcaption>
+        <h3>Search <span>SEARCH TAB</span></h3>
+        <p>Tapping the circle turns it into a search field at the bottom, and the other tabs collapse into one button, as in iOS 26. One query covers songs, albums, artists and bookmarks, with the match in amber. Natively this is <code>NativeTabs</code> with <code>role="search"</code> (iOS 26.1+).</p>
+      </figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="device"><div class="screen">
+        <div class="wall wall-bookmarks"></div>
+        <div class="content">
+          <div class="topbar">
+            <div class="glass titlecap"><span class="grip"></span><span class="tb-word">MEDIA LIBRARY</span><span class="grip"></span></div>
+            <button class="glass circle" aria-label="Add files"><svg class="i"><use href="#i-folder-plus"/></svg></button>
+          </div>
+          <div class="glass segmented"><button>Songs</button><button>Albums</button><button>Artists</button><button class="on">Bookmarks</button></div>
+          <div class="scroll">
+            <div class="chiprow">
+              <button class="glass fchip on">All <em>6</em></button>
+              <button class="glass fchip">Now playing <em>2</em></button>
+              <button class="glass fchip">Recent</button>
+              <span class="link">Edit</span>
+            </div>
+            <div class="pads">
+              <article class="pad is-live">
+                <div class="pad-art c1"></div>
+                <span class="lcd pad-time"><i class="led on"></i><span data-seg="1:42" data-h="16"></span></span>
+                <button class="glass pad-play" aria-label="Jump"><svg class="i"><use href="#i-play"/></svg></button>
+                <div class="glass pad-info"><b>Drop</b><span>Midnight Drive · Neon Harbor</span><div class="pad-pos"><i style="width: 44.2%"></i></div></div>
+              </article>
+              <article class="pad">
+                <div class="pad-art c1"></div>
+                <span class="lcd pad-time"><i class="led on"></i><span data-seg="3:05" data-h="16"></span></span>
+                <button class="glass pad-play" aria-label="Jump"><svg class="i"><use href="#i-play"/></svg></button>
+                <div class="glass pad-info"><b>Outro synth</b><span>Midnight Drive · Neon Harbor</span><div class="pad-pos"><i style="width: 80.1%"></i></div></div>
+              </article>
+              <article class="pad">
+                <div class="pad-art c6"></div>
+                <span class="lcd pad-time"><span data-seg="2:30" data-h="16"></span></span>
+                <button class="glass pad-play" aria-label="Jump"><svg class="i"><use href="#i-play"/></svg></button>
+                <div class="glass pad-info"><b>Bridge</b><span>Northern Lights · Aurora Unit</span><div class="pad-pos"><i style="width: 41.4%"></i></div></div>
+              </article>
+              <article class="pad">
+                <div class="pad-art c4"></div>
+                <span class="lcd pad-time"><span data-seg="0:48" data-h="16"></span></span>
+                <button class="glass pad-play" aria-label="Jump"><svg class="i"><use href="#i-play"/></svg></button>
+                <div class="glass pad-info"><b>Bass comes in</b><span>Signal Fade · Low Orbit</span><div class="pad-pos"><i style="width: 15.1%"></i></div></div>
+              </article>
+              <article class="pad">
+                <div class="pad-art c2"></div>
+                <span class="lcd pad-time"><span data-seg="3:10" data-h="16"></span></span>
+                <button class="glass pad-play" aria-label="Jump"><svg class="i"><use href="#i-play"/></svg></button>
+                <div class="glass pad-info"><b>Guitar solo</b><span>Afterglow · Velvet Static</span><div class="pad-pos"><i style="width: 75.4%"></i></div></div>
+              </article>
+              <article class="pad">
+                <div class="pad-art c3"></div>
+                <span class="lcd pad-time"><span data-seg="1:05" data-h="16"></span></span>
+                <button class="glass pad-play" aria-label="Jump"><svg class="i"><use href="#i-play"/></svg></button>
+                <div class="glass pad-info"><b>Chorus</b><span>Chrome Hearts · Mira Sol</span><div class="pad-pos"><i style="width: 26.5%"></i></div></div>
+              </article>
+            </div>
+          </div>
+        </div>
+        <div class="glass miniplayer" data-template="miniplayer"></div>
+        <nav class="tabbar" data-tabbar="library"></nav>
+      </div></div>
+      <figcaption>
+        <h3>Bookmarks <span>CUE PADS</span></h3>
+        <p>Each bookmark is a pad, like the cue pads on a DJ deck. The pad shows the track artwork, the time on a small LCD, a name and where it sits in the track. Tap the pad to jump there and play. Pads for the playing track have a green LED.</p>
+      </figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="device"><div class="screen">
+        <div class="wall wall-playlists"></div>
+        <div class="content">
+          <div class="topbar">
+            <div class="glass titlecap"><span class="grip"></span><span class="tb-word">PLAYLISTS</span><span class="grip"></span></div>
+            <button class="glass circle" aria-label="New playlist"><svg class="i"><use href="#i-plus"/></svg></button>
+          </div>
+          <div class="scroll">
+            <article class="glass pl-hero">
+              <div class="pl-hero-top">
+                <div class="mosaic"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div>
+                <div class="hero-info">
+                  <span class="eyebrow"><i class="led on"></i>NOW PLAYING</span>
+                  <b>Night Drive</b>
+                  <span class="meta">14 tracks · 58:42</span>
+                  <div class="hero-actions">
+                    <button class="pill primary" data-action="toggle"><svg class="i"><use href="#i-pause" data-role="toggle-icon"/></svg><span data-role="toggle-label">Pause</span></button>
+                    <button class="glass pill-circle" aria-label="Shuffle"><svg class="i"><use href="#i-shuffle"/></svg></button>
+                  </div>
+                </div>
+              </div>
+              <div class="lcd hero-lcd">
+                <span class="glow">03/14</span>
+                <span class="lcd-bar"><i data-role="playlist-progress" style="width: 17.8%"></i></span>
+                <span class="glow" data-role="playlist-total">10:27/58:42</span>
+                <canvas class="spectrum mini" data-bars="8"></canvas>
+              </div>
+            </article>
+            <div class="sec-head"><span>ALL PLAYLISTS · 4</span><span class="link">Sort</span></div>
+            <div class="tiles">
+              <article class="tile">
+                <div class="mosaic"><i class="c9"></i><i class="c3"></i><i class="c8"></i><i class="c5"></i></div>
+                <span class="lcd tile-time"><span data-seg="52:10" data-h="13"></span></span>
+                <div class="glass tile-info"><b>Morning Coffee</b><span>14 tracks</span></div>
+              </article>
+              <article class="tile">
+                <div class="mosaic"><i class="c7"></i><i class="c4"></i><i class="c1"></i><i class="c5"></i></div>
+                <span class="lcd tile-time"><span data-seg="1:18:44" data-h="13"></span></span>
+                <div class="glass tile-info"><b>Gym Overdrive</b><span>21 tracks</span></div>
+              </article>
+              <article class="tile">
+                <div class="mosaic"><i class="c6"></i><i class="c4"></i><i class="c2"></i><i class="c9"></i></div>
+                <span class="lcd tile-time"><span data-seg="41:05" data-h="13"></span></span>
+                <div class="glass tile-info"><b>Focus Loops</b><span>9 tracks</span></div>
+              </article>
+              <article class="glass tile new">
+                <span class="plus"><svg class="i"><use href="#i-plus"/></svg></span>
+                <b>New playlist</b>
+                <span>From files or library</span>
+              </article>
+            </div>
+          </div>
+        </div>
+        <div class="glass miniplayer" data-template="miniplayer"></div>
+        <nav class="tabbar" data-tabbar="playlists"></nav>
+      </div></div>
+      <figcaption>
+        <h3>Playlists <span>MIXTAPES</span></h3>
+        <p>The playing playlist sits on top with its LCD progress and a big Play button. The rest are mixtape tiles: a mosaic of their artwork, total time on a small LCD and a glass label. The last tile creates a new playlist.</p>
+      </figcaption>
+    </figure>
+
+    <figure class="shot">
+      <div class="device"><div class="screen">
+        <div class="wall wall-detail"><div class="art-bg c1"></div></div>
+        <div class="content">
+          <div class="topbar">
+            <button class="glass circle" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button>
+            <div class="glass titlecap"><span class="grip"></span><span class="tb-word">PLAYLIST</span><span class="grip"></span></div>
+            <button class="glass circle" aria-label="More"><svg class="i"><use href="#i-more"/></svg></button>
+          </div>
+          <div class="scroll">
+            <div class="pd-head">
+              <div class="mosaic"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></div>
+              <h3>Night Drive</h3>
+              <span class="meta">14 tracks · <span class="lcd-inline">58:42</span> · edited today</span>
+              <div class="pd-actions">
+                <button class="pill primary" data-action="toggle"><svg class="i"><use href="#i-pause" data-role="toggle-icon"/></svg><span data-role="toggle-label">Pause</span></button>
+                <button class="glass pill"><svg class="i"><use href="#i-shuffle"/></svg>Shuffle</button>
+              </div>
+            </div>
+            <ol class="glass pd-list">
+              <li><div class="cover c2"></div><div class="tt"><b>Afterglow</b><span>Velvet Static</span></div><span class="d">4:12</span></li>
+              <li><div class="cover c7"></div><div class="tt"><b>Overdrive</b><span>Kilowatt Kids</span></div><span class="d">3:28</span></li>
+              <li class="cur"><div class="cover c1"><canvas class="spectrum mini" data-bars="4"></canvas></div><div class="tt"><b>Midnight Drive</b><span>Neon Harbor</span></div><span class="d">3:51</span></li>
+              <li><div class="cover c3"></div><div class="tt"><b>Chrome Hearts</b><span>Mira Sol</span></div><span class="d">4:05</span></li>
+              <li><div class="cover c4"></div><div class="tt"><b>Signal Fade</b><span>Low Orbit</span></div><span class="d">5:17</span></li>
+              <li><div class="cover c9"></div><div class="tt"><b>Cassette Summer</b><span>Parallax Bloom</span></div><span class="d">3:39</span></li>
+            </ol>
+          </div>
+        </div>
+        <div class="glass miniplayer" data-template="miniplayer"></div>
+        <nav class="tabbar" data-tabbar="playlists"></nav>
+      </div></div>
+      <figcaption>
+        <h3>Playlist detail <span>INSIDE A MIXTAPE</span></h3>
+        <p>A big mosaic over the blurred artwork, then Play and Shuffle. Tracks show their artwork. The playing row keeps the classic blue selection, and its cover turns into a tiny analyzer.</p>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section" id="system">
+  <h2>03 · Design language</h2>
+  <div class="sys-grid">
+    <div class="panel">
+      <h3>Palette</h3>
+      <div class="swatches">
+        <div class="swatch"><div class="chip-color" style="background: #3cff6b"></div><b>LCD green</b><code>#3CFF6B</code><p>Time, titles, analyzer, lists</p></div>
+        <div class="swatch"><div class="chip-color" style="background: #ffb020"></div><b>Amp amber</b><code>#FFB020</code><p>Brand, active tab, bookmarks</p></div>
+        <div class="swatch"><div class="chip-color" style="background: #ff5a1f"></div><b>Ember</b><code>#FF5A1F</code><p>Progress start, analyzer peak</p></div>
+        <div class="swatch"><div class="chip-color" style="background: #2f5bff"></div><b>Select blue</b><code>#2F5BFF · 62%</code><p>Current row, like the old list</p></div>
+        <div class="swatch"><div class="chip-color" style="background: #04060a"></div><b>LCD black</b><code>#04060A</code><p>Recessed displays</p></div>
+        <div class="swatch"><div class="chip-color" style="background: #1c1d25"></div><b>Deck graphite</b><code>#1C1D25</code><p>Opaque fallback surface</p></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Type</h3>
+      <div class="type-row"><span style="font: 700 22px var(--display)">Midnight Drive</span><code>SF Pro Display 22 / Bold</code></div>
+      <div class="type-row"><span style="font: 500 15px var(--ui)">Neon Harbor · 3:51</span><code>SF Pro Text 15</code></div>
+      <div class="type-row"><span class="glow" style="font: 600 13px var(--mono); color: var(--lcd)">3. NEON HARBOR - MIDNIGHT</span><code>SF Mono 13 · LCD</code></div>
+      <div class="type-row"><span style="font: 700 11px var(--mono); letter-spacing: 0.3em">LIQUIDAMP</span><code>SF Mono 11 · +30%</code></div>
+      <div class="lcd seg-demo"><span data-seg="88:88" data-h="40"></span><span data-seg="02:47" data-h="40"></span></div>
+    </div>
+
+    <div class="panel">
+      <h3>Glass modes</h3>
+      <ul class="modes">
+        <li data-mode-item="glass"><b>Liquid Glass</b><span>iOS 26+, glass API and Liquid Glass available, Reduce Transparency off. Renders <code>GlassView</code>.</span></li>
+        <li data-mode-item="blur"><b>Blur fallback</b><span>Android and iOS before 26. Shared fallback in <code>src/ui</code>: blur plus a graphite tint.</span></li>
+        <li data-mode-item="solid"><b>Reduce Transparency</b><span>Opaque deck graphite. LCD, analyzer and amber accents stay, so the identity survives.</span></li>
+      </ul>
+    </div>
+
+    <div class="panel wide">
+      <h3>Classic player → LiquidAmp</h3>
+      <ul class="map">
+        <li><span>Title bar grip lines</span><span>Glass title capsule with amber grip lines on every screen</span></li>
+        <li><span>LCD readout</span><span>Recessed LCD: 7-segment time, scrolling title, kbps, kHz, stereo</span></li>
+        <li><span>Spectrum analyzer</span><span>Green-to-red LED bars with falling peaks; mini copies in the mini player, hero card and playing row</span></li>
+        <li><span>Six transport buttons</span><span>One glass capsule, LED under the active one; eject opens local files</span></li>
+        <li><span>Volume bar turns red</span><span>Volume groove with the same green-to-red meter, balance with a center mark</span></li>
+        <li><span>Window-shade playlist</span><span>Playlist rests as its title bar under the deck and swipes up over it</span></li>
+        <li><span>Media library</span><span>Library tab plus a separate search tab, as in iOS 26</span></li>
+        <li><span>Bookmarks</span><span>Cue pads over the track artwork, amber flags on the seek bar</span></li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>Shared pieces</h3>
+      <ul class="build">
+        <li><code>GlassSurface</code><span>src/ui · glass, blur or solid</span></li>
+        <li><code>TitleBar</code><span>src/ui · capsule with grip lines</span></li>
+        <li><code>LcdPanel</code><span>src/ui · recessed black display</span></li>
+        <li><code>SevenSegment</code><span>src/ui · digits with ghost segments</span></li>
+        <li><code>SpectrumBars</code><span>player · LED bars and peaks</span></li>
+        <li><code>QueueSheet</code><span>player · window-shade drag sheet</span></li>
+        <li><code>CuePad</code><span>library · one bookmark pad</span></li>
+        <li><code>MixtapeTile</code><span>playlists · artwork mosaic tile</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<template id="tpl-player">
+  <div class="topbar">
+    <div class="glass titlecap"><span class="grip"></span><span class="tb-word"><svg class="i"><use href="#i-bolt"/></svg>LIQUIDAMP</span><span class="grip"></span></div>
+    <button class="glass circle" aria-label="More"><svg class="i"><use href="#i-more"/></svg></button>
+  </div>
+
+  <section class="glass artcard fadeable">
+    <div class="media">
+      <div class="media-fill c1"></div>
+      <div class="media-art c1"></div>
+      <span class="glass media-tag">HARBOR LIGHTS · 2026</span>
+      <button class="glass media-btn" aria-label="Full screen"><svg class="i"><use href="#i-expand"/></svg></button>
+    </div>
+  </section>
+
+  <section class="glass deck fadeable">
+    <div class="lcd lcd-main">
+      <div class="lcd-left">
+        <div class="lcd-time" data-action="time-mode">
+          <span class="lcd-state"><svg class="i"><use href="#i-play" data-role="state-icon"/></svg></span>
+          <span data-seg="02:47" data-h="34" data-role="elapsed"></span>
+        </div>
+        <canvas class="spectrum" data-bars="16"></canvas>
+      </div>
+      <div class="lcd-right">
+        <div class="marquee"><div class="marquee-track"><span>3. NEON HARBOR - MIDNIGHT DRIVE (3:51)  ***  </span><span>3. NEON HARBOR - MIDNIGHT DRIVE (3:51)  ***  </span></div></div>
+        <div class="meta-row"><span class="meta-box"><b>320</b>kbps</span><span class="meta-box"><b>44</b>kHz</span></div>
+        <div class="meta-row"><span class="ind">MONO</span><span class="ind on">STEREO</span></div>
+        <div class="meta-row"><span class="ind on">TRK 03/14</span><span class="ind amber">BM 2</span></div>
+      </div>
+    </div>
+
+    <div class="seek">
+      <div class="track-groove">
+        <div class="seek-fill" data-role="seek-fill"></div>
+        <i class="bm-flag" style="left: 44.2%"></i>
+        <i class="bm-flag" style="left: 80.1%"></i>
+        <div class="glass thumb" data-role="seek-thumb"></div>
+      </div>
+      <div class="seek-times"><span data-role="elapsed-text">2:47</span><span class="mid">1:42 DROP · 3:05 OUTRO</span><span data-role="remaining-text">-1:04</span></div>
+    </div>
+
+    <div class="mix">
+      <span>VOL</span>
+      <div class="track-groove"><div class="vol-level"></div><div class="glass thumb" style="left: 72%"></div></div>
+      <span>BAL</span>
+      <div class="track-groove"><div class="bal-mark"></div><div class="glass thumb" style="left: 50%"></div></div>
+    </div>
+
+    <div class="glass transport">
+      <button class="tbtn" aria-label="Previous"><svg class="i"><use href="#i-prev"/></svg></button>
+      <button class="tbtn on" data-action="play" data-role="play-btn" aria-label="Play"><svg class="i"><use href="#i-play"/></svg><i class="led"></i></button>
+      <button class="tbtn" data-action="pause" data-role="pause-btn" aria-label="Pause"><svg class="i"><use href="#i-pause"/></svg><i class="led"></i></button>
+      <button class="tbtn" data-action="stop" aria-label="Stop"><svg class="i"><use href="#i-stop"/></svg><i class="led"></i></button>
+      <button class="tbtn" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button>
+      <button class="tbtn" aria-label="Open files"><svg class="i"><use href="#i-eject"/></svg></button>
+    </div>
+
+    <div class="chips">
+      <button class="glass chip on"><i class="led"></i>SHUFFLE</button>
+      <button class="glass chip"><i class="led"></i>REPEAT</button>
+      <button class="glass chip" data-action="sheet" data-role="list-chip"><i class="led"></i>LIST</button>
+      <button class="glass chip mark"><svg class="i"><use href="#i-bookmark"/></svg>MARK</button>
+    </div>
+  </section>
+</template>
+
+<template id="tpl-sheet">
+  <section class="glass sheet">
+    <div class="sheet-head">
+      <i class="grabber"></i>
+      <div class="wtitle"><span class="grip"></span><span>PLAYLIST · NIGHT DRIVE</span><span class="grip"></span></div>
+      <div class="upnext"><span class="label">UP NEXT</span><b>4. Mira Sol - Chrome Hearts</b><span>03/14</span></div>
+    </div>
+    <ol class="lcd pl-list">
+      <li><span class="n">1.</span><span class="t">Velvet Static - Afterglow</span><span class="d">4:12</span></li>
+      <li><span class="n">2.</span><span class="t">Kilowatt Kids - Overdrive</span><span class="d">3:28</span></li>
+      <li class="cur"><span class="n">3.</span><span class="t">Neon Harbor - Midnight Drive</span><span class="d">3:51</span></li>
+      <li><span class="n">4.</span><span class="t">Mira Sol - Chrome Hearts</span><span class="d">4:05</span></li>
+      <li><span class="n">5.</span><span class="t">Low Orbit - Signal Fade</span><span class="d">5:17</span></li>
+      <li><span class="n">6.</span><span class="t">Parallax Bloom - Cassette Summer</span><span class="d">3:39</span></li>
+      <li><span class="n">7.</span><span class="t">The Tapedecks - Rewind</span><span class="d">2:58</span></li>
+      <li><span class="n">8.</span><span class="t">Aurora Unit - Northern Lights</span><span class="d">6:02</span></li>
+      <li><span class="n">9.</span><span class="t">Mira Sol - Sunset Protocol</span><span class="d">4:21</span></li>
+      <li><span class="n">10.</span><span class="t">The Modems - Dial-Up Romance</span><span class="d">3:12</span></li>
+      <li><span class="n">11.</span><span class="t">Low Orbit - Electric Tide</span><span class="d">4:48</span></li>
+      <li><span class="n">12.</span><span class="t">Velvet Static - Velvet Rooms</span><span class="d">3:44</span></li>
+      <li><span class="n">13.</span><span class="t">Parallax Bloom - Polaroid Skies</span><span class="d">3:56</span></li>
+      <li><span class="n">14.</span><span class="t">Aurora Unit - Solar Wind</span><span class="d">5:09</span></li>
+    </ol>
+    <div class="pl-foot">
+      <button class="glass mbtn">+ ADD</button>
+      <button class="glass mbtn">− REM</button>
+      <button class="glass mbtn">SEL</button>
+      <button class="glass mbtn">MISC</button>
+      <span class="lcd pl-total" data-role="playlist-total">10:27/58:42</span>
+    </div>
+  </section>
+</template>
+
+<template id="tpl-miniplayer">
+  <div class="cover c1"></div>
+  <div class="mp-info"><b>Midnight Drive</b><span>Neon Harbor</span></div>
+  <div class="lcd mp-lcd"><span data-seg="2:47" data-h="14" data-role="elapsed"></span><canvas class="spectrum mini" data-bars="6"></canvas></div>
+  <button class="mp-btn" data-action="toggle" aria-label="Play or pause"><svg class="i"><use href="#i-pause" data-role="toggle-icon"/></svg></button>
+  <button class="mp-btn" aria-label="Next"><svg class="i"><use href="#i-next"/></svg></button>
+</template>
+
+<script>
+const dropPath = 'M512 170C600 300 762 420 762 600A250 250 0 0 1 262 600C262 420 424 300 512 170Z'
+const boltPath = 'M520 370H632L552 545H645L455 805L497 640H395Z'
+
+const iconVariants = {
+  default: { bg: ['#2E2F4A', '#14151F', '#06060A'], bolt: ['#FFE45C', '#FFB020', '#FF5A1F'], glow: '#FF8A1F', glowOpacity: 0.8, drop: '#FFFFFF', dropEdge: 0.2, dropMid: 0.05, rim: '#FFFFFF', ripple: 0.2 },
+  light: { bg: ['#FFFFFF', '#EEF0F6', '#D6DAE6'], bolt: ['#FFD23F', '#FFA51A', '#FF5A1F'], glow: '#FFB020', glowOpacity: 0.55, drop: '#8E9AC0', dropEdge: 0.3, dropMid: 0.1, rim: '#5F6A8C', ripple: 0.3 },
+  clear: { isClear: true, bolt: ['#FFFFFF', '#F4F5FA', '#D6DAEA'], glow: '#FFFFFF', glowOpacity: 0.45, drop: '#FFFFFF', dropEdge: 0.26, dropMid: 0.08, rim: '#FFFFFF', ripple: 0.32 },
+  tinted: { bg: ['#1E2B2A', '#0F1716', '#060908'], bolt: ['#C8FFF0', '#7FE7CF', '#3FBFA4'], glow: '#5FD9C0', glowOpacity: 0.6, drop: '#BFFFF0', dropEdge: 0.16, dropMid: 0.04, rim: '#BFFFF0', ripple: 0.2 },
+  mark: { isMark: true, bolt: ['#FFE45C', '#FFB020', '#FF5A1F'], glow: '#FF8A1F', glowOpacity: 0.7, drop: '#FFFFFF', dropEdge: 0.22, dropMid: 0.06, rim: '#FFFFFF', ripple: 0 },
+}
+
+let iconCount = 0
+
+function iconSvg(name, size) {
+  const variant = iconVariants[name]
+  iconCount += 1
+  const id = `icon${iconCount}`
+  const background = variant.isClear
+    ? '<rect x="2" y="2" width="1020" height="1020" rx="228" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.45)" stroke-width="4"/>'
+    : `<rect width="1024" height="1024" rx="230" fill="url(#${id}bg)"/>`
+  const viewBox = variant.isMark ? '250 160 524 700' : '0 0 1024 1024'
+  const width = variant.isMark ? size * (524 / 700) : size
+  const group = variant.isMark ? '' : 'transform="translate(512 512) scale(0.8) translate(-512 -510)"'
+  const ripple = variant.isMark ? '' : `
+    <ellipse cx="512" cy="822" rx="230" ry="28" fill="none" stroke="${variant.rim}" stroke-opacity="${variant.ripple}" stroke-width="6"/>
+    <ellipse cx="512" cy="830" rx="330" ry="42" fill="none" stroke="${variant.rim}" stroke-opacity="${variant.ripple / 2}" stroke-width="5"/>`
+
+  return `<svg width="${width}" height="${size}" viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="${id}bg" cx="50%" cy="26%" r="85%">
+        <stop offset="0" stop-color="${variant.bg?.[0] ?? '#000'}"/><stop offset="0.55" stop-color="${variant.bg?.[1] ?? '#000'}"/><stop offset="1" stop-color="${variant.bg?.[2] ?? '#000'}"/>
+      </radialGradient>
+      <linearGradient id="${id}bolt" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${variant.bolt[0]}"/><stop offset="0.5" stop-color="${variant.bolt[1]}"/><stop offset="1" stop-color="${variant.bolt[2]}"/>
+      </linearGradient>
+      <linearGradient id="${id}drop" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${variant.drop}" stop-opacity="${variant.dropEdge}"/><stop offset="0.62" stop-color="${variant.drop}" stop-opacity="${variant.dropMid}"/><stop offset="1" stop-color="${variant.drop}" stop-opacity="${variant.dropEdge}"/>
+      </linearGradient>
+      <linearGradient id="${id}rim" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="${variant.rim}" stop-opacity="0.95"/><stop offset="0.5" stop-color="${variant.rim}" stop-opacity="0.18"/><stop offset="1" stop-color="${variant.rim}" stop-opacity="0.6"/>
+      </linearGradient>
+      <filter id="${id}glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="34"/></filter>
+      <filter id="${id}soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+    </defs>
+    ${variant.isMark ? '' : background}
+    ${ripple}
+    <g ${group}>
+      <path d="${boltPath}" fill="${variant.glow}" opacity="${variant.glowOpacity}" filter="url(#${id}glow)"/>
+      <path d="${dropPath}" fill="url(#${id}drop)"/>
+      <path d="${boltPath}" fill="url(#${id}bolt)"/>
+      <path d="M302 650C296 565 332 492 388 440" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="18" stroke-linecap="round" filter="url(#${id}soft)"/>
+      <ellipse cx="458" cy="320" rx="9" ry="24" transform="rotate(28 458 320)" fill="#fff" fill-opacity="0.7" filter="url(#${id}soft)"/>
+      <path d="M565 818C640 804 700 752 726 684" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round" filter="url(#${id}soft)"/>
+      <path d="${dropPath}" fill="none" stroke="url(#${id}rim)" stroke-width="${variant.isMark ? 14 : 9}"/>
+    </g>
+  </svg>`
+}
+
+for (const element of document.querySelectorAll('[data-icon]')) {
+  element.innerHTML = iconSvg(element.dataset.icon, Number(element.dataset.size))
+}
+
+for (const element of document.querySelectorAll('[data-template]')) {
+  element.innerHTML = document.getElementById(`tpl-${element.dataset.template}`).innerHTML
+}
+
+const tabs = [
+  { key: 'player', icon: 'i-bolt', label: 'Player' },
+  { key: 'library', icon: 'i-note', label: 'Library' },
+  { key: 'playlists', icon: 'i-list', label: 'Playlists' },
+]
+
+function tabBar(activeKey) {
+  const items = tabs
+    .map((tab) => `<button class="tab${tab.key === activeKey ? ' on' : ''}"><svg class="i"><use href="#${tab.icon}"/></svg>${tab.label}</button>`)
+    .join('')
+
+  return `<div class="glass tabs">${items}</div><button class="glass search-tab" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>`
+}
+
+function searchBar(query) {
+  return `<button class="glass tab-collapsed" aria-label="Tabs"><svg class="i"><use href="#i-note"/></svg></button>
+    <div class="glass search-field"><svg class="i"><use href="#i-search"/></svg><span>${query}</span><i class="caret"></i><button class="clear" aria-label="Clear"><svg class="i"><use href="#i-clear"/></svg></button></div>`
+}
+
+for (const nav of document.querySelectorAll('[data-tabbar]')) {
+  nav.innerHTML = nav.dataset.tabbar === 'search' ? searchBar(nav.dataset.query) : tabBar(nav.dataset.tabbar)
+}
+
+const statusBar = `<div class="island"></div><div class="home"></div>
+  <div class="statusbar"><span>9:41</span><span class="sb-icons">
+    <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 2.4c2.3 0 4.4.9 6 2.4l1.3-1.3A10.4 10.4 0 0 0 8 .5 10.4 10.4 0 0 0 .7 3.5L2 4.8a8.5 8.5 0 0 1 6-2.4zm0 3.7c1.3 0 2.5.5 3.4 1.3l1.3-1.3A6.6 6.6 0 0 0 8 4.2a6.6 6.6 0 0 0-4.7 1.9l1.3 1.3C5.5 6.6 6.7 6.1 8 6.1zm0 3.6L6.1 11.6 8 13.5l1.9-1.9z"/></svg>
+    <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2"/><path d="M25 4.5v4c.8-.3 1.5-1 1.5-2s-.7-1.7-1.5-2z" opacity=".4"/></svg>
+  </span></div>`
+
+for (const screen of document.querySelectorAll('.screen')) {
+  screen.insertAdjacentHTML('beforeend', statusBar)
+}
+
+const segmentsByChar = {
+  0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g', ' ': '',
+}
+
+function segSvg(text, height) {
+  const thickness = height * 0.14
+  const digitWidth = height * 0.52
+  const gap = height * 0.17
+  const half = height / 2
+  const long = half - thickness * 1.4
+  let x = height * 0.11
+  let shapes = ''
+
+  for (const char of text) {
+    if (char === ':') {
+      shapes += `<rect class="on" x="${x}" y="${height * 0.27}" width="${thickness}" height="${thickness}" rx="${thickness / 3}"/>`
+      shapes += `<rect class="on" x="${x}" y="${height * 0.63}" width="${thickness}" height="${thickness}" rx="${thickness / 3}"/>`
+      x += thickness + gap
+      continue
+    }
+
+    const lit = segmentsByChar[char] ?? ''
+    const parts = {
+      a: [x + thickness * 0.8, 0, digitWidth - thickness * 1.6, thickness],
+      b: [x + digitWidth - thickness, thickness * 0.8, thickness, long],
+      c: [x + digitWidth - thickness, half + thickness * 0.6, thickness, long],
+      d: [x + thickness * 0.8, height - thickness, digitWidth - thickness * 1.6, thickness],
+      e: [x, half + thickness * 0.6, thickness, long],
+      f: [x, thickness * 0.8, thickness, long],
+      g: [x + thickness * 0.8, half - thickness / 2, digitWidth - thickness * 1.6, thickness],
+    }
+
+    for (const [name, rect] of Object.entries(parts)) {
+      shapes += `<rect class="${lit.includes(name) ? 'on' : 'off'}" x="${rect[0]}" y="${rect[1]}" width="${rect[2]}" height="${rect[3]}" rx="${thickness / 2.4}"/>`
+    }
+
+    x += digitWidth + gap
+  }
+
+  const width = (x - gap).toFixed(1)
+
+  return `<svg class="seg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><g transform="skewX(-6)">${shapes}</g></svg>`
+}
+
+function renderSegments() {
+  for (const element of document.querySelectorAll('[data-seg]')) {
+    element.innerHTML = segSvg(element.dataset.seg, Number(element.dataset.h))
+  }
+}
+
+const trackLength = 231
+const playlistOffset = 460
+const playlistLength = 3522
+const playback = { elapsed: 167, isPlaying: true, isRemainingShown: false }
+
+function clock(seconds, isPadded) {
+  const minutes = Math.floor(seconds / 60)
+  const rest = String(seconds % 60).padStart(2, '0')
+
+  return `${isPadded ? String(minutes).padStart(2, '0') : minutes}:${rest}`
+}
+
+function setAll(role, update) {
+  for (const element of document.querySelectorAll(`[data-role="${role}"]`)) update(element)
+}
+
+function renderPlayback() {
+  const progress = `${(playback.elapsed / trackLength) * 100}%`
+  const remaining = trackLength - playback.elapsed
+  const playlistElapsed = playlistOffset + playback.elapsed
+
+  setAll('elapsed', (element) => {
+    const isDeck = Number(element.dataset.h) > 20
+    element.dataset.seg = isDeck && playback.isRemainingShown ? `-${clock(remaining, false)}` : clock(playback.elapsed, isDeck)
+  })
+  setAll('seek-fill', (element) => {
+    element.style.width = progress
+  })
+  setAll('seek-thumb', (element) => {
+    element.style.left = progress
+  })
+  setAll('elapsed-text', (element) => {
+    element.textContent = clock(playback.elapsed, false)
+  })
+  setAll('remaining-text', (element) => {
+    element.textContent = `-${clock(remaining, false)}`
+  })
+  setAll('playlist-total', (element) => {
+    element.textContent = `${clock(playlistElapsed, true)}/${clock(playlistLength, true)}`
+  })
+  setAll('playlist-progress', (element) => {
+    element.style.width = `${(playlistElapsed / playlistLength) * 100}%`
+  })
+
+  renderSegments()
+}
+
+function setPlaying(isPlaying) {
+  playback.isPlaying = isPlaying
+  document.body.classList.toggle('paused', !isPlaying)
+  document.getElementById('demo-btn').textContent = isPlaying ? 'Pause demo' : 'Play demo'
+
+  setAll('play-btn', (element) => element.classList.toggle('on', isPlaying))
+  setAll('pause-btn', (element) => element.classList.toggle('on', !isPlaying))
+  setAll('state-icon', (element) => element.setAttribute('href', isPlaying ? '#i-play' : '#i-pause'))
+  setAll('toggle-icon', (element) => element.setAttribute('href', isPlaying ? '#i-pause' : '#i-play'))
+  setAll('toggle-label', (element) => {
+    element.textContent = isPlaying ? 'Pause' : 'Play'
+  })
+}
+
+const sheetPeekHeight = 74
+const sheetDurationMs = 520
+const tapSlopPx = 4
+const flingVelocity = 0.5
+const deckSinkPx = 18
+const deckShrink = 0.05
+const sheets = new WeakMap()
+
+function setupSheet(screen) {
+  const clip = screen.querySelector('.sheet-clip')
+  const sheet = screen.querySelector('.sheet')
+  const head = screen.querySelector('.sheet-head')
+  const fadeables = screen.querySelectorAll('.fadeable')
+  let progress = screen.dataset.sheet === 'expanded' ? 1 : 0
+  let drag = null
+
+  const travel = () => clip.clientHeight - sheetPeekHeight
+
+  function apply(value, isAnimated) {
+    progress = Math.min(1, Math.max(0, value))
+    const timing = isAnimated ? `${sheetDurationMs}ms var(--sheet-ease)` : '0ms'
+    sheet.style.transition = `transform ${timing}`
+    sheet.style.transform = `translateY(${(1 - progress) * travel()}px)`
+
+    for (const element of fadeables) {
+      element.style.transition = `opacity ${timing}, transform ${timing}`
+      element.style.opacity = String(1 - progress)
+      element.style.transform = `translateY(${-deckSinkPx * progress}px) scale(${1 - deckShrink * progress})`
+      element.style.pointerEvents = progress > 0.5 ? 'none' : ''
+    }
+
+    for (const chip of screen.querySelectorAll('[data-role="list-chip"]')) chip.classList.toggle('on', progress > 0.5)
+  }
+
+  function settle() {
+    if (!drag) return
+
+    let target = Math.round(progress)
+
+    if (drag.distance < tapSlopPx) {
+      target = progress > 0.5 ? 0 : 1
+    } else if (Math.abs(drag.velocity) > flingVelocity) {
+      target = drag.velocity > 0 ? 1 : 0
+    }
+
+    drag = null
+    apply(target, true)
+  }
+
+  head.addEventListener('pointerdown', (event) => {
+    drag = { startY: event.clientY, startProgress: progress, lastY: event.clientY, lastTime: event.timeStamp, velocity: 0, distance: 0 }
+    head.setPointerCapture(event.pointerId)
+  })
+
+  head.addEventListener('pointermove', (event) => {
+    if (!drag) return
+
+    const elapsed = Math.max(1, event.timeStamp - drag.lastTime)
+    drag.velocity = (drag.lastY - event.clientY) / elapsed
+    drag.lastY = event.clientY
+    drag.lastTime = event.timeStamp
+    drag.distance = Math.max(drag.distance, Math.abs(event.clientY - drag.startY))
+    apply(drag.startProgress + (drag.startY - event.clientY) / travel(), false)
+  })
+
+  head.addEventListener('pointerup', settle)
+  head.addEventListener('pointercancel', settle)
+  apply(progress, false)
+
+  return { toggle: () => apply(progress > 0.5 ? 0 : 1, true) }
+}
+
+for (const screen of document.querySelectorAll('.player-screen')) {
+  sheets.set(screen, setupSheet(screen))
+}
+
+const actions = {
+  play: () => setPlaying(true),
+  pause: () => setPlaying(false),
+  toggle: () => setPlaying(!playback.isPlaying),
+  stop: () => {
+    playback.elapsed = 0
+    setPlaying(false)
+    renderPlayback()
+  },
+  'time-mode': () => {
+    playback.isRemainingShown = !playback.isRemainingShown
+    renderPlayback()
+  },
+  sheet: (target) => sheets.get(target.closest('.player-screen'))?.toggle(),
+}
+
+document.addEventListener('click', (event) => {
+  const target = event.target.closest('[data-action]')
+
+  if (target) actions[target.dataset.action](target)
+})
+
+const modeLabels = {
+  glass: 'Liquid Glass · iOS 26+',
+  blur: 'Blur fallback · Android, iOS < 26',
+  solid: 'Reduce Transparency',
+}
+
+function setMode(mode) {
+  document.body.classList.remove('mode-glass', 'mode-blur', 'mode-solid')
+  document.body.classList.add(`mode-${mode}`)
+  document.getElementById('mode-label').textContent = modeLabels[mode]
+
+  for (const button of document.querySelectorAll('#mode-switch button')) {
+    button.classList.toggle('on', button.dataset.mode === mode)
+  }
+
+  for (const item of document.querySelectorAll('[data-mode-item]')) {
+    item.classList.toggle('on', item.dataset.modeItem === mode)
+  }
+}
+
+document.getElementById('mode-switch').addEventListener('click', (event) => {
+  const button = event.target.closest('button')
+
+  if (button) setMode(button.dataset.mode)
+})
+
+function createAnalyzer(canvas) {
+  const ratio = window.devicePixelRatio || 1
+  const width = canvas.clientWidth
+  const height = canvas.clientHeight
+  const bars = Number(canvas.dataset.bars)
+  canvas.width = Math.round(width * ratio)
+  canvas.height = Math.round(height * ratio)
+  const context = canvas.getContext('2d')
+  context.scale(ratio, ratio)
+
+  return {
+    context,
+    width,
+    height,
+    bars,
+    isMini: canvas.classList.contains('mini'),
+    levels: new Array(bars).fill(0),
+    peaks: new Array(bars).fill(0),
+    seeds: Array.from({ length: bars }, () => ({ phase: Math.random() * Math.PI * 2, speed: 1.6 + Math.random() * 4.2 })),
+  }
+}
+
+function drawAnalyzer(analyzer, time) {
+  const { context, width, height, bars, levels, peaks, seeds, isMini } = analyzer
+  const gap = isMini ? 1.5 : 2
+  const block = isMini ? 2 : 3
+  const barWidth = (width - gap * (bars - 1)) / bars
+  const gradient = context.createLinearGradient(0, height, 0, 0)
+  gradient.addColorStop(0, '#18d84f')
+  gradient.addColorStop(0.55, '#d9ec3a')
+  gradient.addColorStop(0.8, '#ff9a1f')
+  gradient.addColorStop(1, '#ff3b2f')
+  context.clearRect(0, 0, width, height)
+  const kick = Math.pow(Math.max(0, Math.sin(time * 4.4)), 8)
+
+  for (let index = 0; index < bars; index += 1) {
+    const x = index * (barWidth + gap)
+    const position = bars > 1 ? index / (bars - 1) : 0
+    const seed = seeds[index]
+    const wave = 0.5 + 0.5 * Math.sin(time * seed.speed + seed.phase)
+    const energy = (0.9 - position * 0.45) * (0.4 + wave * 0.5) + kick * (1 - position) * 0.35 + Math.random() * 0.08
+    const target = playback.isPlaying ? Math.min(1, energy) : 0
+    levels[index] = target > levels[index] ? target : Math.max(target, levels[index] - 0.03)
+    peaks[index] = levels[index] > peaks[index] ? levels[index] : Math.max(0, peaks[index] - 0.006)
+
+    context.fillStyle = 'rgba(60, 255, 107, 0.06)'
+    for (let y = height; y > 0; y -= block + 1) context.fillRect(x, y - block, barWidth, block)
+
+    context.fillStyle = gradient
+    const top = height - levels[index] * height
+    for (let y = height; y > top; y -= block + 1) context.fillRect(x, y - block, barWidth, block)
+
+    if (peaks[index] > 0.02) {
+      context.fillStyle = 'rgba(235, 240, 255, 0.85)'
+      context.fillRect(x, height - peaks[index] * height - 1.5, barWidth, 1.5)
+    }
+  }
+}
+
+const analyzers = Array.from(document.querySelectorAll('canvas.spectrum'), createAnalyzer)
+const frameIntervalMs = 33
+let lastFrame = 0
+
+function animate(now) {
+  if (now - lastFrame >= frameIntervalMs) {
+    lastFrame = now
+    for (const analyzer of analyzers) drawAnalyzer(analyzer, now / 1000)
+  }
+
+  requestAnimationFrame(animate)
+}
+
+setInterval(() => {
+  if (!playback.isPlaying) return
+
+  playback.elapsed = (playback.elapsed + 1) % trackLength
+  renderPlayback()
+}, 1000)
+
+const params = new URLSearchParams(location.search)
+
+if (params.has('only')) document.body.dataset.only = params.get('only')
+
+setMode(params.get('mode') ?? 'glass')
+setPlaying(!params.has('paused'))
+renderPlayback()
+requestAnimationFrame(animate)
+</script>
+</body>
+</html>
