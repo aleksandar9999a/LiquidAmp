@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="200" viewBox="0 0 700 200">
+  <defs>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE45C"/>
+      <stop offset="0.5" stop-color="#FFB020"/>
+      <stop offset="1" stop-color="#FF5A1F"/>
+    </linearGradient>
+    <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="0.62" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.22"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="0.5" stop-color="#FFFFFF" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.6"/>
+    </linearGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="30"/>
+    </filter>
+  </defs>
+  <g transform="translate(24 18) scale(0.24) translate(-262 -170)">
+    <path d="M520 370H632L552 545H645L455 805L497 640H395Z" fill="#FF8A1F" opacity="0.7" filter="url(#glow)"/>
+    <path d="M512 170C600 300 762 420 762 600A250 250 0 0 1 262 600C262 420 424 300 512 170Z" fill="url(#drop)"/>
+    <path d="M520 370H632L552 545H645L455 805L497 640H395Z" fill="url(#bolt)"/>
+    <path d="M512 170C600 300 762 420 762 600A250 250 0 0 1 262 600C262 420 424 300 512 170Z" fill="none" stroke="url(#rim)" stroke-width="12"/>
+  </g>
+  <text x="176" y="130" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="100" letter-spacing="-1" fill="#F5F6FA"><tspan font-weight="300">Liquid</tspan><tspan font-weight="800" fill="url(#bolt)">Amp</tspan></text>
+</svg>
