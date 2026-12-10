@@ -16,7 +16,9 @@ Apply this whenever you write or edit project code. The short always-on form is 
 - Two blank lines between the import block and the code. One blank line at the end of the file
 - Named exports only. No `index.ts` barrels. The one exception is a file in `src/app/`: it default-exports one feature screen and has no other code
 - Relative imports only. No `@/` alias
-- Import order: external, then parent, then sibling. One blank line between groups
+- Each import is one line
+- A function parameter list stays on one line, even past print width
+- Import order: React, UI, DataSources, Types, Third-Party Libs, Hooks. One blank line between groups. Each group starts with a `//` comment naming it. Omit an empty group
 - Import a type with a normal import. Never `import type` and never `import { type X }`
 - `export type` is allowed
 
@@ -28,10 +30,13 @@ Apply this whenever you write or edit project code. The short always-on form is 
 - `switch` is forbidden. Use `if` / `else if`, or a lookup record when every branch is a value
 - Async work uses `async` / `await`
 - Do not use the `void` operator
-- Booleans start with `is`, `has`, or `can`. Name magic numbers
+- Booleans start with `is`, `has`, or `can`. These props stay plain: `disabled`, `active`, `marked`, `selected`, `interactive`. Name magic numbers. A number that only sets a style goes in `StyleSheet`
+- A component prop is optional when the component can render a default
+- Do not use `useMemo` or `useCallback`. The React Compiler memoizes. Use one only when the compiler cannot see the value, and leave a `//` comment that says why
 - Feature state is a Valtio proxy in `dataSources/`. Render reads `useSnapshot`. Writes touch the proxy, outside render. Ephemeral UI state may stay in `useState`
 
 ```tsx
+// Third-Party Libs
 import { proxy, useSnapshot } from 'valtio'
 
 
@@ -72,17 +77,21 @@ export function labelFor(state: PlaybackState) {
 ## React
 
 - A component is a function declaration. One component per file
-- The file is PascalCase and matches the component: `PlayerView.tsx`
-- A screen file ends with `Screen`: `PlayerScreen.tsx`
+- A component name ends with `View`. The file is PascalCase and matches: `PlayerView.tsx`
+- A screen name ends with `Screen`. The file matches: `PlayerScreen.tsx`
 - Hooks and utils are camelCase: `usePlayer.ts`, `formatTime.ts`
 - Callbacks and local helpers may be arrows
 - `StyleSheet.create` sits in the same file, below the component
+- In TSX, leave one blank line between sibling elements
+- A JSX tag with two props or fewer stays on one line, including `>` or `/>`. More than two props: each prop on its own line, and `>` or `/>` on its own line
+- A ternary with a JSX branch keeps the condition on its own line. `?` and `:` start the next lines. The JSX branch sits in parentheses
 
 ## Done
 
 - [ ] No `switch`, no `any`, no `!`, no `void` operator, no `import type`, no default export outside `src/app/`
 - [ ] No `const enum`, no barrel, no `@/` import
 - [ ] Two blank lines after imports, one blank line at the end of the file
+- [ ] Function parameter lists are one line. Sibling elements in TSX have one blank line between them. A JSX tag with more than two props breaks each prop and `>` or `/>` onto its own line. A JSX ternary uses a leading `?` and `:`
 - [ ] Unused imports removed
 - [ ] Feature state is a Valtio proxy in `dataSources/`. Render does not read the proxy
-- [ ] A behavior change has a colocated test that follows the tests rule
+- [ ] A component and a screen have no test. Every other module has a colocated test that follows the tests rule

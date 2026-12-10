@@ -15,6 +15,7 @@ alwaysApply: true
 - Do not use the `void` operator.
 
 ```tsx
+// Types
 import { Track } from '../model/Track'
 
 

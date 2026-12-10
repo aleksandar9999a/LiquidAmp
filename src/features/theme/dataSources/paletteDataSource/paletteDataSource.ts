@@ -1,3 +1,4 @@
+// Types
 import { GlassMode } from '../../types/glassMode/glassMode'
 import { Palette } from '../../types/palette/palette'
 

@@ -1,6 +1,9 @@
+// DataSources
+import { paletteFor } from '../paletteDataSource/paletteDataSource'
+
+// Types
 import { GlassMode } from '../../types/glassMode/glassMode'
 import { Surface } from '../../types/surface/surface'
-import { paletteFor } from '../paletteDataSource/paletteDataSource'
 
 
 const white = 255

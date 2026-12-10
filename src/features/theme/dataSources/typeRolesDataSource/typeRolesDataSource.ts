@@ -1,44 +1,60 @@
+// Types
 import { GlassMode } from '../../types/glassMode/glassMode'
 import { TypeRoles } from '../../types/typeRoles/typeRoles'
 
 
-const displayFamily = 'SF Pro Display'
-const textFamily = 'SF Pro Text'
-const monoFamily = 'SF Mono'
-
-const titleSize = 22
-const bodySize = 15
-const lcdSize = 13
-const brandSize = 11
-const brandTrackingEm = 0.3
-
-const titleWeight = '700'
-const bodyWeight = '500'
-const lcdWeight = '600'
-const brandWeight = '700'
-
 function designTypeRoles(): TypeRoles {
   return {
-    title: {
-      fontFamily: displayFamily,
-      fontSize: titleSize,
-      fontWeight: titleWeight,
+    h1: {
+      fontFamily: 'SF Pro Display',
+      fontSize: 24,
+      fontWeight: '700',
     },
-    body: {
-      fontFamily: textFamily,
-      fontSize: bodySize,
-      fontWeight: bodyWeight,
+    h2: {
+      fontFamily: 'SF Pro Display',
+      fontSize: 22,
+      fontWeight: '700',
     },
-    lcd: {
-      fontFamily: monoFamily,
-      fontSize: lcdSize,
-      fontWeight: lcdWeight,
+    h3: {
+      fontFamily: 'SF Pro Display',
+      fontSize: 19,
+      fontWeight: '700',
     },
-    brand: {
-      fontFamily: monoFamily,
-      fontSize: brandSize,
-      fontWeight: brandWeight,
-      letterSpacing: brandSize * brandTrackingEm,
+    h4: {
+      fontFamily: 'SF Pro Display',
+      fontSize: 16,
+      fontWeight: '700',
+    },
+    h5: {
+      fontFamily: 'SF Pro Text',
+      fontSize: 14,
+      fontWeight: '600',
+    },
+    h6: {
+      fontFamily: 'SF Pro Text',
+      fontSize: 13,
+      fontWeight: '600',
+    },
+    p: {
+      fontFamily: 'SF Pro Text',
+      fontSize: 15,
+      fontWeight: '500',
+    },
+    small: {
+      fontFamily: 'SF Pro Text',
+      fontSize: 12,
+      fontWeight: '500',
+    },
+    span: {
+      fontFamily: 'SF Mono',
+      fontSize: 13,
+      fontWeight: '600',
+    },
+    label: {
+      fontFamily: 'SF Mono',
+      fontSize: 11,
+      fontWeight: '700',
+      letterSpacing: 1.98,
     },
   }
 }

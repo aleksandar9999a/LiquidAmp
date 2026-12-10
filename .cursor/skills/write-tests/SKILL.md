@@ -9,19 +9,18 @@ Follow `.cursor/rules/tests.mdc` and the `code-standards` skill.
 
 ## When
 
-A behavior change gets a test beside the module that owns the behavior. A styling-only change does not.
+A behavior change in a data source, a hook, or any other non-component module gets a test beside the module that owns the behavior. A styling-only change does not. A component and a screen get no test.
 
 ## Where
 
-- `ui/formatTime/formatTime.test.ts` sits next to `formatTime.ts`
-- `ui/PlayerView/PlayerView.test.tsx` sits next to `PlayerView.tsx`
 - A hook test uses `renderHook` and sits in `hooks/useName/` next to the hook
+- A data source test sits in `dataSources/nameDataSource/` next to the data source
 
 ## How
 
-1. Import the public function, component, or hook with a relative path.
+1. Import the public function or hook with a relative path. Each import is one line.
 2. `describe` names that unit. Each `it` states one behavior.
-3. Render UI with React Native Testing Library. Find it by role or text.
+3. A hook test uses `renderHook`. Do not render a component.
 4. Mock only the edge the unit calls: `expo-audio`, the filesystem, the clock, or the router. Leave Valtio and the unit real.
 5. Run the unit test script. Do not treat a missing script as a pass.
 
