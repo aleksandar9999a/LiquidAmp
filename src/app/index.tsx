@@ -1,5 +1,5 @@
 // UI
-import { ThemeGalleryScreen } from '../features/theme/ui/screens/ThemeGalleryScreen/ThemeGalleryScreen'
+import { ThemeGalleryScreen } from '@/core'
 
 
 export default ThemeGalleryScreen

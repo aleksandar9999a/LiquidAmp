@@ -1,5 +1,5 @@
 ---
-description: LiquidAmp architecture — features, routing, audio, glass, and persistence
+description: LiquidAmp architecture — modules, routing, audio, glass, and persistence
 alwaysApply: true
 ---
 
@@ -9,22 +9,23 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 
 ## Folders
 
-- `src/app/` is expo-router. A route file default-exports one feature screen and has no other code. This is the only default export in the project.
-- `src/features/player/` plays audio. `src/features/library/` is local files, search, and bookmarks. `src/features/playlists/` is playlists. `src/features/localization/` holds the shipped dictionaries and the saved language.
-- Each feature holds `ui/`, `hooks/`, `dataSources/`, and `types/`.
+- `src/app/` is expo-router. A route file default-exports one screen and has no other code. `_layout.tsx` loads saved preferences, then renders the stack. These are the only default exports in the project.
+- `src/modules/` holds the modules. `src/modules/<moduleName>/index.ts` re-exports that module. Outside the module, import `@/<moduleName>`. Inside the module, imports stay relative. The module index is the only barrel.
+- `core` holds the theme, the glass, and the shipped dictionaries. `player` plays audio. `library` is local files, search, and bookmarks. `playlists` is playlists.
+- Each module holds `data/`, `domain/`, and `presentation/`.
 - Each unit has its own folder. A component, a screen, a type, an enum, a test double, and a locale dictionary have no test. Every other module has its test beside it.
-- `types/` holds the feature types.
-- `ui/components/` holds components. A component lives in `ui/components/NameView/NameView.tsx`. `ui/screens/` holds screens. A screen lives in `ui/screens/NameScreen/NameScreen.tsx`.
-- `dataSources/` holds data sources only. Each one is its own folder, `dataSources/nameDataSource/nameDataSource.ts`, with its test beside it. A data source delivers data.
-- Hooks read feature data from a data source. They do not import that data themselves.
-- `src/features/player/audio/` is the only folder that imports `expo-audio`.
-- `src/features/theme/ui/` holds the text, buttons, and glass. It is the only folder that imports `expo-glass-effect` and `expo-blur`.
-- `src/model/` holds shared types such as `Track`.
+- `data/dataSources/` holds data sources only. Each one is its own folder, `dataSources/nameDataSource/nameDataSource.ts`, with its test beside it. A data source delivers data.
+- `domain/types/` holds the module types. Each type is its own folder. `domain/services/` holds services. Each service is its own folder, with the implementation and its test beside it. A service controls the module.
+- A hook calls the service when the module has one. Otherwise the hook calls the data source. A hook does not import the raw data itself.
+- `presentation/hooks/` holds hooks. `presentation/components/` holds components. A component lives in `presentation/components/NameView/NameView.tsx`. `presentation/screens/` holds screens. A screen lives in `presentation/screens/NameScreen/NameScreen.tsx`.
+- `src/modules/player/audio/` is the only folder that imports `expo-audio`.
+- Glass components in `src/modules/core/presentation/components/` are the only files that import `expo-glass-effect` and `expo-blur`.
+- A type that more than one module needs lives in `core/domain/types/`.
 
 ## Dependencies
 
-- `library` and `playlists` may call `player`. `player` imports neither.
-- Features may import `src/features/theme/ui`, `useLocalization`, `setLanguage`, and `src/model`. Theme UI components import no other feature. A screen passes translated strings into them.
+- `library` and `playlists` may call `player` and `core`. `player` may call `core`. `core` imports no other module. `player` imports neither `library` nor `playlists`.
+- A screen passes translated strings into components. A core presentation component does not import localization.
 - Screens call the player audio module. They do not import `expo-audio`.
 
 ## Audio
@@ -36,7 +37,7 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 ## Glass
 
 - On iOS 26 and later, `GlassView` renders only when the glass API is available, liquid glass is available, and reduce transparency is off.
-- Android and older iOS use the shared fallback in `src/features/theme/ui/`.
+- Android and older iOS use the shared fallback in the core glass components.
 - Screens do not branch on the glass API.
 
 ## Persistence
@@ -52,6 +53,6 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 ## State
 
 - Valtio `2.3.2` or newer. Older 2.x breaks on Hermes.
-- Each feature has one proxy in `dataSources/`. Render reads `useSnapshot`. Writes go to the proxy, outside render.
+- Each module has its proxies in `data/dataSources/`. Render reads `useSnapshot`. Writes go to the proxy, outside render.
 - `audio/` may write the player proxy directly.
-- Ephemeral UI state may stay in `useState`. Feature state does not.
+- Ephemeral UI state may stay in `useState`. Module state does not.

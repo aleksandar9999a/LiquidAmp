@@ -10,12 +10,12 @@ Review the change against the `code-standards` skill and `.cursor/rules/`. Repor
 ## Look for
 
 - `switch`, `any`, `!`, `const enum`
-- `import type`, `import { type ... }`, default export outside `src/app/`, `index.ts` barrel, `@/` import
-- A `src/app/` file that does more than default-export one feature screen
-- `expo-audio` imported outside `src/features/player/audio/`
-- `expo-glass-effect` or `expo-blur` imported outside `src/features/theme/ui/`
-- `player` importing `library` or `playlists`
-- Feature state kept in `useState`, or a render that reads a Valtio proxy instead of `useSnapshot`
+- `import type`, `import { type ... }`, default export outside `src/app/`, an `index.ts` outside a module root, an `@/` import from inside the same module, or an `@/` import that is not `@/<moduleName>`
+- A `src/app/` file, other than `_layout.tsx`, that does more than default-export one screen
+- `expo-audio` imported outside `src/modules/player/audio/`
+- `expo-glass-effect` or `expo-blur` imported outside a glass component in `src/modules/core/presentation/components/`
+- `core` importing another module, or `player` importing `library` or `playlists`
+- Module state kept in `useState`, or a render that reads a Valtio proxy instead of `useSnapshot`
 - `useMemo` or `useCallback` without a `//` comment that says why the compiler cannot memoize the value
 - An inline function in a JSX prop
 - A component, a screen, or a locale dictionary with a test, or a data source, hook, or other non-component module with no colocated test

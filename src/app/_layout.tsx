@@ -1,6 +1,5 @@
 // DataSources
-import { loadLocalization } from '../features/localization/dataSources/localizationDataSource/localizationDataSource'
-import { loadTheme } from '../features/theme/dataSources/themeDataSource/themeDataSource'
+import { loadLocalization, loadTheme } from '@/core'
 
 // Third-Party Libs
 import { Stack } from 'expo-router'

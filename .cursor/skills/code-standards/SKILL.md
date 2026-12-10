@@ -14,8 +14,8 @@ Apply this whenever you write or edit project code. The short always-on form is 
 - No statement semicolons. Keep semicolons inside `for (;;)`. Do not start a statement with `(` or `[`
 - `const` by default. `let` only when the binding changes. Never `var`
 - Two blank lines between the import block and the code. One blank line at the end of the file
-- Named exports only. No `index.ts` barrels. The one exception is a file in `src/app/`: it default-exports one feature screen and has no other code
-- Relative imports only. No `@/` alias
+- Named exports only. The module root `index.ts` is the only barrel. A route file in `src/app/` default-exports one screen. `_layout.tsx` loads saved preferences, then renders the stack
+- Inside a module, relative imports. From outside that module, `@/<moduleName>`
 - Each import is one line
 - A function parameter list stays on one line, even past print width
 - Import order: React, UI, DataSources, Types, Third-Party Libs, Hooks. One blank line between groups. Each group starts with a `//` comment naming it. Omit an empty group
@@ -33,7 +33,7 @@ Apply this whenever you write or edit project code. The short always-on form is 
 - Booleans start with `is`, `has`, or `can`. These props stay plain: `disabled`, `active`, `marked`, `selected`, `interactive`. Name magic numbers. A number that only sets a style goes in `StyleSheet`
 - A component prop is optional when the component can render a default
 - Do not use `useMemo` or `useCallback`. The React Compiler memoizes. Use one only when the compiler cannot see the value, and leave a `//` comment that says why
-- Feature state is a Valtio proxy in `dataSources/`. Render reads `useSnapshot`. Writes touch the proxy, outside render. Ephemeral UI state may stay in `useState`
+- Module state is a Valtio proxy in `data/dataSources/`. Render reads `useSnapshot`. Writes touch the proxy, outside render. Ephemeral UI state may stay in `useState`
 
 ```tsx
 // Third-Party Libs
@@ -89,10 +89,10 @@ export function labelFor(state: PlaybackState) {
 ## Done
 
 - [ ] No `switch`, no `any`, no `!`, no `void` operator, no `import type`, no default export outside `src/app/`
-- [ ] No `const enum`, no barrel, no `@/` import
+- [ ] No `const enum`. The only barrel is the module `index.ts`. An `@/` import is `@/<moduleName>` and comes from outside that module
 - [ ] Two blank lines after imports, one blank line at the end of the file
 - [ ] Function parameter lists are one line. Sibling elements in TSX have one blank line between them. A JSX tag with more than two props breaks each prop and `>` or `/>` onto its own line. A JSX ternary uses a leading `?` and `:`
 - [ ] Unused imports removed
-- [ ] Feature state is a Valtio proxy in `dataSources/`. Render does not read the proxy
+- [ ] Module state is a Valtio proxy in `data/dataSources/`. Render does not read the proxy
 - [ ] No inline function in a JSX prop
-- [ ] A component, a screen, and a locale dictionary have no test. Every other module has a colocated test that follows the tests rule
+- [ ] A component, a screen, a locale dictionary, and the module index have no test. Every other module has a colocated test that follows the tests rule
