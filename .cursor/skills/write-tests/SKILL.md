@@ -29,3 +29,4 @@ A behavior change in a data source, a hook, or any other non-component module ge
 - Snapshot tests
 - Asserting `StyleSheet` values
 - A new export that exists only for the test
+- A locale dictionary

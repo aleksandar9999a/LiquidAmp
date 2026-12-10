@@ -19,6 +19,14 @@ module.exports = defineConfig([
           selector: "UnaryExpression[operator='void']",
           message: 'Do not use the void operator.',
         },
+        {
+          selector: 'JSXAttribute > JSXExpressionContainer > ArrowFunctionExpression',
+          message: 'Do not write a function inline in JSX. Pass a named function.',
+        },
+        {
+          selector: 'JSXAttribute > JSXExpressionContainer > FunctionExpression',
+          message: 'Do not write a function inline in JSX. Pass a named function.',
+        },
       ],
     },
   },

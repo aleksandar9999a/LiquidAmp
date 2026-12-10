@@ -9,7 +9,7 @@ alwaysApply: true
 - A component name ends with `View`. A screen name ends with `Screen`.
 - The file is PascalCase and matches the name: `PlayerView.tsx`, `PlayerScreen.tsx`.
 - Named exports only. The one exception is a file in `src/app/`: it default-exports one feature screen and has no other code.
-- Callbacks and local helpers may be arrow functions.
+- A local helper may be an arrow function. A function passed to a JSX prop is a function declaration in the component. An inline function in a prop is forbidden.
 - Hooks and utils are camelCase: `usePlayer.ts`, `formatTime.ts`.
 - Styles live in the same file, below the component, in `StyleSheet.create`.
 - The parameter list of the component stays on one line.

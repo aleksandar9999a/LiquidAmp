@@ -80,7 +80,7 @@ export function labelFor(state: PlaybackState) {
 - A component name ends with `View`. The file is PascalCase and matches: `PlayerView.tsx`
 - A screen name ends with `Screen`. The file matches: `PlayerScreen.tsx`
 - Hooks and utils are camelCase: `usePlayer.ts`, `formatTime.ts`
-- Callbacks and local helpers may be arrows
+- A local helper may be an arrow function. A function passed to a JSX prop is a function declaration in the component. An inline function in a prop is forbidden
 - `StyleSheet.create` sits in the same file, below the component
 - In TSX, leave one blank line between sibling elements
 - A JSX tag with two props or fewer stays on one line, including `>` or `/>`. More than two props: each prop on its own line, and `>` or `/>` on its own line
@@ -94,4 +94,5 @@ export function labelFor(state: PlaybackState) {
 - [ ] Function parameter lists are one line. Sibling elements in TSX have one blank line between them. A JSX tag with more than two props breaks each prop and `>` or `/>` onto its own line. A JSX ternary uses a leading `?` and `:`
 - [ ] Unused imports removed
 - [ ] Feature state is a Valtio proxy in `dataSources/`. Render does not read the proxy
-- [ ] A component and a screen have no test. Every other module has a colocated test that follows the tests rule
+- [ ] No inline function in a JSX prop
+- [ ] A component, a screen, and a locale dictionary have no test. Every other module has a colocated test that follows the tests rule
