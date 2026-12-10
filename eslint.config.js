@@ -15,6 +15,10 @@ module.exports = defineConfig([
           selector: 'SwitchStatement',
           message: 'switch is forbidden. Use if / else if or a lookup record.',
         },
+        {
+          selector: "UnaryExpression[operator='void']",
+          message: 'Do not use the void operator.',
+        },
       ],
     },
   },

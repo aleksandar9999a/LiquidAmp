@@ -6,7 +6,8 @@ alwaysApply: true
 # Tests
 
 - Jest with `jest-expo`. A component or hook test uses `@testing-library/react-native`.
-- Put `Name.test.ts` or `Name.test.tsx` beside the file it tests.
+- Put `Name.test.ts` or `Name.test.tsx` beside the file it tests, inside that unit's folder.
+- A type or an enum has no test.
 - Test the public behavior. Do not export a function only so a test can reach it.
 - `describe` names the unit. `it` states the behavior in English.
 - One behavior per `it`. Mock only an edge: audio, filesystem, clock, or navigation.

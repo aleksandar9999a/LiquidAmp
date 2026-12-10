@@ -12,6 +12,7 @@ alwaysApply: true
 - Import a type with a normal import. Do not write `import type` or `import { type X }`.
 - `export type` stays allowed. Expo `isolatedModules` needs it for a type-only export.
 - Async work uses `async` / `await`.
+- Do not use the `void` operator.
 
 ```tsx
 import { Track } from '../model/Track'

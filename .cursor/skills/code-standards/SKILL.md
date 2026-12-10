@@ -27,8 +27,9 @@ Apply this whenever you write or edit project code. The short always-on form is 
 - `enum` is allowed. A string union is allowed. Do not use `const enum`
 - `switch` is forbidden. Use `if` / `else if`, or a lookup record when every branch is a value
 - Async work uses `async` / `await`
+- Do not use the `void` operator
 - Booleans start with `is`, `has`, or `can`. Name magic numbers
-- Feature state is a Valtio proxy in `state/`. Render reads `useSnapshot`. Writes touch the proxy, outside render. Ephemeral UI state may stay in `useState`
+- Feature state is a Valtio proxy in `dataSources/`. Render reads `useSnapshot`. Writes touch the proxy, outside render. Ephemeral UI state may stay in `useState`
 
 ```tsx
 import { proxy, useSnapshot } from 'valtio'
@@ -79,9 +80,9 @@ export function labelFor(state: PlaybackState) {
 
 ## Done
 
-- [ ] No `switch`, no `any`, no `!`, no `import type`, no default export outside `src/app/`
+- [ ] No `switch`, no `any`, no `!`, no `void` operator, no `import type`, no default export outside `src/app/`
 - [ ] No `const enum`, no barrel, no `@/` import
 - [ ] Two blank lines after imports, one blank line at the end of the file
 - [ ] Unused imports removed
-- [ ] Feature state is a Valtio proxy. Render does not read the proxy
+- [ ] Feature state is a Valtio proxy in `dataSources/`. Render does not read the proxy
 - [ ] A behavior change has a colocated test that follows the tests rule

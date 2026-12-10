@@ -11,21 +11,21 @@ Follow the `code-standards` skill and `.cursor/rules/architecture.mdc`. A screen
 
 | Screen | File | Route |
 | --- | --- | --- |
-| PlayerScreen | `src/features/player/PlayerScreen.tsx` | `src/app/index.tsx` |
-| LibraryScreen | `src/features/library/LibraryScreen.tsx` | `src/app/library.tsx` |
-| PlaylistsScreen | `src/features/playlists/PlaylistsScreen.tsx` | `src/app/playlists.tsx` |
+| PlayerScreen | `src/features/player/ui/PlayerScreen/PlayerScreen.tsx` | `src/app/index.tsx` |
+| LibraryScreen | `src/features/library/ui/LibraryScreen/LibraryScreen.tsx` | `src/app/library.tsx` |
+| PlaylistsScreen | `src/features/playlists/ui/PlaylistsScreen/PlaylistsScreen.tsx` | `src/app/playlists.tsx` |
 
 A new screen belongs to one feature. Ask which feature when it is unclear, then add a thin route.
 
 ## Steps
 
 1. The name ends with `Screen`. The file matches. One component in the file.
-2. Compose components and call hooks from that feature. Reusable UI goes in `components/` or in `src/ui/`. Logic that is not layout goes in `hooks/`.
+2. Compose components and call hooks from that feature. Reusable UI goes in that feature's `ui/` or in `src/ui/`. Logic that is not layout goes in `hooks/`.
 3. `export function NameScreen`. `StyleSheet.create` below the component, only for layout that belongs to this screen.
 4. The route file default-exports that screen and has no other code.
 
 ```tsx
-import { PlayerScreen } from '../features/player/PlayerScreen'
+import { PlayerScreen } from '../features/player/ui/PlayerScreen/PlayerScreen'
 
 
 export default PlayerScreen
@@ -40,8 +40,8 @@ export default PlayerScreen
 ```tsx
 import { StyleSheet, View } from 'react-native'
 
-import { PlayerView } from './components/PlayerView'
-import { usePlayer } from './hooks/usePlayer'
+import { usePlayer } from '../../hooks/usePlayer/usePlayer'
+import { PlayerView } from '../PlayerView/PlayerView'
 
 
 export function PlayerScreen() {
