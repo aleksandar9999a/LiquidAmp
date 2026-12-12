@@ -349,8 +349,6 @@ export function ThemeGalleryScreen() {
                   tintColor={theme.color.text}
                 />
               }
-              ledColor={theme.color.lcd}
-              ledFaintColor={theme.color.lcdFaint}
               onPress={handlePreviousPress}
             />
 
@@ -364,8 +362,6 @@ export function ThemeGalleryScreen() {
                 />
               }
               active={isTransportOn}
-              ledColor={theme.color.lcd}
-              ledFaintColor={theme.color.lcdFaint}
               onPress={handlePlayPress}
             />
           </GlassSurfaceView>

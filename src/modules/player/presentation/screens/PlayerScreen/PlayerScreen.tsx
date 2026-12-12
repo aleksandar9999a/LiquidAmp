@@ -76,7 +76,6 @@ export function PlayerScreen() {
   const sheetProgress = useSharedValue(0)
   const isPlaying = player.playbackState === PlaybackState.Playing
   const isPaused = player.playbackState === PlaybackState.Paused
-  const isStopped = player.playbackState === PlaybackState.Stopped
   const spectrum = useSpectrum(spectrumBarCount, isPlaying)
   const track = player.track
   const trackNumber = player.queueIndex + 1
@@ -122,16 +121,8 @@ export function PlayerScreen() {
     router.push('/gallery')
   }
 
-  function handleEjectPress() {
-    router.push('/library')
-  }
-
   function handleTimePress() {
     setIsRemainingShown((isShown) => !isShown)
-  }
-
-  function handleListPress() {
-    setIsSheetOpen((isOpen) => !isOpen)
   }
 
   function handleSheetOpenChange(isOpen: boolean) {
@@ -280,23 +271,10 @@ export function PlayerScreen() {
                     />
 
                     <TransportButtonView
-                      accessibilityLabel={localization.dict.stop}
-                      active={isStopped}
-                      icon={transportIcon('stop.fill')}
-                      onPress={player.stop}
-                    />
-
-                    <TransportButtonView
                       accessibilityLabel={localization.dict.next}
                       disabled={!player.isNextEnabled}
                       icon={transportIcon('forward.end.fill')}
                       onPress={player.next}
-                    />
-
-                    <TransportButtonView
-                      accessibilityLabel={localization.dict.openFiles}
-                      icon={transportIcon('eject.fill')}
-                      onPress={handleEjectPress}
                     />
                   </GlassSurfaceView>
 
@@ -312,13 +290,6 @@ export function PlayerScreen() {
                       active={player.isRepeatOn}
                       label={localization.dict.repeat}
                       onPress={player.toggleRepeat}
-                      style={styles.chip}
-                    />
-
-                    <ChipView
-                      active={isSheetOpen}
-                      label={localization.dict.list}
-                      onPress={handleListPress}
                       style={styles.chip}
                     />
 
