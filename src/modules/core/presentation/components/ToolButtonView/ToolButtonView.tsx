@@ -38,7 +38,7 @@ export function ToolButtonView({ color, glassMode, disabled, label = '', onPress
         surface={surface}
       >
         <View style={styles.content}>
-          <LabelView style={{ color: labelColor }}>
+          <LabelView numberOfLines={1} style={[styles.label, { color: labelColor }]}>
             {label}
           </LabelView>
         </View>
@@ -56,6 +56,11 @@ const styles = StyleSheet.create({
   },
   hit: {
     alignSelf: 'flex-start',
+  },
+  label: {
+    fontSize: 10,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   surface: {
     borderRadius: 999,

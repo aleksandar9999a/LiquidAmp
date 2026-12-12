@@ -10,5 +10,5 @@ type SmallViewProps = TextProps
 export function SmallView({ style, ...rest }: SmallViewProps) {
   const theme = useTheme()
 
-  return <Text {...rest} style={[theme.type.small, style]} />
+  return <Text {...rest} style={[theme.type.small, { color: theme.color.text }, style]} />
 }

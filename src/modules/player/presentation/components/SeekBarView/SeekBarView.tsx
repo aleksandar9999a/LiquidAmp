@@ -1,12 +1,10 @@
 // React
 import { useState } from 'react'
-import { GestureResponderEvent, LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 // UI
-import { seekPosition } from '../../../helpers/seekPosition/seekPosition'
-
-// Hooks
-import { useTheme } from '@/core'
+import { SliderView, SpanView, useTheme } from '@/core'
+import { formatTime } from '../../../helpers/formatTime/formatTime'
 
 
 type SeekBarViewProps = {
@@ -14,61 +12,68 @@ type SeekBarViewProps = {
   duration: number
   onSeek: (position: number) => void
   position: number
+  marks?: number[]
+  middleText?: string
 }
 
-export function SeekBarView({ accessibilityLabel, duration, onSeek, position }: SeekBarViewProps) {
+export function SeekBarView({ accessibilityLabel, duration, marks = [], middleText = '', onSeek, position }: SeekBarViewProps) {
   const theme = useTheme()
-  const [barWidth, setBarWidth] = useState(0)
+  const [dragRatio, setDragRatio] = useState<number | null>(null)
   const hasDuration = duration > 0
-  const fillRatio = hasDuration ? position / duration : 0
-  const fillWidth = `${fillRatio * 100}%`
+  const ratio = hasDuration ? position / duration : 0
+  const shownPosition = dragRatio === null ? position : dragRatio * duration
+  const markRatios = hasDuration ? marks.map((mark) => mark / duration) : []
 
-  function handleLayout(event: LayoutChangeEvent) {
-    setBarWidth(event.nativeEvent.layout.width)
+  function handleChange(value: number) {
+    setDragRatio(value)
   }
 
-  function handlePress(event: GestureResponderEvent) {
-    onSeek(seekPosition(event.nativeEvent.locationX, barWidth, duration))
+  function handleRelease(value: number) {
+    setDragRatio(null)
+    onSeek(value * duration)
   }
 
   return (
-    <Pressable
-      accessibilityLabel={accessibilityLabel}
-      disabled={!hasDuration}
-      hitSlop={12}
-      onLayout={handleLayout}
-      onPress={handlePress}
-      style={styles.bar}
-    >
-      <View style={[styles.groove, { backgroundColor: theme.color.lcdFaint }]}>
-        <View style={[styles.fill, { backgroundColor: theme.color.lcd, width: fillWidth }]} />
-      </View>
+    <View style={styles.seek}>
+      <SliderView
+        accessibilityLabel={accessibilityLabel}
+        disabled={!hasDuration}
+        fillColors={[theme.color.ember, theme.color.amber]}
+        marks={markRatios}
+        onChange={handleChange}
+        onRelease={handleRelease}
+        value={ratio}
+      />
 
-      <View style={[styles.thumb, { backgroundColor: theme.color.text, left: fillWidth }]} />
-    </Pressable>
+      <View style={styles.times}>
+        <SpanView style={[styles.time, { color: theme.color.textSecondary }]}>{formatTime(shownPosition)}</SpanView>
+
+        <SpanView numberOfLines={1} style={[styles.middle, { color: theme.color.amber }]}>{middleText}</SpanView>
+
+        <SpanView style={[styles.time, { color: theme.color.textSecondary }]}>{`-${formatTime(duration - shownPosition)}`}</SpanView>
+      </View>
+    </View>
   )
 }
 
 const styles = StyleSheet.create({
-  bar: {
-    height: 28,
-    justifyContent: 'center',
+  middle: {
+    flex: 1,
+    fontSize: 10,
+    letterSpacing: 1,
+    textAlign: 'center',
+    textTransform: 'uppercase',
   },
-  fill: {
-    height: 4,
+  seek: {
+    marginHorizontal: 6,
+    marginTop: 4,
   },
-  groove: {
-    borderRadius: 2,
-    height: 4,
-    overflow: 'hidden',
+  time: {
+    fontSize: 11,
   },
-  thumb: {
-    borderRadius: 6,
-    height: 12,
-    marginLeft: -6,
-    marginTop: -6,
-    position: 'absolute',
-    top: '50%',
-    width: 12,
+  times: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    marginTop: -3,
   },
 })

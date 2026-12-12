@@ -10,5 +10,5 @@ type LabelViewProps = TextProps
 export function LabelView({ style, ...rest }: LabelViewProps) {
   const theme = useTheme()
 
-  return <Text {...rest} style={[theme.type.label, style]} />
+  return <Text {...rest} style={[theme.type.label, { color: theme.color.text }, style]} />
 }

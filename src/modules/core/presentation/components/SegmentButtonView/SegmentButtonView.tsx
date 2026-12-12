@@ -10,6 +10,8 @@ import { PressableView } from '../PressableView/PressableView'
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
 
+const minimumLabelScale = 0.75
+
 type SegmentButtonViewProps = {
   color?: string
   label?: string
@@ -35,7 +37,12 @@ export function SegmentButtonView({ color, disabled, active, label = '', onPress
     >
       <FadeFillView color="rgba(255, 255, 255, 0.18)" isVisible={isSelected} />
 
-      <H6View style={{ color: labelColor }}>
+      <H6View
+        adjustsFontSizeToFit
+        minimumFontScale={minimumLabelScale}
+        numberOfLines={1}
+        style={{ color: labelColor }}
+      >
         {label}
       </H6View>
     </PressableView>

@@ -10,5 +10,5 @@ type SpanViewProps = TextProps
 export function SpanView({ style, ...rest }: SpanViewProps) {
   const theme = useTheme()
 
-  return <Text {...rest} style={[theme.type.span, style]} />
+  return <Text {...rest} style={[theme.type.span, { color: theme.color.text }, style]} />
 }

@@ -1,13 +1,23 @@
+// DataSources
+import { clearBookmarkFiles, replaceBookmarksFile, storedBookmarks } from '../../../data/dataSources/bookmarksDataSource/bookmarksFileMock'
+import { bundledSource, bundledTracks } from '../../../data/dataSources/playerDataSource/playerDataSource'
+
 // Services
 import { emitPlaybackStatus, playerCalls, resetPlayback } from './playerServiceMock'
-import { pause, play, playerState, restart, seek, stop } from './playerService'
+import { addBookmark, loadBookmarks, next, pause, play, playAt, playerState, playQueue, playShuffled, previous, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
 
 // Types
 import { PlaybackState } from '../../types/playbackState/playbackState'
 
 
-const toneDuration = 8
+const firstLength = 6
 const tappedPosition = 2
+const firstId = 'midnight-drive'
+const secondId = 'chrome-hearts'
+const thirdId = 'signal-fade'
+const lastIndex = 2
+const markTime = 1_765_000_000_000
+const libraryTitle = 'Library'
 
 jest.mock('expo-audio', () => {
   const mock = jest.requireActual('./playerServiceMock')
@@ -15,9 +25,36 @@ jest.mock('expo-audio', () => {
   return mock.expoAudioModule()
 })
 
+jest.mock('expo-file-system', () => {
+  const mock = jest.requireActual('../../../data/dataSources/bookmarksDataSource/bookmarksFileMock')
+
+  return mock.bookmarksFileModule()
+})
+
+function flushPromises() {
+  return new Promise<void>((resolve) => {
+    setImmediate(resolve)
+  })
+}
+
+function moveToLastTone() {
+  playerState.queueIndex = lastIndex
+  playerState.track = bundledTracks[lastIndex]
+}
+
+function queueIds() {
+  return playerState.queue.map((track) => track.id)
+}
+
 describe('playerService', () => {
   beforeEach(() => {
     resetPlayback()
+    clearBookmarkFiles()
+    jest.spyOn(Date, 'now').mockReturnValue(markTime)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
   })
 
   it('plays the tone in the foreground', async () => {
@@ -46,7 +83,6 @@ describe('playerService', () => {
 
   it('returns to the start on stop', async () => {
     playerState.playbackState = PlaybackState.Playing
-    playerState.duration = toneDuration
     playerState.position = tappedPosition
 
     await stop()
@@ -58,8 +94,6 @@ describe('playerService', () => {
   })
 
   it('moves to the tapped position', async () => {
-    playerState.duration = toneDuration
-
     await seek(tappedPosition)
 
     expect(playerState.position).toBe(tappedPosition)
@@ -67,39 +101,24 @@ describe('playerService', () => {
   })
 
   it('stays at the end when the seek is past the tone', async () => {
-    playerState.duration = toneDuration
+    await seek(firstLength + 3)
 
-    await seek(9)
-
-    expect(playerState.position).toBe(toneDuration)
-    expect(playerCalls().seekPositions).toEqual([toneDuration])
+    expect(playerState.position).toBe(firstLength)
+    expect(playerCalls().seekPositions).toEqual([firstLength])
   })
 
   it('stays at the start when the seek is before the tone', async () => {
-    playerState.duration = toneDuration
-
     await seek(-1)
 
     expect(playerState.position).toBe(0)
     expect(playerCalls().seekPositions).toEqual([0])
   })
 
-  it('returns to the start and keeps playing on restart', async () => {
-    playerState.playbackState = PlaybackState.Playing
-    playerState.duration = toneDuration
-    playerState.position = tappedPosition
-
-    await restart()
-
-    expect(playerState.position).toBe(0)
-    expect(playerState.playbackState).toBe(PlaybackState.Playing)
-  })
-
   it('stores the position from a status update', () => {
     emitPlaybackStatus({
       currentTime: 2,
       didJustFinish: false,
-      duration: toneDuration,
+      duration: firstLength,
       playing: true,
     })
 
@@ -110,11 +129,11 @@ describe('playerService', () => {
     emitPlaybackStatus({
       currentTime: 2,
       didJustFinish: false,
-      duration: toneDuration,
+      duration: 5.9,
       playing: true,
     })
 
-    expect(playerState.duration).toBe(toneDuration)
+    expect(playerState.duration).toBe(5.9)
   })
 
   it('keeps playing while the tone is waiting', () => {
@@ -123,7 +142,7 @@ describe('playerService', () => {
     emitPlaybackStatus({
       currentTime: 1,
       didJustFinish: false,
-      duration: toneDuration,
+      duration: firstLength,
       playing: false,
       timeControlStatus: 'waiting',
     })
@@ -138,7 +157,7 @@ describe('playerService', () => {
     emitPlaybackStatus({
       currentTime: 1,
       didJustFinish: false,
-      duration: toneDuration,
+      duration: firstLength,
       playing: false,
       timeControlStatus: 'paused',
     })
@@ -146,34 +165,333 @@ describe('playerService', () => {
     expect(playerState.playbackState).toBe(PlaybackState.Paused)
   })
 
-  it('returns to the start when the tone finishes', () => {
-    playerState.playbackState = PlaybackState.Playing
-    playerState.position = toneDuration
-
-    emitPlaybackStatus({
-      currentTime: toneDuration,
-      didJustFinish: true,
-      duration: toneDuration,
-      playing: false,
-    })
-
-    expect(playerState.position).toBe(0)
-    expect(playerState.playbackState).toBe(PlaybackState.Stopped)
-    expect(playerCalls().seekPositions).toEqual([0])
-  })
-
   it('stays stopped when a paused status arrives after stop', async () => {
     playerState.playbackState = PlaybackState.Playing
-    playerState.duration = toneDuration
     await stop()
 
     emitPlaybackStatus({
       currentTime: 0,
       didJustFinish: false,
-      duration: toneDuration,
+      duration: firstLength,
       playing: false,
     })
 
     expect(playerState.playbackState).toBe(PlaybackState.Stopped)
+  })
+
+  it('loads the next tone from the start and keeps playing', async () => {
+    playerState.playbackState = PlaybackState.Playing
+    playerState.position = tappedPosition
+
+    await next()
+
+    expect(playerState.queueIndex).toBe(1)
+    expect(playerState.track.id).toBe(secondId)
+    expect(playerState.position).toBe(0)
+    expect(playerCalls().replacedSources).toEqual([bundledSource(bundledTracks[1].uri)])
+    expect(playerCalls().playCount).toBe(1)
+  })
+
+  it('keeps a stopped player stopped on next', async () => {
+    await next()
+
+    expect(playerState.track.id).toBe(secondId)
+    expect(playerState.playbackState).toBe(PlaybackState.Stopped)
+    expect(playerCalls().playCount).toBe(0)
+  })
+
+  it('stays on the last tone when next has nowhere to go', async () => {
+    moveToLastTone()
+
+    await next()
+
+    expect(playerState.queueIndex).toBe(lastIndex)
+    expect(playerCalls().replacedSources).toEqual([])
+  })
+
+  it('wraps to the first tone on next with repeat', async () => {
+    moveToLastTone()
+    toggleRepeat()
+
+    await next()
+
+    expect(playerState.track.id).toBe(firstId)
+  })
+
+  it('loads the previous tone', async () => {
+    playerState.queueIndex = 1
+    playerState.track = bundledTracks[1]
+
+    await previous()
+
+    expect(playerState.track.id).toBe(firstId)
+    expect(playerCalls().replacedSources).toEqual([bundledSource(bundledTracks[0].uri)])
+  })
+
+  it('returns to the start of the first tone on previous', async () => {
+    playerState.position = tappedPosition
+
+    await previous()
+
+    expect(playerState.track.id).toBe(firstId)
+    expect(playerState.position).toBe(0)
+    expect(playerCalls().replacedSources).toEqual([])
+  })
+
+  it('plays the next tone when one finishes', async () => {
+    playerState.playbackState = PlaybackState.Playing
+
+    emitPlaybackStatus({
+      currentTime: firstLength,
+      didJustFinish: true,
+      duration: firstLength,
+      playing: false,
+    })
+    await flushPromises()
+
+    expect(playerState.track.id).toBe(secondId)
+    expect(playerState.playbackState).toBe(PlaybackState.Playing)
+  })
+
+  it('stops at the start when the last tone finishes', () => {
+    moveToLastTone()
+    playerState.playbackState = PlaybackState.Playing
+
+    emitPlaybackStatus({
+      currentTime: 10,
+      didJustFinish: true,
+      duration: 10,
+      playing: false,
+    })
+
+    expect(playerState.track.id).toBe(thirdId)
+    expect(playerState.position).toBe(0)
+    expect(playerState.playbackState).toBe(PlaybackState.Stopped)
+  })
+
+  it('starts over from the first tone when the last finishes with repeat', async () => {
+    moveToLastTone()
+    toggleRepeat()
+    playerState.playbackState = PlaybackState.Playing
+
+    emitPlaybackStatus({
+      currentTime: 10,
+      didJustFinish: true,
+      duration: 10,
+      playing: false,
+    })
+    await flushPromises()
+
+    expect(playerState.track.id).toBe(firstId)
+    expect(playerState.playbackState).toBe(PlaybackState.Playing)
+  })
+
+  it('plays the tapped row', async () => {
+    await playAt(lastIndex)
+
+    expect(playerState.track.id).toBe(thirdId)
+    expect(playerState.playbackState).toBe(PlaybackState.Playing)
+  })
+
+  it('ignores a row outside the queue', async () => {
+    await playAt(5)
+
+    expect(playerState.track.id).toBe(firstId)
+    expect(playerCalls().replacedSources).toEqual([])
+  })
+
+  it('plays a list from the tapped song', async () => {
+    await playQueue([bundledTracks[2], bundledTracks[0]], 1, libraryTitle)
+
+    expect(queueIds()).toEqual([thirdId, firstId])
+    expect(playerState.track.id).toBe(firstId)
+    expect(playerState.queueTitle).toBe(libraryTitle)
+    expect(playerState.playbackState).toBe(PlaybackState.Playing)
+  })
+
+  it('names the source of a list after its title by default', async () => {
+    await playQueue([bundledTracks[1]], 0, libraryTitle)
+
+    expect(playerState.queueSourceId).toBe(libraryTitle)
+  })
+
+  it('keeps the source id a screen hands over', async () => {
+    await playQueue([bundledTracks[1]], 0, 'Night Drive', 0, 'night-drive')
+
+    expect(playerState.queueSourceId).toBe('night-drive')
+  })
+
+  it('starts a list at a bookmark', async () => {
+    await playQueue([bundledTracks[1]], 0, libraryTitle, 3)
+
+    expect(playerState.position).toBe(3)
+    expect(playerCalls().seekPositions).toEqual([3])
+  })
+
+  it('ignores a song outside the list', async () => {
+    await playQueue([bundledTracks[1]], 4, libraryTitle)
+
+    expect(playerState.track.id).toBe(firstId)
+    expect(playerState.queueTitle).not.toBe(libraryTitle)
+  })
+
+  it('shuffles only the rest of a new list when shuffle is on', async () => {
+    toggleShuffle()
+
+    await playQueue([bundledTracks[2], bundledTracks[0], bundledTracks[1]], 0, libraryTitle)
+
+    expect(queueIds()[0]).toBe(thirdId)
+    expect([...queueIds()].sort()).toEqual([secondId, firstId, thirdId])
+  })
+
+  it('turns shuffle on and plays a shuffled list', async () => {
+    await playShuffled([bundledTracks[2], bundledTracks[0], bundledTracks[1]], 'Night Drive', 'night-drive')
+
+    expect(playerState.isShuffleOn).toBe(true)
+    expect(playerState.queueSourceId).toBe('night-drive')
+    expect(playerState.playbackState).toBe(PlaybackState.Playing)
+    expect([...queueIds()].sort()).toEqual([secondId, firstId, thirdId])
+  })
+
+  it('does nothing for an empty shuffled list', async () => {
+    await playShuffled([], 'Empty')
+
+    expect(playerState.isShuffleOn).toBe(false)
+    expect(playerState.queueTitle).not.toBe('Empty')
+  })
+
+  it('keeps the played tones in place when shuffle turns on', () => {
+    playerState.queueIndex = 1
+    playerState.track = bundledTracks[1]
+
+    toggleShuffle()
+
+    expect(playerState.isShuffleOn).toBe(true)
+    expect(queueIds().slice(0, 2)).toEqual([firstId, secondId])
+  })
+
+  it('keeps every tone in the queue when shuffle turns on', () => {
+    toggleShuffle()
+
+    expect([...queueIds()].sort()).toEqual([secondId, firstId, thirdId])
+  })
+
+  it('restores the order and keeps the current tone when shuffle turns off', () => {
+    toggleShuffle()
+    playerState.queueIndex = lastIndex
+    playerState.track = playerState.queue[lastIndex]
+    const currentId = playerState.track.id
+
+    toggleShuffle()
+
+    expect(queueIds()).toEqual([firstId, secondId, thirdId])
+    expect(playerState.queue[playerState.queueIndex].id).toBe(currentId)
+  })
+
+  it('turns repeat on and off', () => {
+    toggleRepeat()
+    const isOnAfterFirst = playerState.isRepeatOn
+
+    toggleRepeat()
+
+    expect([isOnAfterFirst, playerState.isRepeatOn]).toEqual([true, false])
+  })
+
+  it('sets the player volume', () => {
+    setVolume(0.4)
+
+    expect(playerCalls().volume).toBe(0.4)
+    expect(playerState.volume).toBe(0.4)
+  })
+
+  it('keeps the volume at or above silence', () => {
+    setVolume(-0.2)
+
+    expect(playerState.volume).toBe(0)
+  })
+
+  it('keeps the volume at or below full', () => {
+    setVolume(1.3)
+
+    expect(playerState.volume).toBe(1)
+  })
+
+  it('marks the current position on the current tone', () => {
+    playerState.position = 2.4
+
+    addBookmark()
+
+    expect(playerState.bookmarks).toEqual([
+      {
+        id: `${firstId}-1`,
+        trackId: firstId,
+        position: 2.4,
+        number: 1,
+        createdAt: markTime,
+      },
+    ])
+  })
+
+  it('numbers the marks of each tone on their own', () => {
+    playerState.position = 1.2
+    addBookmark()
+    playerState.position = 4.5
+    addBookmark()
+    playerState.track = bundledTracks[1]
+    playerState.position = 3
+
+    addBookmark()
+
+    expect(playerState.bookmarks.map((bookmark) => `${bookmark.trackId}:${bookmark.number}`)).toEqual([
+      `${firstId}:1`,
+      `${secondId}:1`,
+      `${firstId}:2`,
+    ])
+  })
+
+  it('skips a second mark in the same second', () => {
+    playerState.position = 2.1
+    addBookmark()
+    playerState.position = 2.8
+
+    addBookmark()
+
+    expect(playerState.bookmarks).toHaveLength(1)
+  })
+
+  it('keeps the marks in time order', () => {
+    playerState.position = 4
+    addBookmark()
+    playerState.position = 1
+
+    addBookmark()
+
+    expect(playerState.bookmarks.map((bookmark) => bookmark.position)).toEqual([1, 4])
+  })
+
+  it('saves the marks on the device', () => {
+    playerState.position = 3
+
+    addBookmark()
+
+    expect(JSON.parse(storedBookmarks())).toEqual([
+      {
+        id: `${firstId}-1`,
+        trackId: firstId,
+        position: 3,
+        number: 1,
+        createdAt: markTime,
+      },
+    ])
+  })
+
+  it('loads the marks saved on the device', () => {
+    const drop = { id: `${secondId}-1`, trackId: secondId, position: 5, number: 1 }
+
+    replaceBookmarksFile(JSON.stringify([drop]))
+
+    loadBookmarks()
+
+    expect(playerState.bookmarks).toEqual([drop])
   })
 })

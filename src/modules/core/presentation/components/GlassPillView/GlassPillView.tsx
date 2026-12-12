@@ -7,6 +7,7 @@ import { FadeFillView } from '../FadeFillView/FadeFillView'
 import { GlassSurfaceFill, GlassSurfaceView } from '../GlassSurfaceView/GlassSurfaceView'
 import { H5View } from '../H5View/H5View'
 import { PressableView } from '../PressableView/PressableView'
+import { SpanView } from '../SpanView/SpanView'
 
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
@@ -23,6 +24,7 @@ type GlassPillSize = keyof typeof paddingBySize
 
 type GlassPillViewProps = {
   color?: string
+  count?: number
   glassMode?: string
   label?: string
   onPress?: () => void
@@ -35,7 +37,7 @@ type GlassPillViewProps = {
   style?: StyleProp<ViewStyle>
 }
 
-export function GlassPillView({ color, glassMode, icon, disabled, active, label = '', onPress, selectedColor, size = 'regular', style, surface }: GlassPillViewProps) {
+export function GlassPillView({ color, count, glassMode, icon, disabled, active, label = '', onPress, selectedColor, size = 'regular', style, surface }: GlassPillViewProps) {
   const theme = useTheme()
   const isSelected = active === true
   const labelColor = isSelected ? (selectedColor ?? theme.color.text) : (color ?? theme.color.textSecondary)
@@ -62,6 +64,15 @@ export function GlassPillView({ color, glassMode, icon, disabled, active, label 
           <H5View style={{ color: labelColor }}>
             {label}
           </H5View>
+
+          {count === undefined
+            ? null
+            : (
+              <SpanView style={[styles.count, { color: theme.color.amber }]}>
+                {count}
+              </SpanView>
+            )
+          }
         </View>
       </GlassSurfaceView>
     </PressableView>
@@ -76,6 +87,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 16,
     zIndex: 1,
+  },
+  count: {
+    fontSize: 11,
   },
   hit: {
     alignSelf: 'flex-start',

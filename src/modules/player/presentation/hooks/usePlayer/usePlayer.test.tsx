@@ -1,3 +1,6 @@
+// DataSources
+import { clearBookmarkFiles } from '../../../data/dataSources/bookmarksDataSource/bookmarksFileMock'
+
 // Services
 import { playerState } from '../../../domain/services/playerService/playerService'
 import { resetPlayback } from '../../../domain/services/playerService/playerServiceMock'
@@ -12,8 +15,8 @@ import { act, renderHook } from '@testing-library/react-native'
 import { usePlayer } from './usePlayer'
 
 
-const toneDuration = 8
 const tappedPosition = 2
+const lastIndex = 2
 
 jest.mock('expo-audio', () => {
   const mock = jest.requireActual('../../../domain/services/playerService/playerServiceMock')
@@ -21,23 +24,23 @@ jest.mock('expo-audio', () => {
   return mock.expoAudioModule()
 })
 
+jest.mock('expo-file-system', () => {
+  const mock = jest.requireActual('../../../data/dataSources/bookmarksDataSource/bookmarksFileMock')
+
+  return mock.bookmarksFileModule()
+})
+
 describe('usePlayer', () => {
   beforeEach(() => {
     resetPlayback()
+    clearBookmarkFiles()
   })
 
-  it('returns the bundled tone while playback is stopped', async () => {
+  it('returns the first tone while playback is stopped', async () => {
     const { result } = await renderHook(() => usePlayer())
 
     expect(result.current.playbackState).toBe(PlaybackState.Stopped)
-    expect(result.current.track.title).toBe(playerState.track.title)
-    expect(result.current.track.artist).toBe(playerState.track.artist)
-  })
-
-  it('keeps next disabled', async () => {
-    const { result } = await renderHook(() => usePlayer())
-
-    expect(result.current.isNextEnabled).toBe(false)
+    expect(result.current.track.id).toBe('midnight-drive')
   })
 
   it('shows playing after play', async () => {
@@ -51,7 +54,6 @@ describe('usePlayer', () => {
   })
 
   it('shows the position after a seek', async () => {
-    playerState.duration = toneDuration
     const { result } = await renderHook(() => usePlayer())
 
     await act(async () => {
@@ -59,5 +61,144 @@ describe('usePlayer', () => {
     })
 
     expect(result.current.position).toBe(tappedPosition)
+  })
+
+  it('shows the volume after a change', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      result.current.setVolume(0.3)
+    })
+
+    expect(result.current.volume).toBe(0.3)
+  })
+
+  it('enables next while a tone follows', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    expect(result.current.isNextEnabled).toBe(true)
+  })
+
+  it('disables next on the last tone', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      await result.current.playAt(lastIndex)
+    })
+
+    expect(result.current.isNextEnabled).toBe(false)
+  })
+
+  it('enables next on the last tone with repeat', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      await result.current.playAt(lastIndex)
+      result.current.toggleRepeat()
+    })
+
+    expect(result.current.isNextEnabled).toBe(true)
+  })
+
+  it('points up next at the following tone', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    expect(result.current.nextIndex).toBe(1)
+  })
+
+  it('has nothing up next on the last tone', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      await result.current.playAt(lastIndex)
+    })
+
+    expect(result.current.nextIndex).toBeUndefined()
+  })
+
+  it('points up next at the first tone on the last tone with repeat', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      await result.current.playAt(lastIndex)
+      result.current.toggleRepeat()
+    })
+
+    expect(result.current.nextIndex).toBe(0)
+  })
+
+  it('shows the next tone after next', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      await result.current.next()
+    })
+
+    expect(result.current.track.id).toBe('chrome-hearts')
+    expect(result.current.queueIndex).toBe(1)
+  })
+
+  it('shows shuffle as on after a toggle', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      result.current.toggleShuffle()
+    })
+
+    expect(result.current.isShuffleOn).toBe(true)
+  })
+
+  it('returns only the marks of the current tone', async () => {
+    playerState.bookmarks = [
+      { id: 'midnight-drive-1', trackId: 'midnight-drive', position: 1, number: 1 },
+      { id: 'chrome-hearts-1', trackId: 'chrome-hearts', position: 2, number: 1 },
+    ]
+    const { result } = await renderHook(() => usePlayer())
+
+    expect(result.current.bookmarks.map((bookmark) => bookmark.id)).toEqual(['midnight-drive-1'])
+  })
+
+  it('returns the marks of every tone for the library', async () => {
+    playerState.bookmarks = [
+      { id: 'midnight-drive-1', trackId: 'midnight-drive', position: 1, number: 1 },
+      { id: 'chrome-hearts-1', trackId: 'chrome-hearts', position: 2, number: 1 },
+    ]
+    const { result } = await renderHook(() => usePlayer())
+
+    expect(result.current.allBookmarks).toHaveLength(2)
+  })
+
+  it('plays a list handed over by another screen', async () => {
+    const { result } = await renderHook(() => usePlayer())
+    const tracks = [result.current.queue[2], result.current.queue[1]]
+
+    await act(async () => {
+      await result.current.playQueue(tracks, 1, 'Library')
+    })
+
+    expect(result.current.track.id).toBe('chrome-hearts')
+    expect(result.current.queueTitle).toBe('Library')
+    expect(result.current.playbackState).toBe(PlaybackState.Playing)
+  })
+
+  it('shows which source handed over the list', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      await result.current.playQueue([result.current.queue[0]], 0, 'Night Drive', 0, 'night-drive')
+    })
+
+    expect(result.current.queueSourceId).toBe('night-drive')
+  })
+
+  it('shows a new mark at the current position', async () => {
+    playerState.position = 3
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      result.current.addBookmark()
+    })
+
+    expect(result.current.bookmarks.map((bookmark) => bookmark.position)).toEqual([3])
   })
 })

@@ -1,0 +1,401 @@
+// React
+import { ReactNode, useState } from 'react'
+import { ScrollView, StyleSheet, View } from 'react-native'
+
+// UI
+import { BottomScrimView, CircleButtonView, GlassPillView, GlassSurfaceView, H6View, LcdPanelView, PressableView, PView, SectionHeaderView, SegmentButtonView, TitleBarView, TopBarView, WallName, WallView, coverSeedOf, pluralize, useLocalization, useTheme } from '@/core'
+import { MiniPlayerView, formatTime, usePlayer } from '@/player'
+import { AlbumTileView } from '../../components/AlbumTileView/AlbumTileView'
+import { ArtistRowView } from '../../components/ArtistRowView/ArtistRowView'
+import { CuePadView } from '../../components/CuePadView/CuePadView'
+import { SongRowView } from '../../components/SongRowView/SongRowView'
+
+// Services
+import { bookmarkPads } from '../../../domain/services/libraryService/libraryService'
+
+// Types
+import { BookmarkFilter } from '../../../domain/types/bookmarkFilter/bookmarkFilter'
+import { LibrarySegment } from '../../../domain/types/librarySegment/librarySegment'
+
+// Third-Party Libs
+import { SymbolView } from 'expo-symbols'
+import { SafeAreaView } from 'react-native-safe-area-context'
+
+// Hooks
+import { useLibrary } from '../../hooks/useLibrary/useLibrary'
+
+
+const circleIconSize = 20
+const numberDigits = 2
+
+const rowNumber = (index: number) => {
+  return `${index + 1}`.padStart(numberDigits, '0')
+}
+
+export function LibraryScreen() {
+  const theme = useTheme()
+  const localization = useLocalization()
+  const library = useLibrary()
+  const player = usePlayer()
+  const [segment, setSegment] = useState(LibrarySegment.Songs)
+  const [filter, setFilter] = useState(BookmarkFilter.All)
+  const dict = localization.dict
+  const pads = bookmarkPads(player.allBookmarks, library.songs, player.track.id, filter)
+  const allPadCount = bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.All).length
+  const livePadCount = bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.NowPlaying).length
+
+  function handleSongsSegment() {
+    setSegment(LibrarySegment.Songs)
+  }
+
+  function handleAlbumsSegment() {
+    setSegment(LibrarySegment.Albums)
+  }
+
+  function handleArtistsSegment() {
+    setSegment(LibrarySegment.Artists)
+  }
+
+  function handleBookmarksSegment() {
+    setSegment(LibrarySegment.Bookmarks)
+  }
+
+  function handleAllFilter() {
+    setFilter(BookmarkFilter.All)
+  }
+
+  function handleNowPlayingFilter() {
+    setFilter(BookmarkFilter.NowPlaying)
+  }
+
+  function handleRecentFilter() {
+    setFilter(BookmarkFilter.Recent)
+  }
+
+  function handleSongPress(index: number) {
+    player.playQueue(library.songs, index, dict.library)
+  }
+
+  function handleAlbumPress(title: string) {
+    player.playQueue(library.songsOfAlbum(title), 0, title)
+  }
+
+  function handleArtistPress(name: string) {
+    player.playQueue(library.songsOfArtist(name), 0, name)
+  }
+
+  function handlePadPress(index: number) {
+    const pad = pads[index]
+    const songIndex = library.songs.findIndex((song) => song.id === pad.track.id)
+
+    player.playQueue(library.songs, songIndex, dict.library, pad.bookmark.position)
+  }
+
+  function songsPanel() {
+    return (
+      <View>
+        <SectionHeaderView link={dict.seeAll} title={dict.recentlyAdded} />
+
+        <ScrollView
+          contentContainerStyle={styles.rail}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+        >
+          {library.recentAlbums.map((album) => (
+            <AlbumTileView
+              key={album.id}
+              artist={album.artist}
+              onPress={handleAlbumPress}
+              title={album.title}
+            />
+          ))}
+        </ScrollView>
+
+        <SectionHeaderView link={dict.aToZ} title={`${dict.songs} · ${library.songs.length}`} />
+
+        <LcdPanelView style={styles.songList}>
+          {library.songs.map((song, index) => (
+            <SongRowView
+              key={song.id}
+              artist={song.artist}
+              durationText={formatTime(song.duration)}
+              hasDivider={index > 0}
+              index={index}
+              isCurrent={song.id === player.track.id}
+              number={rowNumber(index)}
+              onPress={handleSongPress}
+              title={song.title}
+            />
+          ))}
+        </LcdPanelView>
+      </View>
+    )
+  }
+
+  function albumsPanel() {
+    return (
+      <View style={styles.albumGrid}>
+        {library.albums.map((album) => (
+          <AlbumTileView
+            key={album.id}
+            artist={album.artist}
+            onPress={handleAlbumPress}
+            style={styles.albumCell}
+            title={album.title}
+          />
+        ))}
+      </View>
+    )
+  }
+
+  function artistsPanel() {
+    return (
+      <GlassSurfaceView style={styles.artistList}>
+        {library.artists.map((artist, index) => (
+          <ArtistRowView
+            key={artist.name}
+            coverSeed={artist.coverSeed}
+            hasDivider={index > 0}
+            meta={`${pluralize(artist.albumCount, dict.albumOne, dict.albumMany)} · ${pluralize(artist.songCount, dict.songOne, dict.songMany)}`}
+            name={artist.name}
+            onPress={handleArtistPress}
+          />
+        ))}
+      </GlassSurfaceView>
+    )
+  }
+
+  function bookmarksPanel() {
+    return (
+      <View>
+        <ScrollView
+          contentContainerStyle={styles.filters}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+        >
+          <GlassPillView
+            active={filter === BookmarkFilter.All}
+            count={allPadCount}
+            label={dict.all}
+            onPress={handleAllFilter}
+            size="filter"
+          />
+
+          <GlassPillView
+            active={filter === BookmarkFilter.NowPlaying}
+            count={livePadCount}
+            label={dict.nowPlaying}
+            onPress={handleNowPlayingFilter}
+            size="filter"
+          />
+
+          <GlassPillView
+            active={filter === BookmarkFilter.Recent}
+            label={dict.recent}
+            onPress={handleRecentFilter}
+            size="filter"
+          />
+
+          <PressableView accessibilityLabel={dict.edit} style={styles.edit}>
+            <H6View style={{ color: theme.color.amber }}>{dict.edit}</H6View>
+          </PressableView>
+        </ScrollView>
+
+        {pads.length === 0
+          ? (
+            <PView style={[styles.empty, { color: theme.color.textSecondary }]}>{dict.noBookmarks}</PView>
+          )
+          : (
+            <View style={styles.pads}>
+              {pads.map((pad, index) => (
+                <CuePadView
+                  key={pad.bookmark.id}
+                  index={index}
+                  isLive={pad.isLive}
+                  jumpLabel={dict.jump}
+                  name={`${dict.mark} ${pad.bookmark.number}`}
+                  onPress={handlePadPress}
+                  progress={pad.track.duration > 0 ? pad.bookmark.position / pad.track.duration : 0}
+                  seed={coverSeedOf(pad.track)}
+                  style={styles.padCell}
+                  subtitle={`${pad.track.title} · ${pad.track.artist}`}
+                  timeText={formatTime(pad.bookmark.position)}
+                />
+              ))}
+            </View>
+          )
+        }
+      </View>
+    )
+  }
+
+  const panelBySegment: Record<LibrarySegment, () => ReactNode> = {
+    [LibrarySegment.Songs]: songsPanel,
+    [LibrarySegment.Albums]: albumsPanel,
+    [LibrarySegment.Artists]: artistsPanel,
+    [LibrarySegment.Bookmarks]: bookmarksPanel,
+  }
+
+  return (
+    <View style={styles.screen}>
+      <WallView name={segment === LibrarySegment.Bookmarks ? WallName.Bookmarks : WallName.Library} />
+
+      <SafeAreaView edges={['top']} style={styles.safe}>
+        <View style={styles.area}>
+          <View style={styles.header}>
+            <TopBarView>
+              <TitleBarView label={dict.mediaLibrary} />
+
+              <CircleButtonView
+                accessibilityLabel={dict.addFiles}
+                icon={
+                  <SymbolView
+                    name="folder.badge.plus"
+                    size={circleIconSize}
+                    tintColor={theme.color.text}
+                  />
+                }
+              />
+            </TopBarView>
+
+            <GlassSurfaceView interactive style={styles.segments}>
+              <SegmentButtonView
+                active={segment === LibrarySegment.Songs}
+                label={dict.songs}
+                onPress={handleSongsSegment}
+                style={styles.segment}
+              />
+
+              <SegmentButtonView
+                active={segment === LibrarySegment.Albums}
+                label={dict.albums}
+                onPress={handleAlbumsSegment}
+                style={styles.segment}
+              />
+
+              <SegmentButtonView
+                active={segment === LibrarySegment.Artists}
+                label={dict.artists}
+                onPress={handleArtistsSegment}
+                style={styles.segment}
+              />
+
+              <SegmentButtonView
+                active={segment === LibrarySegment.Bookmarks}
+                label={dict.bookmarks}
+                onPress={handleBookmarksSegment}
+                style={styles.segment}
+              />
+            </GlassSurfaceView>
+          </View>
+
+          <ScrollView
+            contentContainerStyle={styles.scroll}
+            contentInsetAdjustmentBehavior="automatic"
+            showsVerticalScrollIndicator={false}
+          >
+            {panelBySegment[segment]()}
+          </ScrollView>
+        </View>
+      </SafeAreaView>
+
+      <BottomScrimView />
+
+      <SafeAreaView edges={['bottom']} pointerEvents="box-none" style={styles.dock}>
+        <MiniPlayerView
+          nextLabel={dict.next}
+          openLabel={dict.openPlayer}
+          pauseLabel={dict.pause}
+          playLabel={dict.play}
+          style={styles.miniPlayer}
+        />
+      </SafeAreaView>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  albumCell: {
+    marginBottom: 16,
+    width: '48%',
+  },
+  albumGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingTop: 4,
+  },
+  area: {
+    flex: 1,
+  },
+  artistList: {
+    borderRadius: 24,
+    padding: 6,
+  },
+  dock: {
+    bottom: 0,
+    left: 0,
+    position: 'absolute',
+    right: 0,
+  },
+  edit: {
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  empty: {
+    marginTop: 24,
+    paddingHorizontal: 12,
+    textAlign: 'center',
+  },
+  filters: {
+    alignItems: 'center',
+    gap: 8,
+    paddingBottom: 12,
+  },
+  header: {
+    gap: 12,
+    paddingBottom: 12,
+    paddingHorizontal: 12,
+    paddingTop: 4,
+  },
+  miniPlayer: {
+    marginBottom: 12,
+    marginHorizontal: 16,
+  },
+  padCell: {
+    marginBottom: 10,
+    width: '48.5%',
+  },
+  pads: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  rail: {
+    gap: 12,
+    paddingBottom: 18,
+    paddingHorizontal: 4,
+  },
+  safe: {
+    flex: 1,
+  },
+  screen: {
+    flex: 1,
+  },
+  scroll: {
+    paddingBottom: 84,
+    paddingHorizontal: 16,
+  },
+  segment: {
+    flex: 1,
+  },
+  segments: {
+    borderRadius: 18,
+    flexDirection: 'row',
+    marginHorizontal: 4,
+    padding: 3,
+  },
+  songList: {
+    padding: 6,
+  },
+})

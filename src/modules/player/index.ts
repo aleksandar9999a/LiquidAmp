@@ -1,6 +1,19 @@
 // UI
+export { formatTime } from './helpers/formatTime/formatTime'
+export { padTime } from './helpers/padTime/padTime'
+export { MiniPlayerView } from './presentation/components/MiniPlayerView/MiniPlayerView'
 export { PlayerScreen } from './presentation/screens/PlayerScreen/PlayerScreen'
 export { SeekBarView } from './presentation/components/SeekBarView/SeekBarView'
+export { SpectrumBarsView } from './presentation/components/SpectrumBarsView/SpectrumBarsView'
+export { TabsScreen } from './presentation/screens/TabsScreen/TabsScreen'
+
+// Services
+export { loadBookmarks } from './domain/services/playerService/playerService'
+
+// Types
+export { Bookmark } from './domain/types/bookmark/bookmark'
+export { PlaybackState } from './domain/types/playbackState/playbackState'
 
 // Hooks
 export { usePlayer } from './presentation/hooks/usePlayer/usePlayer'
+export { useSpectrum } from './presentation/hooks/useSpectrum/useSpectrum'

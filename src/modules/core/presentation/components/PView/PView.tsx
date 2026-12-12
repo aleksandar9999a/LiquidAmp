@@ -10,5 +10,5 @@ type PViewProps = TextProps
 export function PView({ style, ...rest }: PViewProps) {
   const theme = useTheme()
 
-  return <Text {...rest} style={[theme.type.p, style]} />
+  return <Text {...rest} style={[theme.type.p, { color: theme.color.text }, style]} />
 }

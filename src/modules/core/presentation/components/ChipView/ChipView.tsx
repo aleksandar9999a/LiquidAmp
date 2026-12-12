@@ -5,11 +5,14 @@ import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 // UI
 import { GlassSurfaceFill, GlassSurfaceView } from '../GlassSurfaceView/GlassSurfaceView'
 import { LabelView } from '../LabelView/LabelView'
+import { LedView } from '../LedView/LedView'
 import { PressableView } from '../PressableView/PressableView'
 
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
+
+const minimumLabelScale = 0.75
 
 type ChipViewProps = {
   color?: string
@@ -63,11 +66,20 @@ export function ChipView({ color, glassMode, icon, disabled, marked, active, lab
           {isAmber
             ? icon
             : (
-              <View style={[styles.led, { backgroundColor: isSelected ? led : ledDim }]} />
+              <LedView
+                active={isSelected}
+                color={led}
+                faintColor={ledDim}
+              />
             )
           }
 
-          <LabelView style={{ color: labelColor }}>
+          <LabelView
+            adjustsFontSizeToFit
+            minimumFontScale={minimumLabelScale}
+            numberOfLines={1}
+            style={[styles.label, { color: labelColor }]}
+          >
             {label}
           </LabelView>
         </View>
@@ -88,10 +100,11 @@ const styles = StyleSheet.create({
   hit: {
     alignSelf: 'flex-start',
   },
-  led: {
-    borderRadius: 3,
-    height: 6,
-    width: 6,
+  label: {
+    flexShrink: 1,
+    fontSize: 10,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   surface: {
     borderRadius: 999,

@@ -10,5 +10,5 @@ type H4ViewProps = TextProps
 export function H4View({ style, ...rest }: H4ViewProps) {
   const theme = useTheme()
 
-  return <Text {...rest} style={[theme.type.h4, style]} />
+  return <Text {...rest} style={[theme.type.h4, { color: theme.color.text }, style]} />
 }

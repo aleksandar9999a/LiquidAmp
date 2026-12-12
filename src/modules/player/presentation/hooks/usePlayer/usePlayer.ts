@@ -1,15 +1,26 @@
 // Services
-import { pause, play, playerState, restart, seek, stop } from '../../../domain/services/playerService/playerService'
+import { addBookmark, next, pause, play, playAt, playerState, playQueue, playShuffled, previous, seek, setVolume, stop, toggleRepeat, toggleShuffle } from '../../../domain/services/playerService/playerService'
+
+// Types
+import { Track } from '@/core'
 
 // Third-Party Libs
 import { useSnapshot } from 'valtio'
 
 
-// One bundled tone has no following track.
-const isNextEnabled = false
+const upcomingIndex = (index: number, length: number, isRepeatOn: boolean) => {
+  if (index < length - 1) {
+    return index + 1
+  }
+
+  return isRepeatOn ? 0 : undefined
+}
 
 export function usePlayer() {
   const snap = useSnapshot(playerState)
+  const nextIndex = upcomingIndex(snap.queueIndex, snap.queue.length, snap.isRepeatOn)
+  const isNextEnabled = nextIndex !== undefined
+  const bookmarks = snap.bookmarks.filter((bookmark) => bookmark.trackId === snap.track.id)
 
   function handlePlay() {
     return play().catch(() => {
@@ -33,10 +44,50 @@ export function usePlayer() {
     })
   }
 
-  function handleRestart() {
-    return restart().catch(() => {
+  function handleNext() {
+    return next().catch(() => {
       return undefined
     })
+  }
+
+  function handlePrevious() {
+    return previous().catch(() => {
+      return undefined
+    })
+  }
+
+  function handlePlayAt(index: number) {
+    return playAt(index).catch(() => {
+      return undefined
+    })
+  }
+
+  function handlePlayQueue(tracks: readonly Track[], index: number, title: string, position?: number, sourceId?: string) {
+    return playQueue([...tracks], index, title, position, sourceId).catch(() => {
+      return undefined
+    })
+  }
+
+  function handlePlayShuffled(tracks: readonly Track[], title: string, sourceId?: string) {
+    return playShuffled([...tracks], title, sourceId).catch(() => {
+      return undefined
+    })
+  }
+
+  function handleVolume(volume: number) {
+    setVolume(volume)
+  }
+
+  function handleShuffle() {
+    toggleShuffle()
+  }
+
+  function handleRepeat() {
+    toggleRepeat()
+  }
+
+  function handleBookmark() {
+    addBookmark()
   }
 
   return {
@@ -44,11 +95,29 @@ export function usePlayer() {
     position: snap.position,
     duration: snap.duration,
     track: snap.track,
+    queue: snap.queue,
+    queueIndex: snap.queueIndex,
+    queueTitle: snap.queueTitle,
+    queueSourceId: snap.queueSourceId,
+    volume: snap.volume,
+    isShuffleOn: snap.isShuffleOn,
+    isRepeatOn: snap.isRepeatOn,
     isNextEnabled,
+    nextIndex,
+    bookmarks,
+    allBookmarks: snap.bookmarks,
     play: handlePlay,
     pause: handlePause,
     stop: handleStop,
     seek: handleSeek,
-    restart: handleRestart,
+    next: handleNext,
+    previous: handlePrevious,
+    playAt: handlePlayAt,
+    playQueue: handlePlayQueue,
+    playShuffled: handlePlayShuffled,
+    setVolume: handleVolume,
+    toggleShuffle: handleShuffle,
+    toggleRepeat: handleRepeat,
+    addBookmark: handleBookmark,
   }
 }
