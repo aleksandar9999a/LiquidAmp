@@ -1,0 +1,84 @@
+# Architecture
+
+LiquidAmp is an Expo app. `src/app/` is Expo Router. `src/modules/` holds the modules.
+
+## Modules
+
+Each module has `data/`, `domain/`, and `presentation/`. `index.ts` at the module root is the only barrel. Code outside a module imports `@/core`, `@/player`, `@/library`, or `@/playlists`. Code inside a module uses relative imports.
+
+| Module | Owns |
+| --- | --- |
+| `core` | Theme, glass, type roles, motion, generated covers, walls, and the English and Bulgarian dictionaries |
+| `player` | Playback, the queue, bookmarks, the player screen, the mini player, and the tab bar |
+| `library` | The catalog, search, and the library and search screens |
+| `playlists` | Playlists and the playlist screens |
+
+A type that more than one module needs lives in `core/domain/types/`. `Track` is one of them.
+
+## Dependencies
+
+- `library` and `playlists` may use `player` and `core`.
+- `player` may use `core`.
+- `core` stands alone.
+- `player` stays clear of `library` and `playlists`.
+
+A screen passes translated strings into components. A core presentation component leaves localization to the screen.
+
+## Layers
+
+- `data/dataSources/` delivers data. Each data source is its own folder.
+- `domain/services/` controls the module. Each service is its own folder.
+- `domain/types/` holds the module types. Each type is its own folder.
+- `presentation/hooks/` reads state and calls the service.
+- `presentation/components/` and `presentation/screens/` render. A component name ends with `View`. A screen name ends with `Screen`.
+
+A component or a screen reaches a service through a hook. A hook that exists only for one component may sit beside that component.
+
+## State
+
+Module state is a Valtio proxy in `data/dataSources/`. The service exports that proxy and writes it outside render. A hook reads it with `useSnapshot`. Ephemeral UI state may stay in `useState`.
+
+Valtio is `2.3.2` or newer. Older 2.x breaks on Hermes.
+
+## Routes
+
+A route file default-exports one screen and has no other code. These are the only default exports in the project. `src/app/_layout.tsx` loads the saved theme, language, and bookmarks, then renders the stack.
+
+| Route | Screen |
+| --- | --- |
+| `(tabs)/index` | Player |
+| `(tabs)/library` | Library |
+| `(tabs)/search` | Search, the system search tab |
+| `(tabs)/playlists` | Playlist list |
+| `(tabs)/playlists/[id]` | Playlist detail |
+| `gallery` | Theme gallery, presented as a modal |
+
+## Audio
+
+Playback uses `expo-audio`, including background playback and lock screen controls. `src/modules/player/domain/services/playerService/` is the only folder that imports `expo-audio`. The player instance and the queue live in module scope inside the player service. The service writes playback state. The UI reads that state from the service.
+
+The opening queue is three bundled tones. Library songs and playlist tracks point at those same tones through `asset://` URIs.
+
+## Glass
+
+The glass modes are Glass, Blur, and Solid. The choice is saved in `theme.json` on the device.
+
+On iOS 26 and later, liquid glass renders when the glass API is available and Reduce Transparency is off. Android and older iOS use the shared fallback in the core glass components. Screens leave that choice to the glass components. Those components, under `src/modules/core/presentation/components/`, are the only files that import `expo-glass-effect` and `expo-blur`.
+
+## Persistence
+
+These files live in the app documents directory:
+
+- `theme.json` stores the glass mode.
+- `localization.json` stores the chosen language.
+- `bookmarks.json` stores bookmarks.
+
+The library catalog and the playlists are demo data held in memory for this build. The app has no account.
+
+## Localization
+
+English and Bulgarian ship in the app. English is the default. A user-facing string is a key on the localization dictionary, and both languages define every key. `loadLocalization()` runs before the first screen. Changing the language writes the choice and updates the proxy.
+
+## Rules
+
+Formatting, imports, tests, and the git workflow are enforced from `.cursor/rules`. This document describes the shape of the app.
