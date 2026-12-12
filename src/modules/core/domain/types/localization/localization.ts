@@ -8,12 +8,16 @@ export type LocalizationDict = {
   readonly glass: string
   readonly language: string
   readonly library: string
+  readonly next: string
   readonly pause: string
   readonly play: string
   readonly playlists: string
+  readonly previous: string
+  readonly seek: string
   readonly shuffle: string
   readonly solid: string
   readonly songs: string
+  readonly stop: string
 }
 
 export type Localization = {

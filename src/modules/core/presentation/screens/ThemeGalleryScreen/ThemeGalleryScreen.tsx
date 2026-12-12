@@ -24,9 +24,9 @@ import { TabButtonView } from '../../components/TabButtonView/TabButtonView'
 import { ToolButtonView } from '../../components/ToolButtonView/ToolButtonView'
 import { TransportButtonView } from '../../components/TransportButtonView/TransportButtonView'
 
-// DataSources
-import { languages, setLanguage } from '../../../data/dataSources/localizationDataSource/localizationDataSource'
-import { setGlassMode } from '../../../data/dataSources/themeDataSource/themeDataSource'
+// Services
+import { languages, setLanguage } from '../../../domain/services/localizationService/localizationService'
+import { setGlassMode } from '../../../domain/services/themeService/themeService'
 
 // Types
 import { Language } from '../../../domain/types/language/language'

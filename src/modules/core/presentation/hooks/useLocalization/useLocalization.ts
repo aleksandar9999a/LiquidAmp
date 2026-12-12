@@ -1,5 +1,5 @@
-// DataSources
-import { localizationState } from '../../../data/dataSources/localizationDataSource/localizationDataSource'
+// Services
+import { localizationState } from '../../../domain/services/localizationService/localizationService'
 
 // Third-Party Libs
 import { useSnapshot } from 'valtio'

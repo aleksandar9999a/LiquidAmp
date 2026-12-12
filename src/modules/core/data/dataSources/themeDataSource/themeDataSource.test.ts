@@ -1,9 +1,6 @@
 // DataSources
-import { paletteFor } from '../paletteDataSource/paletteDataSource'
-import { surfaceFor } from '../surfaceDataSource/surfaceDataSource'
-import { typeRolesFor } from '../typeRolesDataSource/typeRolesDataSource'
 import { clearThemeFiles, replaceThemeFile } from './themeFileMock'
-import { loadTheme, setGlassMode, themeState } from './themeDataSource'
+import { readGlassMode, writeGlassMode } from './themeDataSource'
 
 // Types
 import { GlassMode } from '../../../domain/types/glassMode/glassMode'
@@ -18,86 +15,29 @@ jest.mock('expo-file-system', () => {
 describe('themeDataSource', () => {
   beforeEach(() => {
     clearThemeFiles()
-    themeState.glassMode = GlassMode.Glass
-    themeState.palette = paletteFor(GlassMode.Glass)
-    themeState.surface = surfaceFor(GlassMode.Glass)
-    themeState.type = typeRolesFor(GlassMode.Glass)
   })
 
-  it('stores solid on the theme', () => {
-    setGlassMode(GlassMode.Solid)
-
-    expect(themeState.glassMode).toBe(GlassMode.Solid)
+  it('reads glass when nothing is stored', () => {
+    expect(readGlassMode()).toBe(GlassMode.Glass)
   })
 
-  it('selects the palette for the active mode', () => {
-    const solidPalette = paletteFor(GlassMode.Solid)
-    const lcd = solidPalette.lcd
+  it('reads the mode written on the device', () => {
+    writeGlassMode(GlassMode.Solid)
 
-    solidPalette.lcd = '#112233'
-
-    try {
-      setGlassMode(GlassMode.Solid)
-
-      expect(themeState.palette.lcd).toBe('#112233')
-    } finally {
-      solidPalette.lcd = lcd
-    }
+    expect(readGlassMode()).toBe(GlassMode.Solid)
   })
 
-  it('loads the mode saved on the device', () => {
-    setGlassMode(GlassMode.Solid)
-    themeState.glassMode = GlassMode.Glass
-    themeState.palette = paletteFor(GlassMode.Glass)
-
-    loadTheme()
-
-    expect(themeState.glassMode).toBe(GlassMode.Solid)
-  })
-
-  it('loads the palette saved with the mode', () => {
-    const solidPalette = paletteFor(GlassMode.Solid)
-    const lcd = solidPalette.lcd
-
-    solidPalette.lcd = '#112233'
-
-    try {
-      setGlassMode(GlassMode.Solid)
-      themeState.glassMode = GlassMode.Glass
-      themeState.palette = paletteFor(GlassMode.Glass)
-
-      loadTheme()
-
-      expect(themeState.palette.lcd).toBe('#112233')
-    } finally {
-      solidPalette.lcd = lcd
-    }
-  })
-
-  it('loads glass when nothing is stored', () => {
-    themeState.glassMode = GlassMode.Blur
-    themeState.palette = paletteFor(GlassMode.Blur)
-
-    loadTheme()
-
-    expect(themeState.glassMode).toBe(GlassMode.Glass)
-  })
-
-  it('loads glass when the stored mode is unknown', () => {
-    setGlassMode(GlassMode.Blur)
+  it('reads glass when the stored mode is unknown', () => {
+    writeGlassMode(GlassMode.Blur)
     replaceThemeFile(JSON.stringify({ glassMode: 'sepia' }))
 
-    loadTheme()
-
-    expect(themeState.glassMode).toBe(GlassMode.Glass)
+    expect(readGlassMode()).toBe(GlassMode.Glass)
   })
 
-  it('loads glass when the file is not json', () => {
-    setGlassMode(GlassMode.Blur)
+  it('reads glass when the file is not json', () => {
+    writeGlassMode(GlassMode.Blur)
     replaceThemeFile('not-json')
 
-    loadTheme()
-
-    expect(themeState.glassMode).toBe(GlassMode.Glass)
+    expect(readGlassMode()).toBe(GlassMode.Glass)
   })
 })

@@ -62,25 +62,11 @@ function writeGlassMode(glassMode: GlassMode) {
   file.writeSync(JSON.stringify({ glassMode }))
 }
 
+export { readGlassMode, writeGlassMode }
+
 export const themeState = proxy({
   glassMode: GlassMode.Glass,
   palette: paletteFor(GlassMode.Glass),
   surface: surfaceFor(GlassMode.Glass),
   type: typeRolesFor(GlassMode.Glass),
 })
-
-function applyGlassMode(glassMode: GlassMode) {
-  themeState.glassMode = glassMode
-  themeState.palette = paletteFor(glassMode)
-  themeState.surface = surfaceFor(glassMode)
-  themeState.type = typeRolesFor(glassMode)
-}
-
-export function setGlassMode(glassMode: GlassMode) {
-  writeGlassMode(glassMode)
-  applyGlassMode(glassMode)
-}
-
-export function loadTheme() {
-  applyGlassMode(readGlassMode())
-}

@@ -1,8 +1,6 @@
 // DataSources
-import { bulgarian } from './bg'
-import { english } from './en'
 import { clearLocalizationFiles, replaceLocalizationFile } from './localizationFileMock'
-import { loadLocalization, localizationState, setLanguage } from './localizationDataSource'
+import { readLanguage, writeLanguage } from './localizationDataSource'
 
 // Types
 import { Language } from '../../../domain/types/language/language'
@@ -17,55 +15,29 @@ jest.mock('expo-file-system', () => {
 describe('localizationDataSource', () => {
   beforeEach(() => {
     clearLocalizationFiles()
-    localizationState.language = Language.English
-    localizationState.dict = english.dict
   })
 
-  it('stores bulgarian on the localization', () => {
-    setLanguage(Language.Bulgarian)
-
-    expect(localizationState.language).toBe(Language.Bulgarian)
-    expect(localizationState.dict.play).toBe(bulgarian.dict.play)
+  it('reads english when nothing is stored', () => {
+    expect(readLanguage()).toBe(Language.English)
   })
 
-  it('loads the language saved on the device', () => {
-    setLanguage(Language.Bulgarian)
-    localizationState.language = Language.English
-    localizationState.dict = english.dict
+  it('reads the language written on the device', () => {
+    writeLanguage(Language.Bulgarian)
 
-    loadLocalization()
-
-    expect(localizationState.language).toBe(Language.Bulgarian)
-    expect(localizationState.dict.play).toBe(bulgarian.dict.play)
+    expect(readLanguage()).toBe(Language.Bulgarian)
   })
 
-  it('loads english when nothing is stored', () => {
-    localizationState.language = Language.Bulgarian
-    localizationState.dict = bulgarian.dict
-
-    loadLocalization()
-
-    expect(localizationState.language).toBe(Language.English)
-    expect(localizationState.dict.play).toBe(english.dict.play)
-  })
-
-  it('loads english when the stored language is unknown', () => {
-    setLanguage(Language.Bulgarian)
+  it('reads english when the stored language is unknown', () => {
+    writeLanguage(Language.Bulgarian)
     replaceLocalizationFile(JSON.stringify({ language: 'fr' }))
 
-    loadLocalization()
-
-    expect(localizationState.language).toBe(Language.English)
-    expect(localizationState.dict.play).toBe(english.dict.play)
+    expect(readLanguage()).toBe(Language.English)
   })
 
-  it('loads english when the file is not json', () => {
-    setLanguage(Language.Bulgarian)
+  it('reads english when the file is not json', () => {
+    writeLanguage(Language.Bulgarian)
     replaceLocalizationFile('not-json')
 
-    loadLocalization()
-
-    expect(localizationState.language).toBe(Language.English)
-    expect(localizationState.dict.play).toBe(english.dict.play)
+    expect(readLanguage()).toBe(Language.English)
   })
 })

@@ -11,9 +11,9 @@ Follow the `code-standards` skill and `.cursor/rules/architecture.mdc`.
 2. A module hook goes in `src/modules/<module>/presentation/hooks/useName/useName.ts`. A hook that exists only for one component sits next to that component.
 3. `export function useName`. Return data and actions. Do not return JSX.
 4. Callers inside the module import the named export with a relative path. Re-export a public hook from the module `index.ts`. Callers outside the module use `@/<moduleName>`.
-5. Do not import `expo-audio`. A playback hook calls `src/modules/player/audio/`.
+5. Do not import `expo-audio`. A playback hook calls the player service.
 6. A component keeps the `StyleSheet`. Do not move styles into the hook.
-7. Module state is the Valtio proxy in that module's `data/dataSources/` folder. Render reads `useSnapshot`. Writes go to the proxy, outside render. Ephemeral UI state may stay in `useState`.
+7. The hook imports the proxy and the commands from the service. It reads the proxy with `useSnapshot`. It does not import a data source. Ephemeral UI state may stay in `useState`.
 8. Do not use `useMemo` or `useCallback`. The React Compiler memoizes. Use one only when the compiler cannot see the value, and leave a `//` comment that says why.
 
 ## Skeleton

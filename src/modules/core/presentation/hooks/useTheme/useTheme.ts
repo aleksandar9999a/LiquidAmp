@@ -1,5 +1,5 @@
-// DataSources
-import { themeState } from '../../../data/dataSources/themeDataSource/themeDataSource'
+// Services
+import { themeState } from '../../../domain/services/themeService/themeService'
 
 // Third-Party Libs
 import { useSnapshot } from 'valtio'
