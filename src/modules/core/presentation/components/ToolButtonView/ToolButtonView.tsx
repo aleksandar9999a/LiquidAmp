@@ -6,13 +6,18 @@ import { GlassSurfaceFill, GlassSurfaceView } from '../GlassSurfaceView/GlassSur
 import { LabelView } from '../LabelView/LabelView'
 import { PressableView } from '../PressableView/PressableView'
 
+// Types
+import { GlassMode } from '../../../domain/types/glassMode/glassMode'
+
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
 
+const minimumLabelScale = 0.65
+
 type ToolButtonViewProps = {
   color?: string
-  glassMode?: string
+  glassMode?: GlassMode
   label?: string
   onPress?: () => void
   surface?: GlassSurfaceFill
@@ -38,7 +43,12 @@ export function ToolButtonView({ color, glassMode, disabled, label = '', onPress
         surface={surface}
       >
         <View style={styles.content}>
-          <LabelView style={{ color: labelColor }}>
+          <LabelView
+            adjustsFontSizeToFit
+            minimumFontScale={minimumLabelScale}
+            numberOfLines={1}
+            style={[styles.label, { color: labelColor }]}
+          >
             {label}
           </LabelView>
         </View>
@@ -49,13 +59,15 @@ export function ToolButtonView({ color, glassMode, disabled, label = '', onPress
 
 const styles = StyleSheet.create({
   content: {
-    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 10,
+    paddingHorizontal: 6,
     paddingVertical: 7,
   },
   hit: {
     alignSelf: 'flex-start',
+  },
+  label: {
+    textAlign: 'center',
   },
   surface: {
     borderRadius: 999,

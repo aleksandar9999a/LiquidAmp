@@ -1,60 +1,68 @@
+// React
+import { Platform } from 'react-native'
+
 // Types
 import { GlassMode } from '../../../domain/types/glassMode/glassMode'
 import { TypeRoles } from '../../../domain/types/typeRoles/typeRoles'
 
 
+// iOS resolves SF Pro and SF Mono only through these system names.
+const systemFamily = Platform.select({ ios: 'System', default: 'sans-serif' })
+const monoFamily = Platform.select({ ios: 'ui-monospace', default: 'monospace' })
+
 function designTypeRoles(): TypeRoles {
   return {
     h1: {
-      fontFamily: 'SF Pro Display',
+      fontFamily: systemFamily,
       fontSize: 24,
       fontWeight: '700',
     },
     h2: {
-      fontFamily: 'SF Pro Display',
+      fontFamily: systemFamily,
       fontSize: 22,
       fontWeight: '700',
     },
     h3: {
-      fontFamily: 'SF Pro Display',
+      fontFamily: systemFamily,
       fontSize: 19,
       fontWeight: '700',
     },
     h4: {
-      fontFamily: 'SF Pro Display',
+      fontFamily: systemFamily,
       fontSize: 16,
       fontWeight: '700',
     },
     h5: {
-      fontFamily: 'SF Pro Text',
+      fontFamily: systemFamily,
       fontSize: 14,
       fontWeight: '600',
     },
     h6: {
-      fontFamily: 'SF Pro Text',
+      fontFamily: systemFamily,
       fontSize: 13,
       fontWeight: '600',
     },
     p: {
-      fontFamily: 'SF Pro Text',
+      fontFamily: systemFamily,
       fontSize: 15,
       fontWeight: '500',
     },
     small: {
-      fontFamily: 'SF Pro Text',
+      fontFamily: systemFamily,
       fontSize: 12,
       fontWeight: '500',
     },
     span: {
-      fontFamily: 'SF Mono',
+      fontFamily: monoFamily,
       fontSize: 13,
       fontWeight: '600',
     },
     label: {
-      fontFamily: 'SF Mono',
+      fontFamily: monoFamily,
       fontSize: 11,
       fontWeight: '700',
       letterSpacing: 1.98,
+      textTransform: 'uppercase',
     },
   }
 }

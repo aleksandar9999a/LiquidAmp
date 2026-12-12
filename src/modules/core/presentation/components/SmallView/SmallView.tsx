@@ -1,14 +1,17 @@
 // React
-import { Text, TextProps } from 'react-native'
+import { Text } from 'react-native'
+
+// Types
+import { TextRoleProps } from '../../../domain/types/textRoleStyle/textRoleStyle'
 
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
 
-type SmallViewProps = TextProps
+type SmallViewProps = TextRoleProps
 
 export function SmallView({ style, ...rest }: SmallViewProps) {
   const theme = useTheme()
 
-  return <Text {...rest} style={[theme.type.small, style]} />
+  return <Text {...rest} style={[theme.type.small, { color: theme.color.text }, style]} />
 }

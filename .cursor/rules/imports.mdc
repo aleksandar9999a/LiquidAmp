@@ -9,7 +9,7 @@ alwaysApply: true
 - Each import is one line. Do not wrap it.
 - Order: React, UI, DataSources, Services, Types, Third-Party Libs, Hooks. One blank line between groups.
 - Each group starts with one `//` comment naming that group: `// React`, `// UI`, `// DataSources`, `// Services`, `// Types`, `// Third-Party Libs`, `// Hooks`. Omit an empty group.
-- A file under `presentation/` does not import `data/dataSources`. It imports the service. A test may still import a filesystem mock.
+- A component or a screen does not import a service or a data source. A hook imports the service. A test may still import a filesystem mock and a service.
 - Two blank lines after the last import, before code.
 
 When the Expo project is initialized, Prettier owns formatting and ESLint owns the rest.

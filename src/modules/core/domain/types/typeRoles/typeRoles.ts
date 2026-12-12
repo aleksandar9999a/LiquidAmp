@@ -7,6 +7,7 @@ type TypeRole = {
   fontSize: number
   fontWeight: TextStyle['fontWeight']
   letterSpacing?: number
+  textTransform?: TextStyle['textTransform']
 }
 
 export type TypeRoles = {

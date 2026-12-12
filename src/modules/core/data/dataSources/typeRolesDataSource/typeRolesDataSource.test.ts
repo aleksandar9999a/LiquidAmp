@@ -6,84 +6,85 @@ import { GlassMode } from '../../../domain/types/glassMode/glassMode'
 
 
 describe('typeRolesDataSource', () => {
-  it('sets h1 in SF Pro Display at 24 bold', () => {
+  it('sets h1 in the system font at 24 bold', () => {
     expect(typeRolesFor(GlassMode.Glass).h1).toEqual({
-      fontFamily: 'SF Pro Display',
+      fontFamily: 'System',
       fontSize: 24,
       fontWeight: '700',
     })
   })
 
-  it('sets h2 in SF Pro Display at 22 bold', () => {
+  it('sets h2 in the system font at 22 bold', () => {
     expect(typeRolesFor(GlassMode.Glass).h2).toEqual({
-      fontFamily: 'SF Pro Display',
+      fontFamily: 'System',
       fontSize: 22,
       fontWeight: '700',
     })
   })
 
-  it('sets h3 in SF Pro Display at 19 bold', () => {
+  it('sets h3 in the system font at 19 bold', () => {
     expect(typeRolesFor(GlassMode.Glass).h3).toEqual({
-      fontFamily: 'SF Pro Display',
+      fontFamily: 'System',
       fontSize: 19,
       fontWeight: '700',
     })
   })
 
-  it('sets h4 in SF Pro Display at 16 bold', () => {
+  it('sets h4 in the system font at 16 bold', () => {
     expect(typeRolesFor(GlassMode.Glass).h4).toEqual({
-      fontFamily: 'SF Pro Display',
+      fontFamily: 'System',
       fontSize: 16,
       fontWeight: '700',
     })
   })
 
-  it('sets h5 in SF Pro Text at 14 semibold', () => {
+  it('sets h5 in the system font at 14 semibold', () => {
     expect(typeRolesFor(GlassMode.Glass).h5).toEqual({
-      fontFamily: 'SF Pro Text',
+      fontFamily: 'System',
       fontSize: 14,
       fontWeight: '600',
     })
   })
 
-  it('sets h6 in SF Pro Text at 13 semibold', () => {
+  it('sets h6 in the system font at 13 semibold', () => {
     expect(typeRolesFor(GlassMode.Glass).h6).toEqual({
-      fontFamily: 'SF Pro Text',
+      fontFamily: 'System',
       fontSize: 13,
       fontWeight: '600',
     })
   })
 
-  it('sets the paragraph in SF Pro Text at 15', () => {
+  it('sets the paragraph in the system font at 15', () => {
     expect(typeRolesFor(GlassMode.Glass).p).toEqual({
-      fontFamily: 'SF Pro Text',
+      fontFamily: 'System',
       fontSize: 15,
       fontWeight: '500',
     })
   })
 
-  it('sets small text in SF Pro Text at 12', () => {
+  it('sets small text in the system font at 12', () => {
     expect(typeRolesFor(GlassMode.Glass).small).toEqual({
-      fontFamily: 'SF Pro Text',
+      fontFamily: 'System',
       fontSize: 12,
       fontWeight: '500',
     })
   })
 
-  it('sets the span in SF Mono at 13 semibold', () => {
+  it('sets the span in the monospaced system font at 13 semibold', () => {
     expect(typeRolesFor(GlassMode.Glass).span).toEqual({
-      fontFamily: 'SF Mono',
+      fontFamily: 'ui-monospace',
       fontSize: 13,
       fontWeight: '600',
     })
   })
 
-  it('sets the label in SF Mono at 11 with tracking', () => {
+  it('sets the label in capitals with tracking', () => {
     expect(typeRolesFor(GlassMode.Glass).label).toEqual({
-      fontFamily: 'SF Mono',
+      fontFamily: 'ui-monospace',
       fontSize: 11,
       fontWeight: '700',
       letterSpacing: 1.98,
+      textTransform: 'uppercase',
     })
   })
 

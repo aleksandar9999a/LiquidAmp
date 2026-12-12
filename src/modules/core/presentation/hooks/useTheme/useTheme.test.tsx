@@ -55,4 +55,14 @@ describe('useTheme', () => {
     expect(result.current.glassMode).toBe(GlassMode.Blur)
     expect(result.current.surface.fill).toBe(blurFill)
   })
+
+  it('applies solid when the hook sets the glass mode', async () => {
+    const { result } = await renderHook(() => useTheme())
+
+    await act(() => {
+      result.current.setGlassMode(GlassMode.Solid)
+    })
+
+    expect(result.current.surface.fill).toBe(deckGraphite)
+  })
 })

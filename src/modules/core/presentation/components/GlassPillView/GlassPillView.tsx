@@ -7,6 +7,10 @@ import { FadeFillView } from '../FadeFillView/FadeFillView'
 import { GlassSurfaceFill, GlassSurfaceView } from '../GlassSurfaceView/GlassSurfaceView'
 import { H5View } from '../H5View/H5View'
 import { PressableView } from '../PressableView/PressableView'
+import { SpanView } from '../SpanView/SpanView'
+
+// Types
+import { GlassMode } from '../../../domain/types/glassMode/glassMode'
 
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
@@ -23,7 +27,8 @@ type GlassPillSize = keyof typeof paddingBySize
 
 type GlassPillViewProps = {
   color?: string
-  glassMode?: string
+  count?: number
+  glassMode?: GlassMode
   label?: string
   onPress?: () => void
   selectedColor?: string
@@ -35,7 +40,7 @@ type GlassPillViewProps = {
   style?: StyleProp<ViewStyle>
 }
 
-export function GlassPillView({ color, glassMode, icon, disabled, active, label = '', onPress, selectedColor, size = 'regular', style, surface }: GlassPillViewProps) {
+export function GlassPillView({ color, count, glassMode, icon, disabled, active, label = '', onPress, selectedColor, size = 'regular', style, surface }: GlassPillViewProps) {
   const theme = useTheme()
   const isSelected = active === true
   const labelColor = isSelected ? (selectedColor ?? theme.color.text) : (color ?? theme.color.textSecondary)
@@ -62,6 +67,14 @@ export function GlassPillView({ color, glassMode, icon, disabled, active, label 
           <H5View style={{ color: labelColor }}>
             {label}
           </H5View>
+
+          {/* eslint-disable-next-line no-restricted-syntax -- A count of 0 still shows. */}
+          {count === undefined
+            ? null
+            : (
+              <SpanView style={{ color: theme.color.amber }}>{count}</SpanView>
+            )
+          }
         </View>
       </GlassSurfaceView>
     </PressableView>

@@ -56,6 +56,7 @@ export function PressableView({ accessibilityLabel = '', children, disabled, sel
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={
+        // eslint-disable-next-line no-restricted-syntax -- False is a chosen state. A missing value leaves it unset.
         selected === undefined
           ? { disabled }
           : { disabled, selected }

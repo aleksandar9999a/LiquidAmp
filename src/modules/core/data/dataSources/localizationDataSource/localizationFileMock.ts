@@ -49,7 +49,7 @@ export function clearLocalizationFiles() {
 export function replaceLocalizationFile(raw: string) {
   const path = [...contentsByPath.keys()][0]
 
-  if (path === undefined) {
+  if (!path) {
     throw new Error('localization file was not written')
   }
 

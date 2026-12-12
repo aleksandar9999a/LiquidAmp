@@ -1,0 +1,146 @@
+// DataSources
+import { libraryState } from '../../../data/dataSources/catalogDataSource/catalogDataSource'
+
+// UI
+import { matchRanges } from '../../../helpers/matchRanges/matchRanges'
+
+// Types
+import { MatchRange, Track } from '@/core'
+import { Bookmark } from '@/player'
+import { Album } from '../../types/album/album'
+import { Artist } from '../../types/artist/artist'
+import { BookmarkFilter } from '../../types/bookmarkFilter/bookmarkFilter'
+import { BookmarkPad } from '../../types/bookmarkPad/bookmarkPad'
+import { AlbumHit, ArtistHit, MarkHit, SearchResults, SongHit, TopResult } from '../../types/searchResults/searchResults'
+import { TopResultKind } from '../../types/topResultKind/topResultKind'
+
+
+export { libraryState }
+
+const recentAlbumCount = 4
+const recentBookmarkCount = 6
+
+const byTitle = (first: { title: string }, second: { title: string }) => {
+  return first.title.localeCompare(second.title)
+}
+
+export function songsAtoZ(songs: readonly Track[]) {
+  return [...songs].sort(byTitle)
+}
+
+export function albumsAtoZ(albums: readonly Album[]) {
+  return [...albums].sort(byTitle)
+}
+
+export function recentAlbums(albums: readonly Album[]) {
+  return [...albums].sort((first, second) => second.addedAt - first.addedAt).slice(0, recentAlbumCount)
+}
+
+export function songsOfAlbum(songs: readonly Track[], albumTitle: string) {
+  return songs.filter((song) => song.album === albumTitle)
+}
+
+export function songsOfArtist(songs: readonly Track[], artist: string) {
+  return songs.filter((song) => song.artist === artist)
+}
+
+export function artistsOf(songs: readonly Track[]): Artist[] {
+  const names = [...new Set(songs.map((song) => song.artist))].sort((first, second) => first.localeCompare(second))
+
+  return names.map((name) => {
+    const artistSongs = songsOfArtist(songs, name)
+    const albumTitles = new Set(artistSongs.map((song) => song.album ?? song.title))
+
+    return {
+      name,
+      albumCount: albumTitles.size,
+      songCount: artistSongs.length,
+      coverSeed: artistSongs[0].album ?? artistSongs[0].id,
+    }
+  })
+}
+
+export function bookmarkPads(bookmarks: readonly Bookmark[], songs: readonly Track[], currentTrackId: string, filter: BookmarkFilter) {
+  const pads: BookmarkPad[] = []
+
+  bookmarks.forEach((bookmark) => {
+    const track = songs.find((song) => song.id === bookmark.trackId)
+
+    if (track) {
+      pads.push({ bookmark, track, isLive: track.id === currentTrackId })
+    }
+  })
+
+  if (filter === BookmarkFilter.NowPlaying) {
+    return pads.filter((pad) => pad.isLive)
+  }
+
+  if (filter === BookmarkFilter.Recent) {
+    return pads
+      // eslint-disable-next-line no-restricted-syntax -- A time of 0 is still a saved mark.
+      .filter((pad) => pad.bookmark.createdAt !== undefined)
+      .sort((first, second) => (second.bookmark.createdAt ?? 0) - (first.bookmark.createdAt ?? 0))
+      .slice(0, recentBookmarkCount)
+  }
+
+  return pads
+}
+
+const startsWithQuery = (ranges: MatchRange[]) => {
+  return ranges.some((range) => range.start === 0)
+}
+
+function pickTopResult(artists: ArtistHit[], albums: AlbumHit[], songs: SongHit[]): TopResult | undefined {
+  const leadingArtist = artists.find((hit) => startsWithQuery(hit.nameRanges))
+  const leadingAlbum = albums.find((hit) => startsWithQuery(hit.titleRanges))
+  const leadingSong = songs.find((hit) => startsWithQuery(hit.titleRanges))
+
+  if (leadingArtist) {
+    return { kind: TopResultKind.Artist, hit: leadingArtist }
+  }
+
+  if (leadingAlbum) {
+    return { kind: TopResultKind.Album, hit: leadingAlbum }
+  }
+
+  if (leadingSong) {
+    return { kind: TopResultKind.Song, hit: leadingSong }
+  }
+
+  if (artists.length > 0) {
+    return { kind: TopResultKind.Artist, hit: artists[0] }
+  }
+
+  if (albums.length > 0) {
+    return { kind: TopResultKind.Album, hit: albums[0] }
+  }
+
+  if (songs.length > 0) {
+    return { kind: TopResultKind.Song, hit: songs[0] }
+  }
+
+  return undefined
+}
+
+export function searchLibrary(query: string, songs: readonly Track[], albums: readonly Album[], pads: readonly BookmarkPad[], markLabel: string): SearchResults {
+  const songHits = songs
+    .map((song) => ({ song, titleRanges: matchRanges(song.title, query), artistRanges: matchRanges(song.artist, query) }))
+    .filter((hit) => hit.titleRanges.length > 0 || hit.artistRanges.length > 0)
+  const albumHits = albums
+    .map((album) => ({ album, titleRanges: matchRanges(album.title, query), artistRanges: matchRanges(album.artist, query) }))
+    .filter((hit) => hit.titleRanges.length > 0 || hit.artistRanges.length > 0)
+  const artistHits = artistsOf(songs)
+    .map((artist) => ({ artist, nameRanges: matchRanges(artist.name, query) }))
+    .filter((hit) => hit.nameRanges.length > 0)
+  const markHits: MarkHit[] = pads
+    .map((pad) => ({ pad, name: `${markLabel} ${pad.bookmark.number}` }))
+    .filter((hit) => [hit.name, hit.pad.track.title, hit.pad.track.artist].some((text) => matchRanges(text, query).length > 0))
+
+  return {
+    topResult: pickTopResult(artistHits, albumHits, songHits),
+    songs: songHits,
+    albums: albumHits,
+    artists: artistHits,
+    marks: markHits,
+  }
+}

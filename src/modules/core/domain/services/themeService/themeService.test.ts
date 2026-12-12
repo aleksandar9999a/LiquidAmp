@@ -1,12 +1,14 @@
 // DataSources
+import { coverArts } from '../../../data/dataSources/coverArtDataSource/coverArtDataSource'
 import { paletteFor } from '../../../data/dataSources/paletteDataSource/paletteDataSource'
 import { clearThemeFiles, replaceThemeFile } from '../../../data/dataSources/themeDataSource/themeFileMock'
 
 // Services
-import { loadTheme, setGlassMode, themeState } from './themeService'
+import { coverArtFor, loadTheme, setGlassMode, themeState, wallFor } from './themeService'
 
 // Types
 import { GlassMode } from '../../types/glassMode/glassMode'
+import { WallName } from '../../types/wallName/wallName'
 
 
 jest.mock('expo-file-system', () => {
@@ -97,5 +99,24 @@ describe('themeService', () => {
     loadTheme()
 
     expect(themeState.glassMode).toBe(GlassMode.Glass)
+  })
+
+  it('gives a track the same cover every time', () => {
+    expect(coverArtFor('midnight-drive')).toBe(coverArtFor('midnight-drive'))
+  })
+
+  it('picks the cover from the shipped set', () => {
+    expect(coverArts).toContain(coverArtFor('signal-fade'))
+  })
+
+  it('spreads the demo albums over at least seven covers', () => {
+    const seeds = ['Harbor Lights', 'Ultraviolet', 'Low Orbit', 'Tape Hiss', 'Neon Bloom', 'Velvet Rooms', 'Dial Tone', 'Overdrive', 'Polar Night']
+    const covers = new Set(seeds.map(coverArtFor))
+
+    expect(covers.size).toBeGreaterThanOrEqual(7)
+  })
+
+  it('returns the wall for a screen', () => {
+    expect(wallFor(WallName.Playlists).base).toBe('#09080F')
   })
 })

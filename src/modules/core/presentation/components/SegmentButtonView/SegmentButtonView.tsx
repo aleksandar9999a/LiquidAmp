@@ -2,13 +2,14 @@
 import { StyleProp, StyleSheet, ViewStyle } from 'react-native'
 
 // UI
-import { FadeFillView } from '../FadeFillView/FadeFillView'
 import { H6View } from '../H6View/H6View'
 import { PressableView } from '../PressableView/PressableView'
 
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
+
+const minimumLabelScale = 0.75
 
 type SegmentButtonViewProps = {
   color?: string
@@ -33,9 +34,12 @@ export function SegmentButtonView({ color, disabled, active, label = '', onPress
       onPress={onPress}
       style={[styles.button, style]}
     >
-      <FadeFillView color="rgba(255, 255, 255, 0.18)" isVisible={isSelected} />
-
-      <H6View style={{ color: labelColor }}>
+      <H6View
+        adjustsFontSizeToFit
+        minimumFontScale={minimumLabelScale}
+        numberOfLines={1}
+        style={{ color: labelColor }}
+      >
         {label}
       </H6View>
     </PressableView>

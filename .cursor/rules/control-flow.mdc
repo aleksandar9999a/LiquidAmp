@@ -1,11 +1,13 @@
 ---
-description: LiquidAmp control flow — switch is forbidden, enum is allowed
+description: LiquidAmp control flow — switch is forbidden, presence uses truthiness
 alwaysApply: true
 ---
 
 # Control flow
 
 `switch` is forbidden. Use `if` / `else if`, or a lookup record when every branch is a value.
+
+A presence check is `if (value)` or `if (!value)`. `=== undefined` and `!== undefined` stay only when `0`, `''`, or `false` is a real value. The line above says why.
 
 ```tsx
 export enum PlaybackState {
@@ -22,6 +24,15 @@ const labelByState: Record<PlaybackState, string> = {
 
 export function labelFor(state: PlaybackState) {
   return labelByState[state]
+}
+
+if (leadingArtist) {
+  return { kind: TopResultKind.Artist, hit: leadingArtist }
+}
+
+// eslint-disable-next-line no-restricted-syntax -- Index 0 is a real queue position.
+if (index === undefined) {
+  return
 }
 
 ```

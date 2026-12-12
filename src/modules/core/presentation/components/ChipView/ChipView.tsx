@@ -5,15 +5,28 @@ import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 // UI
 import { GlassSurfaceFill, GlassSurfaceView } from '../GlassSurfaceView/GlassSurfaceView'
 import { LabelView } from '../LabelView/LabelView'
+import { LedView } from '../LedView/LedView'
 import { PressableView } from '../PressableView/PressableView'
 
+// Types
+import { GlassMode } from '../../../domain/types/glassMode/glassMode'
+
+// Third-Party Libs
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
+
 // Hooks
+import { useMotion } from '../../hooks/useMotion/useMotion'
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
 
+const minimumLabelScale = 0.75
+const flashPeak = 0.4
+// The flash lights up fast and fades out slowly, like a lamp.
+const flashRiseShare = 0.2
+
 type ChipViewProps = {
   color?: string
-  glassMode?: string
+  glassMode?: GlassMode
   label?: string
   ledColor?: string
   ledFaintColor?: string
@@ -30,6 +43,8 @@ type ChipViewProps = {
 
 export function ChipView({ color, glassMode, icon, disabled, marked, active, label = '', ledColor, ledFaintColor, markedColor, onPress, selectedColor, style, surface }: ChipViewProps) {
   const theme = useTheme()
+  const motion = useMotion()
+  const flash = useSharedValue(0)
   const isSelected = active === true
   const isAmber = marked === true
   const idleColor = color ?? theme.color.textSecondary
@@ -37,6 +52,11 @@ export function ChipView({ color, glassMode, icon, disabled, marked, active, lab
   const markColor = markedColor ?? theme.color.amber
   const led = ledColor ?? theme.color.lcd
   const ledDim = ledFaintColor ?? theme.color.lcdFaint
+  const flashStyle = useAnimatedStyle(() => {
+    return {
+      opacity: flash.get(),
+    }
+  })
   let labelColor = idleColor
 
   if (isAmber) {
@@ -45,12 +65,25 @@ export function ChipView({ color, glassMode, icon, disabled, marked, active, lab
     labelColor = activeColor
   }
 
+  function handlePress() {
+    if (isAmber) {
+      flash.set(
+        withSequence(
+          withTiming(flashPeak, { duration: motion.flashMs * flashRiseShare }),
+          withTiming(0, { duration: motion.flashMs * (1 - flashRiseShare), easing: Easing.out(Easing.quad) }),
+        ),
+      )
+    }
+
+    onPress?.()
+  }
+
   return (
     <PressableView
       accessibilityLabel={label}
       disabled={disabled}
       selected={isSelected || isAmber}
-      onPress={onPress}
+      onPress={handlePress}
       style={[styles.hit, style]}
     >
       <GlassSurfaceView
@@ -59,15 +92,26 @@ export function ChipView({ color, glassMode, icon, disabled, marked, active, lab
         style={styles.surface}
         surface={surface}
       >
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: markColor }, flashStyle]} />
+
         <View style={styles.content}>
           {isAmber
             ? icon
             : (
-              <View style={[styles.led, { backgroundColor: isSelected ? led : ledDim }]} />
+              <LedView
+                active={isSelected}
+                color={led}
+                faintColor={ledDim}
+              />
             )
           }
 
-          <LabelView style={{ color: labelColor }}>
+          <LabelView
+            adjustsFontSizeToFit
+            minimumFontScale={minimumLabelScale}
+            numberOfLines={1}
+            style={[styles.label, { color: labelColor }]}
+          >
             {label}
           </LabelView>
         </View>
@@ -88,10 +132,8 @@ const styles = StyleSheet.create({
   hit: {
     alignSelf: 'flex-start',
   },
-  led: {
-    borderRadius: 3,
-    height: 6,
-    width: 6,
+  label: {
+    flexShrink: 1,
   },
   surface: {
     borderRadius: 999,

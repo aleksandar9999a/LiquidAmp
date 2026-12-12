@@ -49,7 +49,7 @@ export function clearThemeFiles() {
 export function replaceThemeFile(raw: string) {
   const path = [...contentsByPath.keys()][0]
 
-  if (path === undefined) {
+  if (!path) {
     throw new Error('theme file was not written')
   }
 
