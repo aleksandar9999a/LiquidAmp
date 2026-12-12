@@ -1,5 +1,5 @@
 // UI
-import { ThemeGalleryScreen } from '@/core'
+import { PlayerScreen } from '@/player'
 
 
-export default ThemeGalleryScreen
+export default PlayerScreen

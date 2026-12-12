@@ -1,6 +1,8 @@
 // DataSources
 import { clearThemeFiles } from '../../../data/dataSources/themeDataSource/themeFileMock'
-import { setGlassMode } from '../../../data/dataSources/themeDataSource/themeDataSource'
+
+// Services
+import { setGlassMode } from '../../../domain/services/themeService/themeService'
 
 // Types
 import { GlassMode } from '../../../domain/types/glassMode/glassMode'

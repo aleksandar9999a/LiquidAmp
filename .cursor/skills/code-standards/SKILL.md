@@ -18,7 +18,8 @@ Apply this whenever you write or edit project code. The short always-on form is 
 - Inside a module, relative imports. From outside that module, `@/<moduleName>`
 - Each import is one line
 - A function parameter list stays on one line, even past print width
-- Import order: React, UI, DataSources, Types, Third-Party Libs, Hooks. One blank line between groups. Each group starts with a `//` comment naming it. Omit an empty group
+- Import order: React, UI, DataSources, Services, Types, Third-Party Libs, Hooks. One blank line between groups. Each group starts with a `//` comment naming it. Omit an empty group
+- A file under `presentation/` does not import `data/dataSources`. It imports the service. A test may still import a filesystem mock
 - Import a type with a normal import. Never `import type` and never `import { type X }`
 - `export type` is allowed
 
@@ -33,26 +34,20 @@ Apply this whenever you write or edit project code. The short always-on form is 
 - Booleans start with `is`, `has`, or `can`. These props stay plain: `disabled`, `active`, `marked`, `selected`, `interactive`. Name magic numbers. A number that only sets a style goes in `StyleSheet`
 - A component prop is optional when the component can render a default
 - Do not use `useMemo` or `useCallback`. The React Compiler memoizes. Use one only when the compiler cannot see the value, and leave a `//` comment that says why
-- Module state is a Valtio proxy in `data/dataSources/`. Render reads `useSnapshot`. Writes touch the proxy, outside render. Ephemeral UI state may stay in `useState`
+- Module state is a Valtio proxy in `data/dataSources/`. The service exports that proxy and writes it, outside render. Presentation reads `useSnapshot` on the service export. Ephemeral UI state may stay in `useState`
 
 ```tsx
+// Services
+import { playerState } from '../../../domain/services/playerService/playerService'
+
 // Third-Party Libs
-import { proxy, useSnapshot } from 'valtio'
+import { useSnapshot } from 'valtio'
 
-
-export const playerState = proxy({
-  isPlaying: false,
-  position: 0,
-})
 
 export function usePlayerPosition() {
   const snap = useSnapshot(playerState)
 
   return snap.position
-}
-
-export function play() {
-  playerState.isPlaying = true
 }
 ```
 

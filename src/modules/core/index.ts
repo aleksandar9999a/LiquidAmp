@@ -24,9 +24,9 @@ export { ThemeGalleryScreen } from './presentation/screens/ThemeGalleryScreen/Th
 export { ToolButtonView } from './presentation/components/ToolButtonView/ToolButtonView'
 export { TransportButtonView } from './presentation/components/TransportButtonView/TransportButtonView'
 
-// DataSources
-export { languages, loadLocalization, setLanguage } from './data/dataSources/localizationDataSource/localizationDataSource'
-export { loadTheme, setGlassMode } from './data/dataSources/themeDataSource/themeDataSource'
+// Services
+export { languages, loadLocalization, setLanguage } from './domain/services/localizationService/localizationService'
+export { loadTheme, setGlassMode } from './domain/services/themeService/themeService'
 
 // Types
 export { GlassMode } from './domain/types/glassMode/glassMode'
@@ -34,6 +34,7 @@ export { Language } from './domain/types/language/language'
 export { Localization, LocalizationDict } from './domain/types/localization/localization'
 export { Palette } from './domain/types/palette/palette'
 export { Surface } from './domain/types/surface/surface'
+export { Track } from './domain/types/track/track'
 export { TypeRoles } from './domain/types/typeRoles/typeRoles'
 
 // Hooks

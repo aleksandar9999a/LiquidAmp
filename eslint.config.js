@@ -31,6 +31,23 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ['src/**/presentation/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.ts', '**/*.test.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/data/dataSources/**'],
+              message: 'Presentation reads module state through a service.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.test.ts', '**/*.test.tsx'],
     languageOptions: {
       globals: {

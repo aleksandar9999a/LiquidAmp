@@ -72,21 +72,9 @@ function writeLanguage(language: Language) {
   file.writeSync(JSON.stringify({ language }))
 }
 
+export { dictionaryFor, readLanguage, writeLanguage }
+
 export const localizationState = proxy({
   language: Language.English,
   dict: english.dict,
 })
-
-function applyLanguage(language: Language) {
-  localizationState.language = language
-  localizationState.dict = dictionaryFor(language)
-}
-
-export function setLanguage(language: Language) {
-  writeLanguage(language)
-  applyLanguage(language)
-}
-
-export function loadLocalization() {
-  applyLanguage(readLanguage())
-}

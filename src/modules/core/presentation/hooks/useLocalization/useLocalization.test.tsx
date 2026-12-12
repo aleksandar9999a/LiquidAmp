@@ -2,7 +2,9 @@
 import { bulgarian } from '../../../data/dataSources/localizationDataSource/bg'
 import { english } from '../../../data/dataSources/localizationDataSource/en'
 import { clearLocalizationFiles } from '../../../data/dataSources/localizationDataSource/localizationFileMock'
-import { setLanguage } from '../../../data/dataSources/localizationDataSource/localizationDataSource'
+
+// Services
+import { setLanguage } from '../../../domain/services/localizationService/localizationService'
 
 // Types
 import { Language } from '../../../domain/types/language/language'
