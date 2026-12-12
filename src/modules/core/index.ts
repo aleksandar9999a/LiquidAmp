@@ -48,8 +48,8 @@ export { pluralize } from './helpers/pluralize/pluralize'
 export { svgId } from './helpers/svgId/svgId'
 
 // Services
-export { languages, loadLocalization, setLanguage } from './domain/services/localizationService/localizationService'
-export { loadTheme, setGlassMode } from './domain/services/themeService/themeService'
+export { loadLocalization } from './domain/services/localizationService/localizationService'
+export { loadTheme } from './domain/services/themeService/themeService'
 
 // Types
 export { GlassMode } from './domain/types/glassMode/glassMode'

@@ -37,10 +37,6 @@ import { TopBarView } from '../../components/TopBarView/TopBarView'
 import { TransportButtonView } from '../../components/TransportButtonView/TransportButtonView'
 import { WallView } from '../../components/WallView/WallView'
 
-// Services
-import { languages, setLanguage } from '../../../domain/services/localizationService/localizationService'
-import { setGlassMode } from '../../../domain/services/themeService/themeService'
-
 // Types
 import { Language } from '../../../domain/types/language/language'
 import { GlassMode } from '../../../domain/types/glassMode/glassMode'
@@ -170,26 +166,26 @@ export function ThemeGalleryScreen() {
   }
 
   function handleGlassPress() {
-    setGlassMode(GlassMode.Glass)
+    theme.setGlassMode(GlassMode.Glass)
     setPressedName('Glass')
   }
 
   function handleBlurPress() {
-    setGlassMode(GlassMode.Blur)
+    theme.setGlassMode(GlassMode.Blur)
     setPressedName('Blur')
   }
 
   function handleSolidPress() {
-    setGlassMode(GlassMode.Solid)
+    theme.setGlassMode(GlassMode.Solid)
     setPressedName('Solid')
   }
 
   function handleEnglishPress() {
-    setLanguage(Language.English)
+    localization.setLanguage(Language.English)
   }
 
   function handleBulgarianPress() {
-    setLanguage(Language.Bulgarian)
+    localization.setLanguage(Language.Bulgarian)
   }
 
   const pressByLanguage: Record<Language, () => void> = {
@@ -638,9 +634,9 @@ export function ThemeGalleryScreen() {
             style={styles.modeRow}
             surface={theme.surface}
           >
-            <SegmentIndicatorView count={languages.length} index={languages.findIndex((option) => option.code === localization.language)} />
+            <SegmentIndicatorView count={localization.languages.length} index={localization.languages.findIndex((option) => option.code === localization.language)} />
 
-            {languages.map((option) => (
+            {localization.languages.map((option) => (
               <SegmentButtonView
                 key={option.code}
                 color={theme.color.textSecondary}

@@ -2,17 +2,12 @@
 import { ReactNode, useEffect, useRef } from 'react'
 import { StyleProp, ViewStyle } from 'react-native'
 
-// Services
-import { motionCurve } from '../../../domain/services/themeService/themeService'
-
 // Third-Party Libs
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
 
 // Hooks
 import { useMotion } from '../../hooks/useMotion/useMotion'
 
-
-const entranceEasing = Easing.bezier(motionCurve[0], motionCurve[1], motionCurve[2], motionCurve[3])
 
 type EntranceVariant = 'rise' | 'expand'
 
@@ -56,8 +51,8 @@ export function EntranceView({ children, index = 0, isShown, style, variant = 'r
     const startDelay = hasEntered.current ? 0 : delay
 
     hasEntered.current = true
-    progress.set(withDelay(startDelay, withTiming(1, { duration, easing: entranceEasing })))
-  }, [delay, duration, isShown, motion.returnFloor, progress])
+    progress.set(withDelay(startDelay, withTiming(1, { duration, easing: motion.easing })))
+  }, [delay, duration, isShown, motion.easing, motion.returnFloor, progress])
 
   return <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>
 }

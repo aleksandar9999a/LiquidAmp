@@ -10,9 +10,6 @@ import { ArtistRowView } from '../../components/ArtistRowView/ArtistRowView'
 import { CuePadView } from '../../components/CuePadView/CuePadView'
 import { SongRowView } from '../../components/SongRowView/SongRowView'
 
-// Services
-import { bookmarkPads } from '../../../domain/services/libraryService/libraryService'
-
 // Types
 import { BookmarkFilter } from '../../../domain/types/bookmarkFilter/bookmarkFilter'
 import { LibrarySegment } from '../../../domain/types/librarySegment/librarySegment'
@@ -44,9 +41,9 @@ export function LibraryScreen() {
   const [segment, setSegment] = useState(LibrarySegment.Songs)
   const [filter, setFilter] = useState(BookmarkFilter.All)
   const dict = localization.dict
-  const pads = bookmarkPads(player.allBookmarks, library.songs, player.track.id, filter)
-  const allPadCount = bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.All).length
-  const livePadCount = bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.NowPlaying).length
+  const pads = library.bookmarkPads(player.allBookmarks, library.songs, player.track.id, filter)
+  const allPadCount = library.bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.All).length
+  const livePadCount = library.bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.NowPlaying).length
 
   function handleSongsSegment() {
     setSegment(LibrarySegment.Songs)

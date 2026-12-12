@@ -8,9 +8,6 @@ import { MixtapeTileView } from '../../components/MixtapeTileView/MixtapeTileVie
 import { NewPlaylistTileView } from '../../components/NewPlaylistTileView/NewPlaylistTileView'
 import { PlaylistHeroView } from '../../components/PlaylistHeroView/PlaylistHeroView'
 
-// Services
-import { mosaicSeeds, playlistLength, playlistProgress } from '../../../domain/services/playlistsService/playlistsService'
-
 // Third-Party Libs
 import { useIsFocused } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
@@ -39,7 +36,7 @@ export function PlaylistsScreen() {
   const spectrum = useSpectrum(heroBarCount, isPlaying)
   const dict = localization.dict
   const livePlaylist = playlists.playlistById(player.queueSourceId)
-  const progress = livePlaylist ? playlistProgress(livePlaylist, player.track.id, player.position) : undefined
+  const progress = livePlaylist ? playlists.playlistProgress(livePlaylist, player.track.id, player.position) : undefined
 
   function handleHeroToggle() {
     if (isPlaying) {
@@ -95,7 +92,7 @@ export function PlaylistsScreen() {
                   eyebrow={dict.nowPlaying}
                   isPlaying={isPlaying}
                   levels={spectrum.levels}
-                  meta={`${pluralize(livePlaylist.tracks.length, dict.songOne, dict.songMany)} · ${formatTime(playlistLength(livePlaylist))}`}
+                  meta={`${pluralize(livePlaylist.tracks.length, dict.songOne, dict.songMany)} · ${formatTime(playlists.playlistLength(livePlaylist))}`}
                   name={livePlaylist.name}
                   onShuffle={handleHeroShuffle}
                   onToggle={handleHeroToggle}
@@ -103,7 +100,7 @@ export function PlaylistsScreen() {
                   peaks={spectrum.peaks}
                   playLabel={dict.play}
                   progress={progress.total > 0 ? progress.elapsed / progress.total : 0}
-                  seeds={mosaicSeeds(livePlaylist)}
+                  seeds={playlists.mosaicSeeds(livePlaylist)}
                   shuffleLabel={dict.shuffle}
                   timeText={`${padTime(progress.elapsed)}/${padTime(progress.total)}`}
                 />
@@ -127,8 +124,8 @@ export function PlaylistsScreen() {
                   href={`/playlists/${playlist.id}`}
                   meta={pluralize(playlist.tracks.length, dict.songOne, dict.songMany)}
                   name={playlist.name}
-                  seeds={mosaicSeeds(playlist)}
-                  timeText={formatTime(playlistLength(playlist))}
+                  seeds={playlists.mosaicSeeds(playlist)}
+                  timeText={formatTime(playlists.playlistLength(playlist))}
                 />
               </EntranceView>
             ))}

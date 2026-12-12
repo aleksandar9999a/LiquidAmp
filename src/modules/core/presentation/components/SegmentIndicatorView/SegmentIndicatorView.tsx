@@ -2,17 +2,12 @@
 import { useEffect, useState } from 'react'
 import { LayoutChangeEvent, StyleSheet, View } from 'react-native'
 
-// Services
-import { motionCurve } from '../../../domain/services/themeService/themeService'
-
 // Third-Party Libs
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
 
 // Hooks
 import { useMotion } from '../../hooks/useMotion/useMotion'
 
-
-const slideEasing = Easing.bezier(motionCurve[0], motionCurve[1], motionCurve[2], motionCurve[3])
 
 type SegmentIndicatorViewProps = {
   count: number
@@ -32,8 +27,8 @@ export function SegmentIndicatorView({ count, index }: SegmentIndicatorViewProps
   })
 
   useEffect(() => {
-    position.set(withTiming(index, { duration: motion.slideMs, easing: slideEasing }))
-  }, [index, motion.slideMs, position])
+    position.set(withTiming(index, { duration: motion.slideMs, easing: motion.easing }))
+  }, [index, motion.easing, motion.slideMs, position])
 
   function handleLayout(event: LayoutChangeEvent) {
     setWidth(event.nativeEvent.layout.width)

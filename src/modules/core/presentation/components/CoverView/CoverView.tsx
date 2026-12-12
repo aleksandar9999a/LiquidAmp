@@ -5,11 +5,11 @@ import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 // UI
 import { svgId } from '../../../helpers/svgId/svgId'
 
-// Services
-import { coverArtFor } from '../../../domain/services/themeService/themeService'
-
 // Third-Party Libs
 import { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop, Svg } from 'react-native-svg'
+
+// Hooks
+import { useCoverArt } from './useCoverArt'
 
 
 const canvasSize = 100
@@ -35,7 +35,7 @@ const gradientLine = (angle: number) => {
 
 export function CoverView({ seed, style }: CoverViewProps) {
   const reactId = useId()
-  const art = coverArtFor(seed)
+  const art = useCoverArt(seed)
   const line = gradientLine(art.angle)
   const baseId = svgId(reactId, 'base')
 

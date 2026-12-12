@@ -56,6 +56,26 @@ module.exports = defineConfig([
     },
   },
   {
+    files: [
+      'src/**/presentation/components/**/*.{ts,tsx}',
+      'src/**/presentation/screens/**/*.{ts,tsx}',
+    ],
+    ignores: ['**/*.test.ts', '**/*.test.tsx', '**/use*.ts', '**/use*.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/data/dataSources/**', '**/domain/services/**'],
+              message: 'A component or a screen reads a service through a hook.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.test.ts', '**/*.test.tsx'],
     languageOptions: {
       globals: {

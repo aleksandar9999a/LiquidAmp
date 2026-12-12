@@ -5,14 +5,14 @@ import { StyleSheet, View } from 'react-native'
 // UI
 import { svgId } from '../../../helpers/svgId/svgId'
 
-// Services
-import { wallFor } from '../../../domain/services/themeService/themeService'
-
 // Types
 import { WallName } from '../../../domain/types/wallName/wallName'
 
 // Third-Party Libs
 import { Defs, RadialGradient, Rect, Stop, Svg } from 'react-native-svg'
+
+// Hooks
+import { useWall } from './useWall'
 
 
 const canvasSize = 100
@@ -24,7 +24,7 @@ type WallViewProps = {
 
 export function WallView({ name }: WallViewProps) {
   const reactId = useId()
-  const wall = wallFor(name)
+  const wall = useWall(name)
 
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: wall.base }]}>

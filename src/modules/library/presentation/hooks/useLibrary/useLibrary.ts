@@ -1,5 +1,5 @@
 // Services
-import { albumsAtoZ, artistsOf, libraryState, recentAlbums, songsAtoZ, songsOfAlbum, songsOfArtist } from '../../../domain/services/libraryService/libraryService'
+import { albumsAtoZ, artistsOf, bookmarkPads, libraryState, recentAlbums, searchLibrary, songsAtoZ, songsOfAlbum, songsOfArtist } from '../../../domain/services/libraryService/libraryService'
 
 // Third-Party Libs
 import { useSnapshot } from 'valtio'
@@ -23,5 +23,7 @@ export function useLibrary() {
     artists: artistsOf(snap.songs),
     songsOfAlbum: handleSongsOfAlbum,
     songsOfArtist: handleSongsOfArtist,
+    bookmarkPads,
+    searchLibrary,
   }
 }

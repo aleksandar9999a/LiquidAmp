@@ -8,6 +8,18 @@ import { act, renderHook } from '@testing-library/react-native'
 import { useMotion } from './useMotion'
 
 
+jest.mock('react-native-reanimated', () => {
+  function easing(value: number) {
+    return value
+  }
+
+  return {
+    Easing: {
+      bezier: () => easing,
+    },
+  }
+})
+
 describe('useMotion', () => {
   afterEach(() => {
     jest.restoreAllMocks()
@@ -36,5 +48,18 @@ describe('useMotion', () => {
 
     expect(result.current.entranceShift).toBe(0)
     expect(result.current.expandScale).toBe(1)
+  })
+
+  it('shares one easing curve', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false)
+
+    const first = await renderHook(() => useMotion())
+    const second = await renderHook(() => useMotion())
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    expect(first.result.current.easing).toBe(second.result.current.easing)
   })
 })

@@ -3,8 +3,13 @@ import { useEffect, useState } from 'react'
 import { AccessibilityInfo } from 'react-native'
 
 // Services
-import { motionFor } from '../../../domain/services/themeService/themeService'
+import { motionCurve, motionFor } from '../../../domain/services/themeService/themeService'
 
+// Third-Party Libs
+import { Easing } from 'react-native-reanimated'
+
+
+const motionEasing = Easing.bezier(motionCurve[0], motionCurve[1], motionCurve[2], motionCurve[3])
 
 export function useMotion() {
   const [isReduced, setIsReduced] = useState(false)
@@ -36,5 +41,8 @@ export function useMotion() {
     }
   }, [])
 
-  return motionFor(isReduced)
+  return {
+    ...motionFor(isReduced),
+    easing: motionEasing,
+  }
 }

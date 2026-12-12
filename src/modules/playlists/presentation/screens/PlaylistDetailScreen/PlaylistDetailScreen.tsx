@@ -6,9 +6,6 @@ import { ArtworkWallView, BottomScrimView, CircleButtonView, EntranceView, Glass
 import { MiniPlayerView, PlaybackState, QueueRowView, formatTime, usePlayer } from '@/player'
 import { MosaicView } from '../../components/MosaicView/MosaicView'
 
-// Services
-import { mosaicSeeds, playlistLength } from '../../../domain/services/playlistsService/playlistsService'
-
 // Third-Party Libs
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
@@ -39,7 +36,7 @@ export function PlaylistDetailScreen() {
   const isLive = playlist ? player.queueSourceId === playlist.id : false
   const isPlaying = player.playbackState === PlaybackState.Playing
   const isLivePlaying = isLive && isPlaying
-  const seeds = playlist ? mosaicSeeds(playlist) : []
+  const seeds = playlist ? playlists.mosaicSeeds(playlist) : []
 
   function handleBack() {
     router.back()
@@ -132,7 +129,7 @@ export function PlaylistDetailScreen() {
                 <SmallView style={[styles.meta, { color: theme.color.textSecondary }]}>
                   {`${pluralize(playlist.tracks.length, dict.songOne, dict.songMany)} · `}
 
-                  <LcdTextView style={styles.metaTime}>{formatTime(playlistLength(playlist))}</LcdTextView>
+                  <LcdTextView style={styles.metaTime}>{formatTime(playlists.playlistLength(playlist))}</LcdTextView>
                 </SmallView>
 
                 <View style={styles.actions}>

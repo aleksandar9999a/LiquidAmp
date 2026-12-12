@@ -45,4 +45,20 @@ describe('useLocalization', () => {
     expect(result.current.language).toBe(Language.Bulgarian)
     expect(result.current.dict.play).toBe(bulgarian.dict.play)
   })
+
+  it('lists english and bulgarian', async () => {
+    const { result } = await renderHook(() => useLocalization())
+
+    expect(result.current.languages.map((option) => option.code)).toEqual([Language.English, Language.Bulgarian])
+  })
+
+  it('switches the copy when the hook sets the language', async () => {
+    const { result } = await renderHook(() => useLocalization())
+
+    await act(() => {
+      result.current.setLanguage(Language.Bulgarian)
+    })
+
+    expect(result.current.dict.play).toBe(bulgarian.dict.play)
+  })
 })

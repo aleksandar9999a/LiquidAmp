@@ -1,5 +1,5 @@
 // Services
-import { playlistById, playlistsState } from '../../../domain/services/playlistsService/playlistsService'
+import { mosaicSeeds, playlistById, playlistLength, playlistProgress, playlistsState } from '../../../domain/services/playlistsService/playlistsService'
 
 // Third-Party Libs
 import { useSnapshot } from 'valtio'
@@ -15,5 +15,8 @@ export function usePlaylists() {
   return {
     playlists: snap.playlists,
     playlistById: handlePlaylistById,
+    mosaicSeeds,
+    playlistLength,
+    playlistProgress,
   }
 }

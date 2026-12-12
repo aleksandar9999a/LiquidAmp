@@ -11,9 +11,6 @@ import { CuePadView } from '../../components/CuePadView/CuePadView'
 import { SongRowView } from '../../components/SongRowView/SongRowView'
 import { TopResultView } from '../../components/TopResultView/TopResultView'
 
-// Services
-import { bookmarkPads, searchLibrary } from '../../../domain/services/libraryService/libraryService'
-
 // Types
 import { BookmarkFilter } from '../../../domain/types/bookmarkFilter/bookmarkFilter'
 import { SearchScope } from '../../../domain/types/searchScope/searchScope'
@@ -43,8 +40,8 @@ export function SearchScreen() {
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState(SearchScope.All)
   const dict = localization.dict
-  const pads = bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.All)
-  const results = searchLibrary(query, library.songs, library.albums, pads, dict.mark)
+  const pads = library.bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.All)
+  const results = library.searchLibrary(query, library.songs, library.albums, pads, dict.mark)
   const foundSongs = results.songs.map((hit) => hit.song)
   const hasQuery = query.trim().length > 0
   const hitCount = results.songs.length + results.albums.length + results.artists.length + results.marks.length

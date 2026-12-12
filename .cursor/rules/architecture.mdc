@@ -16,7 +16,7 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 - Each unit has its own folder. A component, a screen, a type, an enum, a test double, and a locale dictionary have no test. Every other module has its test beside it.
 - `data/dataSources/` holds data sources only. Each one is its own folder, `dataSources/nameDataSource/nameDataSource.ts`, with its test beside it. A data source delivers data.
 - `domain/types/` holds the module types. Each type is its own folder. `domain/services/` holds services. Each service is its own folder, with the implementation and its test beside it. A service controls the module.
-- Presentation does not import a data source. A hook reads the proxy the service exports and calls the service.
+- A component or a screen does not import a service or a data source. A hook imports the service, reads the proxy it exports, and calls it. A hook that exists only for one component may sit beside that component.
 - `presentation/hooks/` holds hooks. `presentation/components/` holds components. A component lives in `presentation/components/NameView/NameView.tsx`. `presentation/screens/` holds screens. A screen lives in `presentation/screens/NameScreen/NameScreen.tsx`.
 - `src/modules/player/domain/services/playerService/` is the only folder that imports `expo-audio`.
 - Glass components in `src/modules/core/presentation/components/` are the only files that import `expo-glass-effect` and `expo-blur`.
@@ -26,7 +26,7 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 
 - `library` and `playlists` may call `player` and `core`. `player` may call `core`. `core` imports no other module. `player` imports neither `library` nor `playlists`.
 - A screen passes translated strings into components. A core presentation component does not import localization.
-- Screens call the player service through the player hook. They do not import `expo-audio`.
+- A component or a screen calls a service through a hook. Screens do not import `expo-audio`.
 
 ## Audio
 
@@ -53,6 +53,6 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 ## State
 
 - Valtio `2.3.2` or newer. Older 2.x breaks on Hermes.
-- Each module has its proxies in `data/dataSources/`. The service exports the proxy. Presentation reads it with `useSnapshot` and does not import the data source.
-- A service writes its module proxy, outside render. Presentation does not.
+- Each module has its proxies in `data/dataSources/`. The service exports the proxy. A hook reads it with `useSnapshot`. A component or a screen does not import the data source.
+- A service writes its module proxy, outside render. A component or a screen does not.
 - Ephemeral UI state may stay in `useState`. Module state does not.

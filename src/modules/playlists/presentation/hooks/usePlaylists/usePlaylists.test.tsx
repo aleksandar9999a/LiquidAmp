@@ -23,4 +23,42 @@ describe('usePlaylists', () => {
 
     expect(result.current.playlistById('missing')).toBeUndefined()
   })
+
+  it('returns the length of Focus Loops', async () => {
+    const { result } = await renderHook(() => usePlaylists())
+    const playlist = result.current.playlistById('focus-loops')
+
+    if (!playlist) {
+      throw new Error('Focus Loops is missing')
+    }
+
+    expect(result.current.playlistLength(playlist)).toBe(40)
+  })
+
+  it('builds four mosaic seeds for Focus Loops', async () => {
+    const { result } = await renderHook(() => usePlaylists())
+    const playlist = result.current.playlistById('focus-loops')
+
+    if (!playlist) {
+      throw new Error('Focus Loops is missing')
+    }
+
+    expect(result.current.mosaicSeeds(playlist)).toEqual(['Polar Night', 'Low Orbit', 'Tape Hiss', 'Velvet Rooms'])
+  })
+
+  it('counts progress through the current track of Focus Loops', async () => {
+    const { result } = await renderHook(() => usePlaylists())
+    const playlist = result.current.playlistById('focus-loops')
+
+    if (!playlist) {
+      throw new Error('Focus Loops is missing')
+    }
+
+    expect(result.current.playlistProgress(playlist, 'signal-fade', 3)).toEqual({
+      trackNumber: 3,
+      trackCount: 5,
+      elapsed: 19,
+      total: 40,
+    })
+  })
 })
