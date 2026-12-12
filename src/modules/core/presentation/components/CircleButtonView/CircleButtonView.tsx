@@ -6,6 +6,9 @@ import { StyleProp, StyleSheet, ViewStyle } from 'react-native'
 import { GlassSurfaceFill, GlassSurfaceView } from '../GlassSurfaceView/GlassSurfaceView'
 import { PressableView } from '../PressableView/PressableView'
 
+// Types
+import { GlassMode } from '../../../domain/types/glassMode/glassMode'
+
 
 const diameterBySize = {
   bar: 44,
@@ -19,7 +22,7 @@ type CircleButtonSize = keyof typeof diameterBySize
 
 type CircleButtonViewProps = {
   accessibilityLabel?: string
-  glassMode?: string
+  glassMode?: GlassMode
   icon?: ReactNode
   onPress?: () => void
   size?: CircleButtonSize

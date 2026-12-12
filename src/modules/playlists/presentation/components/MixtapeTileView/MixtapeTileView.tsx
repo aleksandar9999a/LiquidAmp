@@ -1,48 +1,43 @@
 // React
-import { StyleProp, StyleSheet, ViewStyle } from 'react-native'
+import { StyleSheet } from 'react-native'
 
 // UI
 import { GlassSurfaceView, H5View, LcdPanelView, PressableView, SevenSegmentView, SmallView, useTheme } from '@/core'
 import { MosaicView } from '../MosaicView/MosaicView'
 
+// Third-Party Libs
+import { Href, Link } from 'expo-router'
+
 
 const digitHeight = 13
 
 type MixtapeTileViewProps = {
-  id: string
+  href: Href
   meta: string
   name: string
-  onPress: (id: string) => void
   seeds: readonly string[]
   timeText: string
-  style?: StyleProp<ViewStyle>
 }
 
-export function MixtapeTileView({ id, meta, name, onPress, seeds, style, timeText }: MixtapeTileViewProps) {
+export function MixtapeTileView({ href, meta, name, seeds, timeText }: MixtapeTileViewProps) {
   const theme = useTheme()
 
-  function handlePress() {
-    onPress(id)
-  }
-
   return (
-    <PressableView
-      accessibilityLabel={`${name}, ${meta}`}
-      onPress={handlePress}
-      style={[styles.tile, style]}
-    >
-      <MosaicView seeds={seeds} style={styles.mosaic} />
+    <Link asChild href={href}>
+      <PressableView accessibilityLabel={`${name}, ${meta}`} style={styles.tile}>
+        <MosaicView seeds={seeds} style={styles.mosaic} />
 
-      <LcdPanelView style={styles.time}>
-        <SevenSegmentView height={digitHeight} text={timeText} />
-      </LcdPanelView>
+        <LcdPanelView style={styles.time}>
+          <SevenSegmentView height={digitHeight} text={timeText} />
+        </LcdPanelView>
 
-      <GlassSurfaceView style={styles.info}>
-        <H5View numberOfLines={1}>{name}</H5View>
+        <GlassSurfaceView style={styles.info}>
+          <H5View numberOfLines={1}>{name}</H5View>
 
-        <SmallView numberOfLines={1} style={[styles.meta, { color: theme.color.textSecondary }]}>{meta}</SmallView>
-      </GlassSurfaceView>
-    </PressableView>
+          <SmallView numberOfLines={1} style={[styles.meta, { color: theme.color.textSecondary }]}>{meta}</SmallView>
+        </GlassSurfaceView>
+      </PressableView>
+    </Link>
   )
 }
 

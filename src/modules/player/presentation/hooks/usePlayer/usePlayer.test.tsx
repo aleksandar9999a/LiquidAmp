@@ -7,6 +7,7 @@ import { resetPlayback } from '../../../domain/services/playerService/playerServ
 
 // Types
 import { PlaybackState } from '../../../domain/types/playbackState/playbackState'
+import { TrackStep } from '../../../domain/types/trackStep/trackStep'
 
 // Third-Party Libs
 import { act, renderHook } from '@testing-library/react-native'
@@ -136,6 +137,17 @@ describe('usePlayer', () => {
 
     expect(result.current.track.id).toBe('chrome-hearts')
     expect(result.current.queueIndex).toBe(1)
+  })
+
+  it('shows that the last change stepped back after previous', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      await result.current.next()
+      await result.current.previous()
+    })
+
+    expect(result.current.trackStep).toBe(TrackStep.Back)
   })
 
   it('shows shuffle as on after a toggle', async () => {

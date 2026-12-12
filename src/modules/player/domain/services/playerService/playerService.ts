@@ -6,6 +6,7 @@ import { bundledSource, playerState } from '../../../data/dataSources/playerData
 import { Track } from '@/core'
 import { Bookmark } from '../../types/bookmark/bookmark'
 import { PlaybackState } from '../../types/playbackState/playbackState'
+import { TrackStep } from '../../types/trackStep/trackStep'
 
 // Third-Party Libs
 import { AudioSource, createAudioPlayer, setAudioModeAsync } from 'expo-audio'
@@ -40,20 +41,34 @@ function followingIndex() {
   return playerState.isRepeatOn ? 0 : undefined
 }
 
-function loadTrack(index: number) {
+function stepBetween(fromIndex: number, toIndex: number) {
+  if (toIndex > fromIndex) {
+    return TrackStep.Forward
+  }
+
+  if (toIndex < fromIndex) {
+    return TrackStep.Back
+  }
+
+  return TrackStep.Jump
+}
+
+function loadTrack(index: number, step: TrackStep) {
   const track = playerState.queue[index]
 
   playerState.queueIndex = index
+  playerState.trackStep = step
+  playerState.isLoadingTrack = true
   playerState.track = track
   playerState.position = startPosition
   playerState.duration = track.duration
   audioPlayer.replace(sourceFor(track))
 }
 
-async function moveTo(index: number) {
+async function moveTo(index: number, step: TrackStep) {
   const isPlaying = playerState.playbackState === PlaybackState.Playing
 
-  loadTrack(index)
+  loadTrack(index, step)
 
   if (isPlaying) {
     await play()
@@ -81,6 +96,7 @@ function shuffled(tracks: Track[]) {
 function finishTrack() {
   const index = followingIndex()
 
+  // eslint-disable-next-line no-restricted-syntax -- Index 0 is a real queue position.
   if (index === undefined) {
     playerState.playbackState = PlaybackState.Stopped
     seek(startPosition).catch(() => {
@@ -90,7 +106,7 @@ function finishTrack() {
     return
   }
 
-  loadTrack(index)
+  loadTrack(index, TrackStep.Forward)
   play().catch(() => {
     return undefined
   })
@@ -110,6 +126,7 @@ function applyStatus(status: PlaybackUpdate) {
   playerState.position = status.currentTime
 
   if (status.playing) {
+    playerState.isLoadingTrack = false
     playerState.playbackState = PlaybackState.Playing
 
     return
@@ -120,6 +137,11 @@ function applyStatus(status: PlaybackUpdate) {
   }
 
   if (status.timeControlStatus !== 'paused') {
+    return
+  }
+
+  // A freshly loaded tone reports paused before it starts, which would flash the pause state.
+  if (playerState.isLoadingTrack) {
     return
   }
 
@@ -151,10 +173,12 @@ export function pause() {
   }
 
   audioPlayer.pause()
+  playerState.isLoadingTrack = false
   playerState.playbackState = PlaybackState.Paused
 }
 
 export async function stop() {
+  playerState.isLoadingTrack = false
   playerState.playbackState = PlaybackState.Stopped
   audioPlayer.pause()
   await seek(startPosition)
@@ -171,11 +195,12 @@ export async function seek(position: number) {
 export async function next() {
   const index = followingIndex()
 
+  // eslint-disable-next-line no-restricted-syntax -- Index 0 is a real queue position.
   if (index === undefined) {
     return
   }
 
-  await moveTo(index)
+  await moveTo(index, TrackStep.Forward)
 }
 
 export async function previous() {
@@ -185,7 +210,7 @@ export async function previous() {
     return
   }
 
-  await moveTo(playerState.queueIndex - 1)
+  await moveTo(playerState.queueIndex - 1, TrackStep.Back)
 }
 
 export async function playAt(index: number) {
@@ -193,7 +218,7 @@ export async function playAt(index: number) {
     return
   }
 
-  loadTrack(index)
+  loadTrack(index, stepBetween(playerState.queueIndex, index))
   await play()
 }
 
@@ -208,7 +233,7 @@ export async function playQueue(tracks: Track[], index: number, title: string, p
   playerState.queue = playerState.isShuffleOn ? [...tracks.slice(0, index + 1), ...shuffled(upcoming)] : [...tracks]
   playerState.queueTitle = title
   playerState.queueSourceId = sourceId
-  loadTrack(index)
+  loadTrack(index, TrackStep.Jump)
 
   if (position > startPosition) {
     await seek(position)

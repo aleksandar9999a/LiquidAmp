@@ -1,9 +1,9 @@
 // React
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 // UI
-import { ArtworkWallView, BottomScrimView, ChipView, CircleButtonView, GlassSurfaceView, TitleBarView, TopBarView, TransportButtonView, coverSeedOf, useLocalization, useTheme } from '@/core'
+import { ArtworkWallView, BottomScrimView, ChipView, CircleButtonView, EntranceView, GlassSurfaceView, SwapKind, TitleBarView, TopBarView, TransportButtonView, coverSeedOf, useLocalization, useTheme } from '@/core'
 import { ArtworkCardView } from '../../components/ArtworkCardView/ArtworkCardView'
 import { DeckLcdView, DeckStateIcon } from '../../components/DeckLcdView/DeckLcdView'
 import { MixerView } from '../../components/MixerView/MixerView'
@@ -16,9 +16,10 @@ import { padTime } from '../../../helpers/padTime/padTime'
 
 // Types
 import { PlaybackState } from '../../../domain/types/playbackState/playbackState'
+import { TrackStep } from '../../../domain/types/trackStep/trackStep'
 
 // Third-Party Libs
-import { useRouter } from 'expo-router'
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { SFSymbol, SymbolView } from 'expo-symbols'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
@@ -40,15 +41,21 @@ const sinkScale = 0.06
 const topBarInset = 4
 const topBarHeight = 44
 const sheetTopGap = 8
-// Reaches past the tab bar so the resting sheet keeps going under the glass.
-const sheetOverhang = 160
+const sheetOpenTop = topBarInset + topBarHeight + sheetTopGap
 const brandName = 'LiquidAmp'
 const unknownValue = '--'
+const miniPlayerSource = 'mini'
 
 const stateIconByPlayback: Record<PlaybackState, DeckStateIcon> = {
   [PlaybackState.Playing]: 'play.fill',
   [PlaybackState.Paused]: 'pause.fill',
   [PlaybackState.Stopped]: 'stop.fill',
+}
+
+const swapByStep: Record<TrackStep, SwapKind> = {
+  [TrackStep.Forward]: SwapKind.Forward,
+  [TrackStep.Back]: SwapKind.Back,
+  [TrackStep.Jump]: SwapKind.Fade,
 }
 
 const counter = (value: number) => {
@@ -59,8 +66,12 @@ export function PlayerScreen() {
   const theme = useTheme()
   const localization = useLocalization()
   const router = useRouter()
+  const isFocused = useIsFocused()
+  const params = useLocalSearchParams<{ from?: string }>()
   const player = usePlayer()
   const [isRemainingShown, setIsRemainingShown] = useState(false)
+  const isOpenedFromMini = params.from === miniPlayerSource
+  const entranceVariant = isOpenedFromMini ? 'expand' : 'rise'
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const sheetProgress = useSharedValue(0)
   const isPlaying = player.playbackState === PlaybackState.Playing
@@ -69,33 +80,43 @@ export function PlayerScreen() {
   const spectrum = useSpectrum(spectrumBarCount, isPlaying)
   const track = player.track
   const trackNumber = player.queueIndex + 1
+  // eslint-disable-next-line no-restricted-syntax -- Index 0 is the first track in the queue.
   const nextTrack = player.nextIndex === undefined ? undefined : player.queue[player.nextIndex]
-  const upNextText = nextTrack === undefined ? '' : `${(player.nextIndex ?? 0) + 1}. ${nextTrack.artist} - ${nextTrack.title}`
+  const upNextText = nextTrack ? `${(player.nextIndex ?? 0) + 1}. ${nextTrack.artist} - ${nextTrack.title}` : ''
   const queueCounter = `${counter(trackNumber)}/${counter(player.queue.length)}`
   const durationOf = (index: number, duration: number) => (index === player.queueIndex ? player.duration : duration)
   const elapsedBefore = player.queue.slice(0, player.queueIndex).reduce((sum, queued, index) => sum + durationOf(index, queued.duration), 0)
   const queueLength = player.queue.reduce((sum, queued, index) => sum + durationOf(index, queued.duration), 0)
   const timeText = isRemainingShown ? `-${formatTime(player.duration - player.position)}` : padTime(player.position)
-  const cardTag = track.album !== undefined && track.year !== undefined ? `${track.album} · ${track.year}` : track.artist
+  const cardTag = track.album && track.year ? `${track.album} · ${track.year}` : track.artist
   const bookmarkPositions = player.bookmarks.map((bookmark) => bookmark.position)
   const bookmarkLine = player.bookmarks.map((bookmark) => `${formatTime(bookmark.position)} ${localization.dict.mark} ${bookmark.number}`).join(' · ')
   const queueRows: QueueRow[] = player.queue.map((queued, index) => {
     return {
       key: `${queued.id}-${index}`,
-      number: `${index + 1}.`,
-      text: `${queued.artist} - ${queued.title}`,
+      number: counter(index + 1),
+      title: queued.title,
+      artist: queued.artist,
       durationText: formatTime(durationOf(index, queued.duration)),
       isCurrent: index === player.queueIndex,
     }
   })
   const fadeStyle = useAnimatedStyle(() => {
-    const amount = sheetProgress.get()
+    // The sheet stretches past its ends, while the deck stops at full fade.
+    const amount = Math.min(1, Math.max(0, sheetProgress.get()))
 
     return {
       opacity: 1 - amount,
       transform: [{ translateY: amount * sinkDistance }, { scale: 1 - amount * sinkScale }],
     }
   })
+
+  useEffect(() => {
+    // The next plain tab switch should rise, not expand again.
+    if (!isFocused && isOpenedFromMini) {
+      router.setParams({ from: undefined })
+    }
+  }, [isFocused, isOpenedFromMini, router])
 
   function handleMorePress() {
     router.push('/gallery')
@@ -136,7 +157,23 @@ export function PlayerScreen() {
       <ArtworkWallView seed={coverSeedOf(track)} />
 
       <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
-        <View style={styles.area}>
+        <QueueSheetView
+          addLabel={localization.dict.add}
+          counterText={queueCounter}
+          isOpen={isSheetOpen}
+          miscLabel={localization.dict.misc}
+          onOpenChange={handleSheetOpenChange}
+          onRowPress={handleRowPress}
+          openTop={sheetOpenTop}
+          progress={sheetProgress}
+          removeLabel={localization.dict.remove}
+          rows={queueRows}
+          selectLabel={localization.dict.select}
+          title={`${localization.dict.playlist} · ${player.queueTitle}`}
+          totalText={`${padTime(elapsedBefore + player.position)}/${padTime(queueLength)}`}
+          upNextLabel={localization.dict.upNext}
+          upNextText={upNextText}
+        >
           <View style={styles.stack}>
             <TopBarView>
               <TitleBarView
@@ -164,152 +201,146 @@ export function PlayerScreen() {
             </TopBarView>
 
             <Animated.View style={[styles.card, fadeStyle]}>
-              <ArtworkCardView
-                expandLabel={localization.dict.fullScreen}
-                seed={coverSeedOf(track)}
-                tag={cardTag}
-              />
+              <EntranceView
+                isShown={isFocused}
+                style={styles.fill}
+                variant={entranceVariant}
+              >
+                <ArtworkCardView
+                  expandLabel={localization.dict.fullScreen}
+                  seed={coverSeedOf(track)}
+                  swapKind={swapByStep[player.trackStep]}
+                  tag={cardTag}
+                />
+              </EntranceView>
             </Animated.View>
 
             <Animated.View style={fadeStyle}>
-              <GlassSurfaceView style={styles.deck}>
-                <DeckLcdView
-                  bitrateText={track.bitrate === undefined ? unknownValue : `${track.bitrate}`}
-                  bookmarkText={`${localization.dict.bookmarkShort} ${player.bookmarks.length}`}
-                  isScrolling={isPlaying}
-                  isStereo={(track.channels ?? 2) > 1}
-                  levels={spectrum.levels}
-                  marqueeText={marqueeText(trackNumber, track.artist, track.title, player.duration)}
-                  monoLabel={localization.dict.mono}
-                  onTimePress={handleTimePress}
-                  peaks={spectrum.peaks}
-                  sampleRateText={track.sampleRate === undefined ? unknownValue : `${Math.round(track.sampleRate / kilohertz)}`}
-                  stateIcon={stateIconByPlayback[player.playbackState]}
-                  stereoLabel={localization.dict.stereo}
-                  timeLabel={localization.dict.timeMode}
-                  timeText={timeText}
-                  trackText={`${localization.dict.trackShort} ${queueCounter}`}
-                />
-
-                <SeekBarView
-                  accessibilityLabel={localization.dict.seek}
-                  duration={player.duration}
-                  marks={bookmarkPositions}
-                  middleText={bookmarkLine}
-                  onSeek={player.seek}
-                  position={player.position}
-                />
-
-                <MixerView
-                  balanceLabel={localization.dict.balance}
-                  onVolumeChange={player.setVolume}
-                  volume={player.volume}
-                  volumeLabel={localization.dict.volume}
-                />
-
-                <GlassSurfaceView interactive style={styles.transport}>
-                  <TransportButtonView
-                    accessibilityLabel={localization.dict.previous}
-                    icon={transportIcon('backward.end.fill')}
-                    onPress={player.previous}
+              <EntranceView
+                index={1}
+                isShown={isFocused}
+                variant={entranceVariant}
+              >
+                <GlassSurfaceView style={styles.deck}>
+                  <DeckLcdView
+                    bitrateText={track.bitrate ? `${track.bitrate}` : unknownValue}
+                    bookmarkText={`${localization.dict.bookmarkShort} ${player.bookmarks.length}`}
+                    isScrolling={isPlaying}
+                    isStereo={(track.channels ?? 2) > 1}
+                    levels={spectrum.levels}
+                    marqueeText={marqueeText(trackNumber, track.artist, track.title, player.duration)}
+                    monoLabel={localization.dict.mono}
+                    onTimePress={handleTimePress}
+                    peaks={spectrum.peaks}
+                    sampleRateText={track.sampleRate ? `${Math.round(track.sampleRate / kilohertz)}` : unknownValue}
+                    stateIcon={stateIconByPlayback[player.playbackState]}
+                    stereoLabel={localization.dict.stereo}
+                    timeLabel={localization.dict.timeMode}
+                    timeText={timeText}
+                    trackText={`${localization.dict.trackShort} ${queueCounter}`}
                   />
 
-                  <TransportButtonView
-                    accessibilityLabel={localization.dict.play}
-                    active={isPlaying}
-                    icon={transportIcon('play.fill')}
-                    onPress={player.play}
+                  <SeekBarView
+                    key={track.id}
+                    accessibilityLabel={localization.dict.seek}
+                    duration={player.duration}
+                    isGliding={isPlaying}
+                    marks={bookmarkPositions}
+                    middleText={bookmarkLine}
+                    onSeek={player.seek}
+                    position={player.position}
                   />
 
-                  <TransportButtonView
-                    accessibilityLabel={localization.dict.pause}
-                    active={isPaused}
-                    icon={transportIcon('pause.fill')}
-                    onPress={player.pause}
+                  <MixerView
+                    balanceLabel={localization.dict.balance}
+                    onVolumeChange={player.setVolume}
+                    volume={player.volume}
+                    volumeLabel={localization.dict.volume}
                   />
 
-                  <TransportButtonView
-                    accessibilityLabel={localization.dict.stop}
-                    active={isStopped}
-                    icon={transportIcon('stop.fill')}
-                    onPress={player.stop}
-                  />
+                  <GlassSurfaceView interactive style={styles.transport}>
+                    <TransportButtonView
+                      accessibilityLabel={localization.dict.previous}
+                      icon={transportIcon('backward.end.fill')}
+                      onPress={player.previous}
+                    />
 
-                  <TransportButtonView
-                    accessibilityLabel={localization.dict.next}
-                    disabled={!player.isNextEnabled}
-                    icon={transportIcon('forward.end.fill')}
-                    onPress={player.next}
-                  />
+                    <TransportButtonView
+                      accessibilityLabel={localization.dict.play}
+                      active={isPlaying}
+                      icon={transportIcon('play.fill')}
+                      onPress={player.play}
+                    />
 
-                  <TransportButtonView
-                    accessibilityLabel={localization.dict.openFiles}
-                    icon={transportIcon('eject.fill')}
-                    onPress={handleEjectPress}
-                  />
+                    <TransportButtonView
+                      accessibilityLabel={localization.dict.pause}
+                      active={isPaused}
+                      icon={transportIcon('pause.fill')}
+                      onPress={player.pause}
+                    />
+
+                    <TransportButtonView
+                      accessibilityLabel={localization.dict.stop}
+                      active={isStopped}
+                      icon={transportIcon('stop.fill')}
+                      onPress={player.stop}
+                    />
+
+                    <TransportButtonView
+                      accessibilityLabel={localization.dict.next}
+                      disabled={!player.isNextEnabled}
+                      icon={transportIcon('forward.end.fill')}
+                      onPress={player.next}
+                    />
+
+                    <TransportButtonView
+                      accessibilityLabel={localization.dict.openFiles}
+                      icon={transportIcon('eject.fill')}
+                      onPress={handleEjectPress}
+                    />
+                  </GlassSurfaceView>
+
+                  <View style={styles.chips}>
+                    <ChipView
+                      active={player.isShuffleOn}
+                      label={localization.dict.shuffle}
+                      onPress={player.toggleShuffle}
+                      style={styles.chip}
+                    />
+
+                    <ChipView
+                      active={player.isRepeatOn}
+                      label={localization.dict.repeat}
+                      onPress={player.toggleRepeat}
+                      style={styles.chip}
+                    />
+
+                    <ChipView
+                      active={isSheetOpen}
+                      label={localization.dict.list}
+                      onPress={handleListPress}
+                      style={styles.chip}
+                    />
+
+                    <ChipView
+                      icon={
+                        <SymbolView
+                          name="bookmark.fill"
+                          size={markIconSize}
+                          tintColor={theme.color.amber}
+                        />
+                      }
+                      label={localization.dict.mark}
+                      marked
+                      onPress={player.addBookmark}
+                      style={styles.chip}
+                    />
+                  </View>
                 </GlassSurfaceView>
-
-                <View style={styles.chips}>
-                  <ChipView
-                    active={player.isShuffleOn}
-                    label={localization.dict.shuffle}
-                    onPress={player.toggleShuffle}
-                    style={styles.chip}
-                  />
-
-                  <ChipView
-                    active={player.isRepeatOn}
-                    label={localization.dict.repeat}
-                    onPress={player.toggleRepeat}
-                    style={styles.chip}
-                  />
-
-                  <ChipView
-                    active={isSheetOpen}
-                    label={localization.dict.list}
-                    onPress={handleListPress}
-                    style={styles.chip}
-                  />
-
-                  <ChipView
-                    icon={
-                      <SymbolView
-                        name="bookmark.fill"
-                        size={markIconSize}
-                        tintColor={theme.color.amber}
-                      />
-                    }
-                    label={localization.dict.mark}
-                    marked
-                    onPress={player.addBookmark}
-                    style={styles.chip}
-                  />
-                </View>
-              </GlassSurfaceView>
+              </EntranceView>
             </Animated.View>
           </View>
-
-          <View pointerEvents="box-none" style={styles.sheetClip}>
-            <View pointerEvents="box-none" style={styles.sheetArea}>
-              <QueueSheetView
-                addLabel={localization.dict.add}
-                counterText={queueCounter}
-                isOpen={isSheetOpen}
-                miscLabel={localization.dict.misc}
-                onOpenChange={handleSheetOpenChange}
-                onRowPress={handleRowPress}
-                progress={sheetProgress}
-                removeLabel={localization.dict.remove}
-                rows={queueRows}
-                selectLabel={localization.dict.select}
-                title={`${localization.dict.playlist} · ${player.queueTitle}`}
-                totalText={`${padTime(elapsedBefore + player.position)}/${padTime(queueLength)}`}
-                upNextLabel={localization.dict.upNext}
-                upNextText={upNextText}
-              />
-            </View>
-          </View>
-        </View>
+        </QueueSheetView>
       </SafeAreaView>
 
       <BottomScrimView />
@@ -318,9 +349,6 @@ export function PlayerScreen() {
 }
 
 const styles = StyleSheet.create({
-  area: {
-    flex: 1,
-  },
   card: {
     flex: 1,
     minHeight: 0,
@@ -338,24 +366,14 @@ const styles = StyleSheet.create({
     gap: 0,
     padding: 12,
   },
+  fill: {
+    flex: 1,
+  },
   safe: {
     flex: 1,
   },
   screen: {
     flex: 1,
-  },
-  sheetArea: {
-    flex: 1,
-    marginBottom: sheetOverhang + 12,
-  },
-  sheetClip: {
-    bottom: -sheetOverhang,
-    left: 0,
-    overflow: 'hidden',
-    paddingHorizontal: 12,
-    position: 'absolute',
-    right: 0,
-    top: topBarInset + topBarHeight + sheetTopGap,
   },
   stack: {
     flex: 1,

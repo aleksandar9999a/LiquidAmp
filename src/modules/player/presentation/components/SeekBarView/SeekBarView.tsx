@@ -7,16 +7,20 @@ import { SliderView, SpanView, useTheme } from '@/core'
 import { formatTime } from '../../../helpers/formatTime/formatTime'
 
 
+// A little longer than the 200 ms status step of the player, so the bar never stops between updates.
+const positionGlideMs = 250
+
 type SeekBarViewProps = {
   accessibilityLabel: string
   duration: number
   onSeek: (position: number) => void
   position: number
+  isGliding?: boolean
   marks?: number[]
   middleText?: string
 }
 
-export function SeekBarView({ accessibilityLabel, duration, marks = [], middleText = '', onSeek, position }: SeekBarViewProps) {
+export function SeekBarView({ accessibilityLabel, duration, isGliding = false, marks = [], middleText = '', onSeek, position }: SeekBarViewProps) {
   const theme = useTheme()
   const [dragRatio, setDragRatio] = useState<number | null>(null)
   const hasDuration = duration > 0
@@ -39,6 +43,7 @@ export function SeekBarView({ accessibilityLabel, duration, marks = [], middleTe
         accessibilityLabel={accessibilityLabel}
         disabled={!hasDuration}
         fillColors={[theme.color.ember, theme.color.amber]}
+        glideMs={isGliding ? positionGlideMs : 0}
         marks={markRatios}
         onChange={handleChange}
         onRelease={handleRelease}

@@ -23,13 +23,13 @@ export function SectionHeaderView({ link, onLinkPress, title }: SectionHeaderVie
     <View style={styles.row}>
       <LabelView style={[styles.title, { color: theme.color.textSecondary }]}>{title}</LabelView>
 
-      {link === undefined
-        ? null
-        : (
+      {link
+        ? (
           <PressableView accessibilityLabel={link} onPress={onLinkPress}>
             <H6View style={{ color: theme.color.amber }}>{link}</H6View>
           </PressableView>
         )
+        : null
       }
     </View>
   )

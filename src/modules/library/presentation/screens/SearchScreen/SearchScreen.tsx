@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { NativeSyntheticEvent, ScrollView, StyleSheet, View } from 'react-native'
 
 // UI
-import { BottomScrimView, GlassPillView, GlassSurfaceView, LcdPanelView, PView, SectionHeaderView, TitleBarView, TopBarView, WallName, WallView, coverSeedOf, pluralize, useLocalization, useTheme } from '@/core'
+import { BottomScrimView, EntranceView, GlassPillView, GlassSurfaceView, LcdPanelView, PView, ReflowView, SectionHeaderView, SwapView, TitleBarView, TopBarView, WallName, WallView, coverSeedOf, pluralize, useLocalization, useTheme } from '@/core'
 import { MiniPlayerView, formatTime, usePlayer } from '@/player'
 import { AlbumTileView } from '../../components/AlbumTileView/AlbumTileView'
 import { ArtistRowView } from '../../components/ArtistRowView/ArtistRowView'
@@ -21,7 +21,7 @@ import { TopResult } from '../../../domain/types/searchResults/searchResults'
 import { TopResultKind } from '../../../domain/types/topResultKind/topResultKind'
 
 // Third-Party Libs
-import { Stack } from 'expo-router'
+import { Stack, useIsFocused } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 // Hooks
@@ -37,6 +37,7 @@ const rowNumber = (index: number) => {
 export function SearchScreen() {
   const theme = useTheme()
   const localization = useLocalization()
+  const isFocused = useIsFocused()
   const library = useLibrary()
   const player = usePlayer()
   const [query, setQuery] = useState('')
@@ -138,7 +139,7 @@ export function SearchScreen() {
   function handleTopPlay() {
     const topResult = results.topResult
 
-    if (topResult === undefined) {
+    if (!topResult) {
       return
     }
 
@@ -158,26 +159,30 @@ export function SearchScreen() {
   }
 
   function topResultSection() {
-    if (scope !== SearchScope.All || results.topResult === undefined) {
+    if (scope !== SearchScope.All || !results.topResult) {
       return null
     }
 
     const top = describeTop(results.topResult)
 
     return (
-      <View>
-        <SectionHeaderView title={dict.topResult} />
+      <ReflowView>
+        <EntranceView isShown={isFocused}>
+          <SectionHeaderView title={dict.topResult} />
 
-        <TopResultView
-          isRound={top.isRound}
-          meta={top.meta}
-          onPlay={handleTopPlay}
-          playLabel={dict.play}
-          seed={top.seed}
-          title={top.title}
-          titleRanges={top.ranges}
-        />
-      </View>
+          <SwapView swapKey={`${results.topResult.kind}-${top.title}`}>
+            <TopResultView
+              isRound={top.isRound}
+              meta={top.meta}
+              onPlay={handleTopPlay}
+              playLabel={dict.play}
+              seed={top.seed}
+              title={top.title}
+              titleRanges={top.ranges}
+            />
+          </SwapView>
+        </EntranceView>
+      </ReflowView>
     )
   }
 
@@ -187,27 +192,30 @@ export function SearchScreen() {
     }
 
     return (
-      <View style={styles.section}>
-        <SectionHeaderView link={dict.seeAll} title={`${dict.songs} · ${results.songs.length}`} />
+      <ReflowView style={styles.section}>
+        <EntranceView index={1} isShown={isFocused}>
+          <SectionHeaderView link={dict.seeAll} title={`${dict.songs} · ${results.songs.length}`} />
 
-        <LcdPanelView style={styles.songList}>
-          {results.songs.map((hit, index) => (
-            <SongRowView
-              key={hit.song.id}
-              artist={hit.song.artist}
-              artistRanges={hit.artistRanges}
-              durationText={formatTime(hit.song.duration)}
-              hasDivider={index > 0}
-              index={index}
-              isCurrent={hit.song.id === player.track.id}
-              number={rowNumber(index)}
-              onPress={handleSongPress}
-              title={hit.song.title}
-              titleRanges={hit.titleRanges}
-            />
-          ))}
-        </LcdPanelView>
-      </View>
+          <LcdPanelView canReflow style={styles.songList}>
+            {results.songs.map((hit, index) => (
+              <ReflowView key={hit.song.id}>
+                <SongRowView
+                  artist={hit.song.artist}
+                  artistRanges={hit.artistRanges}
+                  durationText={formatTime(hit.song.duration)}
+                  hasDivider={index > 0}
+                  index={index}
+                  isCurrent={hit.song.id === player.track.id}
+                  number={rowNumber(index)}
+                  onPress={handleSongPress}
+                  title={hit.song.title}
+                  titleRanges={hit.titleRanges}
+                />
+              </ReflowView>
+            ))}
+          </LcdPanelView>
+        </EntranceView>
+      </ReflowView>
     )
   }
 
@@ -217,26 +225,29 @@ export function SearchScreen() {
     }
 
     return (
-      <View style={styles.section}>
-        <SectionHeaderView title={`${dict.albums} · ${results.albums.length}`} />
+      <ReflowView style={styles.section}>
+        <EntranceView index={2} isShown={isFocused}>
+          <SectionHeaderView title={`${dict.albums} · ${results.albums.length}`} />
 
-        <ScrollView
-          contentContainerStyle={styles.rail}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-        >
-          {results.albums.map((hit) => (
-            <AlbumTileView
-              key={hit.album.id}
-              artist={hit.album.artist}
-              artistRanges={hit.artistRanges}
-              onPress={handleAlbumPress}
-              title={hit.album.title}
-              titleRanges={hit.titleRanges}
-            />
-          ))}
-        </ScrollView>
-      </View>
+          <ScrollView
+            contentContainerStyle={styles.rail}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+          >
+            {results.albums.map((hit) => (
+              <ReflowView key={hit.album.id}>
+                <AlbumTileView
+                  artist={hit.album.artist}
+                  artistRanges={hit.artistRanges}
+                  onPress={handleAlbumPress}
+                  title={hit.album.title}
+                  titleRanges={hit.titleRanges}
+                />
+              </ReflowView>
+            ))}
+          </ScrollView>
+        </EntranceView>
+      </ReflowView>
     )
   }
 
@@ -246,23 +257,26 @@ export function SearchScreen() {
     }
 
     return (
-      <View style={styles.section}>
-        <SectionHeaderView title={`${dict.artists} · ${results.artists.length}`} />
+      <ReflowView style={styles.section}>
+        <EntranceView index={3} isShown={isFocused}>
+          <SectionHeaderView title={`${dict.artists} · ${results.artists.length}`} />
 
-        <GlassSurfaceView style={styles.artistList}>
-          {results.artists.map((hit, index) => (
-            <ArtistRowView
-              key={hit.artist.name}
-              coverSeed={hit.artist.coverSeed}
-              hasDivider={index > 0}
-              meta={`${pluralize(hit.artist.albumCount, dict.albumOne, dict.albumMany)} · ${pluralize(hit.artist.songCount, dict.songOne, dict.songMany)}`}
-              name={hit.artist.name}
-              nameRanges={hit.nameRanges}
-              onPress={handleArtistPress}
-            />
-          ))}
-        </GlassSurfaceView>
-      </View>
+          <GlassSurfaceView style={styles.artistList}>
+            {results.artists.map((hit, index) => (
+              <ReflowView key={hit.artist.name}>
+                <ArtistRowView
+                  coverSeed={hit.artist.coverSeed}
+                  hasDivider={index > 0}
+                  meta={`${pluralize(hit.artist.albumCount, dict.albumOne, dict.albumMany)} · ${pluralize(hit.artist.songCount, dict.songOne, dict.songMany)}`}
+                  name={hit.artist.name}
+                  nameRanges={hit.nameRanges}
+                  onPress={handleArtistPress}
+                />
+              </ReflowView>
+            ))}
+          </GlassSurfaceView>
+        </EntranceView>
+      </ReflowView>
     )
   }
 
@@ -272,37 +286,47 @@ export function SearchScreen() {
     }
 
     return (
-      <View style={styles.section}>
-        <SectionHeaderView title={`${dict.marks} · ${results.marks.length}`} />
+      <ReflowView style={styles.section}>
+        <EntranceView index={4} isShown={isFocused}>
+          <SectionHeaderView title={`${dict.marks} · ${results.marks.length}`} />
 
-        <View style={styles.pads}>
-          {results.marks.map((hit, index) => (
-            <CuePadView
-              key={hit.pad.bookmark.id}
-              index={index}
-              isLive={hit.pad.isLive}
-              jumpLabel={dict.jump}
-              name={hit.name}
-              onPress={handleMarkPress}
-              progress={hit.pad.track.duration > 0 ? hit.pad.bookmark.position / hit.pad.track.duration : 0}
-              seed={coverSeedOf(hit.pad.track)}
-              style={styles.padCell}
-              subtitle={`${hit.pad.track.title} · ${hit.pad.track.artist}`}
-              timeText={formatTime(hit.pad.bookmark.position)}
-            />
-          ))}
-        </View>
-      </View>
+          <View style={styles.pads}>
+            {results.marks.map((hit, index) => (
+              <ReflowView key={hit.pad.bookmark.id} style={styles.padCell}>
+                <CuePadView
+                  index={index}
+                  isLive={hit.pad.isLive}
+                  jumpLabel={dict.jump}
+                  name={hit.name}
+                  onPress={handleMarkPress}
+                  progress={hit.pad.track.duration > 0 ? hit.pad.bookmark.position / hit.pad.track.duration : 0}
+                  seed={coverSeedOf(hit.pad.track)}
+                  subtitle={`${hit.pad.track.title} · ${hit.pad.track.artist}`}
+                  timeText={formatTime(hit.pad.bookmark.position)}
+                />
+              </ReflowView>
+            ))}
+          </View>
+        </EntranceView>
+      </ReflowView>
     )
   }
 
   function body() {
     if (!hasQuery) {
-      return <PView style={[styles.message, { color: theme.color.textSecondary }]}>{dict.searchHint}</PView>
+      return (
+        <EntranceView isShown={isFocused}>
+          <PView style={[styles.message, { color: theme.color.textSecondary }]}>{dict.searchHint}</PView>
+        </EntranceView>
+      )
     }
 
     if (hitCount === 0) {
-      return <PView style={[styles.message, { color: theme.color.textSecondary }]}>{`${dict.noResults} “${query.trim()}”`}</PView>
+      return (
+        <EntranceView isShown={isFocused}>
+          <PView style={[styles.message, { color: theme.color.textSecondary }]}>{`${dict.noResults} “${query.trim()}”`}</PView>
+        </EntranceView>
+      )
     }
 
     return (

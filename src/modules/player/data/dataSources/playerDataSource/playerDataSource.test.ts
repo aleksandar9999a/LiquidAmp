@@ -3,6 +3,7 @@ import { bundledSource, bundledTracks, playerState } from './playerDataSource'
 
 // Types
 import { PlaybackState } from '../../../domain/types/playbackState/playbackState'
+import { TrackStep } from '../../../domain/types/trackStep/trackStep'
 
 
 describe('playerDataSource', () => {
@@ -15,6 +16,14 @@ describe('playerDataSource', () => {
   it('queues the three bundled tones in order', () => {
     expect(playerState.queue.map((track) => track.id)).toEqual(['midnight-drive', 'chrome-hearts', 'signal-fade'])
     expect(playerState.queueIndex).toBe(0)
+  })
+
+  it('starts the first tone without a direction', () => {
+    expect(playerState.trackStep).toBe(TrackStep.Jump)
+  })
+
+  it('starts with no tone loading', () => {
+    expect(playerState.isLoadingTrack).toBe(false)
   })
 
   it('names the queue after the Night Drive playlist', () => {
@@ -30,6 +39,7 @@ describe('playerDataSource', () => {
   })
 
   it('finds the audio for each bundled tone', () => {
+    // eslint-disable-next-line no-restricted-syntax -- A source id of 0 is still a bundled file.
     expect(bundledTracks.every((track) => bundledSource(track.uri) !== undefined)).toBe(true)
   })
 

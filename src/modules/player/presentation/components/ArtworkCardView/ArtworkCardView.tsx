@@ -2,7 +2,7 @@
 import { StyleSheet, View } from 'react-native'
 
 // UI
-import { BlurredCoverView, CircleButtonView, CoverView, GlassSurfaceView, LabelView, useTheme } from '@/core'
+import { BlurredCoverView, CircleButtonView, CoverView, GlassSurfaceView, LabelView, SwapKind, SwapView, useTheme } from '@/core'
 
 // Third-Party Libs
 import { SymbolView } from 'expo-symbols'
@@ -14,9 +14,10 @@ type ArtworkCardViewProps = {
   expandLabel: string
   seed: string
   tag: string
+  swapKind?: SwapKind
 }
 
-export function ArtworkCardView({ expandLabel, seed, tag }: ArtworkCardViewProps) {
+export function ArtworkCardView({ expandLabel, seed, swapKind = SwapKind.Fade, tag }: ArtworkCardViewProps) {
   const theme = useTheme()
 
   return (
@@ -24,9 +25,13 @@ export function ArtworkCardView({ expandLabel, seed, tag }: ArtworkCardViewProps
       <View style={styles.media}>
         <BlurredCoverView seed={seed} />
 
-        <View style={styles.artShadow}>
+        <SwapView
+          kind={swapKind}
+          style={styles.artShadow}
+          swapKey={seed}
+        >
           <CoverView seed={seed} style={styles.art} />
-        </View>
+        </SwapView>
 
         <GlassSurfaceView style={styles.tag}>
           <LabelView numberOfLines={1} style={styles.tagLabel}>

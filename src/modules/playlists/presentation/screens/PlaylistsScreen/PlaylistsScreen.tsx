@@ -2,7 +2,7 @@
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 // UI
-import { BottomScrimView, CircleButtonView, SectionHeaderView, TitleBarView, TopBarView, WallName, WallView, pluralize, useLocalization, useTheme } from '@/core'
+import { BottomScrimView, CircleButtonView, EntranceView, SectionHeaderView, TitleBarView, TopBarView, WallName, WallView, pluralize, useLocalization, useTheme } from '@/core'
 import { MiniPlayerView, PlaybackState, formatTime, padTime, usePlayer, useSpectrum } from '@/player'
 import { MixtapeTileView } from '../../components/MixtapeTileView/MixtapeTileView'
 import { NewPlaylistTileView } from '../../components/NewPlaylistTileView/NewPlaylistTileView'
@@ -12,7 +12,7 @@ import { PlaylistHeroView } from '../../components/PlaylistHeroView/PlaylistHero
 import { mosaicSeeds, playlistLength, playlistProgress } from '../../../domain/services/playlistsService/playlistsService'
 
 // Third-Party Libs
-import { useRouter } from 'expo-router'
+import { useIsFocused } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -23,6 +23,7 @@ import { usePlaylists } from '../../hooks/usePlaylists/usePlaylists'
 const circleIconSize = 20
 const heroBarCount = 8
 const counterDigits = 2
+const maxStaggerIndex = 6
 
 const counter = (value: number) => {
   return `${value}`.padStart(counterDigits, '0')
@@ -31,18 +32,14 @@ const counter = (value: number) => {
 export function PlaylistsScreen() {
   const theme = useTheme()
   const localization = useLocalization()
-  const router = useRouter()
+  const isFocused = useIsFocused()
   const player = usePlayer()
   const playlists = usePlaylists()
   const isPlaying = player.playbackState === PlaybackState.Playing
   const spectrum = useSpectrum(heroBarCount, isPlaying)
   const dict = localization.dict
   const livePlaylist = playlists.playlistById(player.queueSourceId)
-  const progress = livePlaylist === undefined ? undefined : playlistProgress(livePlaylist, player.track.id, player.position)
-
-  function handleTilePress(id: string) {
-    router.push(`/playlists/${id}`)
-  }
+  const progress = livePlaylist ? playlistProgress(livePlaylist, player.track.id, player.position) : undefined
 
   function handleHeroToggle() {
     if (isPlaying) {
@@ -55,7 +52,7 @@ export function PlaylistsScreen() {
   }
 
   function handleHeroShuffle() {
-    if (livePlaylist === undefined) {
+    if (!livePlaylist) {
       return
     }
 
@@ -89,50 +86,60 @@ export function PlaylistsScreen() {
           contentInsetAdjustmentBehavior="automatic"
           showsVerticalScrollIndicator={false}
         >
-          {livePlaylist === undefined || progress === undefined
+          {!livePlaylist || !progress
             ? null
             : (
-              <PlaylistHeroView
-                counterText={`${counter(progress.trackNumber)}/${counter(progress.trackCount)}`}
-                eyebrow={dict.nowPlaying}
-                isPlaying={isPlaying}
-                levels={spectrum.levels}
-                meta={`${pluralize(livePlaylist.tracks.length, dict.songOne, dict.songMany)} · ${formatTime(playlistLength(livePlaylist))}`}
-                name={livePlaylist.name}
-                onShuffle={handleHeroShuffle}
-                onToggle={handleHeroToggle}
-                pauseLabel={dict.pause}
-                peaks={spectrum.peaks}
-                playLabel={dict.play}
-                progress={progress.total > 0 ? progress.elapsed / progress.total : 0}
-                seeds={mosaicSeeds(livePlaylist)}
-                shuffleLabel={dict.shuffle}
-                timeText={`${padTime(progress.elapsed)}/${padTime(progress.total)}`}
-              />
+              <EntranceView isShown={isFocused}>
+                <PlaylistHeroView
+                  counterText={`${counter(progress.trackNumber)}/${counter(progress.trackCount)}`}
+                  eyebrow={dict.nowPlaying}
+                  isPlaying={isPlaying}
+                  levels={spectrum.levels}
+                  meta={`${pluralize(livePlaylist.tracks.length, dict.songOne, dict.songMany)} · ${formatTime(playlistLength(livePlaylist))}`}
+                  name={livePlaylist.name}
+                  onShuffle={handleHeroShuffle}
+                  onToggle={handleHeroToggle}
+                  pauseLabel={dict.pause}
+                  peaks={spectrum.peaks}
+                  playLabel={dict.play}
+                  progress={progress.total > 0 ? progress.elapsed / progress.total : 0}
+                  seeds={mosaicSeeds(livePlaylist)}
+                  shuffleLabel={dict.shuffle}
+                  timeText={`${padTime(progress.elapsed)}/${padTime(progress.total)}`}
+                />
+              </EntranceView>
             )
           }
 
-          <SectionHeaderView link={dict.sort} title={`${dict.allPlaylists} · ${playlists.playlists.length}`} />
+          <EntranceView index={1} isShown={isFocused}>
+            <SectionHeaderView link={dict.sort} title={`${dict.allPlaylists} · ${playlists.playlists.length}`} />
+          </EntranceView>
 
           <View style={styles.tiles}>
-            {playlists.playlists.map((playlist) => (
-              <MixtapeTileView
+            {playlists.playlists.map((playlist, index) => (
+              <EntranceView
                 key={playlist.id}
-                id={playlist.id}
-                meta={pluralize(playlist.tracks.length, dict.songOne, dict.songMany)}
-                name={playlist.name}
-                onPress={handleTilePress}
-                seeds={mosaicSeeds(playlist)}
+                index={Math.min(index + 2, maxStaggerIndex)}
+                isShown={isFocused}
                 style={styles.tileCell}
-                timeText={formatTime(playlistLength(playlist))}
-              />
+              >
+                <MixtapeTileView
+                  href={`/playlists/${playlist.id}`}
+                  meta={pluralize(playlist.tracks.length, dict.songOne, dict.songMany)}
+                  name={playlist.name}
+                  seeds={mosaicSeeds(playlist)}
+                  timeText={formatTime(playlistLength(playlist))}
+                />
+              </EntranceView>
             ))}
 
-            <NewPlaylistTileView
+            <EntranceView
+              index={Math.min(playlists.playlists.length + 2, maxStaggerIndex)}
+              isShown={isFocused}
               style={styles.tileCell}
-              subtitle={dict.newPlaylistHint}
-              title={dict.newPlaylist}
-            />
+            >
+              <NewPlaylistTileView subtitle={dict.newPlaylistHint} title={dict.newPlaylist} />
+            </EntranceView>
           </View>
         </ScrollView>
       </SafeAreaView>

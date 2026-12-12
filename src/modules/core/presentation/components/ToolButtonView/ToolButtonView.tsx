@@ -6,13 +6,16 @@ import { GlassSurfaceFill, GlassSurfaceView } from '../GlassSurfaceView/GlassSur
 import { LabelView } from '../LabelView/LabelView'
 import { PressableView } from '../PressableView/PressableView'
 
+// Types
+import { GlassMode } from '../../../domain/types/glassMode/glassMode'
+
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
 
 type ToolButtonViewProps = {
   color?: string
-  glassMode?: string
+  glassMode?: GlassMode
   label?: string
   onPress?: () => void
   surface?: GlassSurfaceFill

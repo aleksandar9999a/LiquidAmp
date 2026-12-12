@@ -22,6 +22,7 @@ function isBookmark(value: unknown): value is Bookmark {
     typeof value.trackId === 'string' &&
     typeof value.position === 'number' &&
     typeof value.number === 'number' &&
+    // eslint-disable-next-line no-restricted-syntax -- A missing time is allowed. Null is not, and 0 is a real time.
     (value.createdAt === undefined || typeof value.createdAt === 'number')
   )
 }

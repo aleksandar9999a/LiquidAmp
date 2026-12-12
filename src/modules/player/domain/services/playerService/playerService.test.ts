@@ -8,6 +8,7 @@ import { addBookmark, loadBookmarks, next, pause, play, playAt, playerState, pla
 
 // Types
 import { PlaybackState } from '../../types/playbackState/playbackState'
+import { TrackStep } from '../../types/trackStep/trackStep'
 
 
 const firstLength = 6
@@ -165,6 +166,42 @@ describe('playerService', () => {
     expect(playerState.playbackState).toBe(PlaybackState.Paused)
   })
 
+  it('keeps playing while the next tone loads', async () => {
+    playerState.playbackState = PlaybackState.Playing
+    await next()
+
+    emitPlaybackStatus({
+      currentTime: 0,
+      didJustFinish: false,
+      duration: firstLength,
+      playing: false,
+      timeControlStatus: 'paused',
+    })
+
+    expect(playerState.playbackState).toBe(PlaybackState.Playing)
+  })
+
+  it('marks paused once the loaded tone has started', async () => {
+    playerState.playbackState = PlaybackState.Playing
+    await next()
+
+    emitPlaybackStatus({
+      currentTime: 0,
+      didJustFinish: false,
+      duration: firstLength,
+      playing: true,
+    })
+    emitPlaybackStatus({
+      currentTime: 1,
+      didJustFinish: false,
+      duration: firstLength,
+      playing: false,
+      timeControlStatus: 'paused',
+    })
+
+    expect(playerState.playbackState).toBe(PlaybackState.Paused)
+  })
+
   it('stays stopped when a paused status arrives after stop', async () => {
     playerState.playbackState = PlaybackState.Playing
     await stop()
@@ -228,6 +265,52 @@ describe('playerService', () => {
     expect(playerCalls().replacedSources).toEqual([bundledSource(bundledTracks[0].uri)])
   })
 
+  it('steps forward on next', async () => {
+    await next()
+
+    expect(playerState.trackStep).toBe(TrackStep.Forward)
+  })
+
+  it('steps forward when next wraps to the first tone with repeat', async () => {
+    moveToLastTone()
+    toggleRepeat()
+
+    await next()
+
+    expect(playerState.trackStep).toBe(TrackStep.Forward)
+  })
+
+  it('steps back on previous', async () => {
+    playerState.queueIndex = 1
+    playerState.track = bundledTracks[1]
+
+    await previous()
+
+    expect(playerState.trackStep).toBe(TrackStep.Back)
+  })
+
+  it('steps forward to a later tapped row', async () => {
+    await playAt(lastIndex)
+
+    expect(playerState.trackStep).toBe(TrackStep.Forward)
+  })
+
+  it('steps back to an earlier tapped row', async () => {
+    moveToLastTone()
+
+    await playAt(0)
+
+    expect(playerState.trackStep).toBe(TrackStep.Back)
+  })
+
+  it('jumps when a new list starts', async () => {
+    playerState.trackStep = TrackStep.Forward
+
+    await playQueue([bundledTracks[2], bundledTracks[0]], 1, libraryTitle)
+
+    expect(playerState.trackStep).toBe(TrackStep.Jump)
+  })
+
   it('returns to the start of the first tone on previous', async () => {
     playerState.position = tappedPosition
 
@@ -251,6 +334,20 @@ describe('playerService', () => {
 
     expect(playerState.track.id).toBe(secondId)
     expect(playerState.playbackState).toBe(PlaybackState.Playing)
+  })
+
+  it('steps forward when a tone finishes', async () => {
+    playerState.playbackState = PlaybackState.Playing
+
+    emitPlaybackStatus({
+      currentTime: firstLength,
+      didJustFinish: true,
+      duration: firstLength,
+      playing: false,
+    })
+    await flushPromises()
+
+    expect(playerState.trackStep).toBe(TrackStep.Forward)
   })
 
   it('stops at the start when the last tone finishes', () => {

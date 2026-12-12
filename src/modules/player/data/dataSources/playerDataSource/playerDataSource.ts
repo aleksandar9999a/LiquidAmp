@@ -2,6 +2,7 @@
 import { Track } from '@/core'
 import { Bookmark } from '../../../domain/types/bookmark/bookmark'
 import { PlaybackState } from '../../../domain/types/playbackState/playbackState'
+import { TrackStep } from '../../../domain/types/trackStep/trackStep'
 
 // Third-Party Libs
 import { proxy } from 'valtio'
@@ -74,6 +75,8 @@ export const playerState = proxy({
   sourceQueue: [...bundledTracks],
   queue: [...bundledTracks],
   queueIndex: 0,
+  trackStep: TrackStep.Jump,
+  isLoadingTrack: false,
   queueTitle: bundledQueueTitle,
   queueSourceId: bundledQueueId,
   volume: fullVolume,

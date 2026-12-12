@@ -2,16 +2,15 @@
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 // UI
-import { ArtworkWallView, BottomScrimView, CircleButtonView, GlassPillView, GlassSurfaceView, H1View, LcdTextView, PrimaryButtonView, SmallView, TitleBarView, TopBarView, pluralize, primaryLabelColor, useLocalization, useTheme } from '@/core'
-import { MiniPlayerView, PlaybackState, formatTime, usePlayer, useSpectrum } from '@/player'
+import { ArtworkWallView, BottomScrimView, CircleButtonView, EntranceView, GlassPillView, H1View, LcdPanelView, LcdTextView, PrimaryButtonView, SmallView, TitleBarView, TopBarView, pluralize, primaryLabelColor, useLocalization, useTheme } from '@/core'
+import { MiniPlayerView, PlaybackState, QueueRowView, formatTime, usePlayer } from '@/player'
 import { MosaicView } from '../../components/MosaicView/MosaicView'
-import { PlaylistTrackRowView } from '../../components/PlaylistTrackRowView/PlaylistTrackRowView'
 
 // Services
 import { mosaicSeeds, playlistLength } from '../../../domain/services/playlistsService/playlistsService'
 
 // Third-Party Libs
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -21,29 +20,33 @@ import { usePlaylists } from '../../hooks/usePlaylists/usePlaylists'
 
 const circleIconSize = 20
 const primaryIconSize = 15
-const rowBarCount = 4
+const numberDigits = 2
+
+const rowNumber = (index: number) => {
+  return `${index + 1}`.padStart(numberDigits, '0')
+}
 
 export function PlaylistDetailScreen() {
   const theme = useTheme()
   const localization = useLocalization()
   const router = useRouter()
+  const isFocused = useIsFocused()
   const params = useLocalSearchParams<{ id: string }>()
   const player = usePlayer()
   const playlists = usePlaylists()
   const dict = localization.dict
   const playlist = playlists.playlistById(params.id)
-  const isLive = playlist !== undefined && player.queueSourceId === playlist.id
+  const isLive = playlist ? player.queueSourceId === playlist.id : false
   const isPlaying = player.playbackState === PlaybackState.Playing
   const isLivePlaying = isLive && isPlaying
-  const spectrum = useSpectrum(rowBarCount, isLivePlaying)
-  const seeds = playlist === undefined ? [] : mosaicSeeds(playlist)
+  const seeds = playlist ? mosaicSeeds(playlist) : []
 
   function handleBack() {
     router.back()
   }
 
   function handlePlay() {
-    if (playlist === undefined) {
+    if (!playlist) {
       return
     }
 
@@ -63,7 +66,7 @@ export function PlaylistDetailScreen() {
   }
 
   function handleShuffle() {
-    if (playlist === undefined) {
+    if (!playlist) {
       return
     }
 
@@ -71,7 +74,7 @@ export function PlaylistDetailScreen() {
   }
 
   function handleRowPress(index: number) {
-    if (playlist === undefined) {
+    if (!playlist) {
       return
     }
 
@@ -112,9 +115,8 @@ export function PlaylistDetailScreen() {
           </TopBarView>
         </View>
 
-        {playlist === undefined
-          ? null
-          : (
+        {playlist
+          ? (
             <ScrollView
               contentContainerStyle={styles.scroll}
               contentInsetAdjustmentBehavior="automatic"
@@ -164,25 +166,33 @@ export function PlaylistDetailScreen() {
                 </View>
               </View>
 
-              <GlassSurfaceView style={styles.list}>
-                {playlist.tracks.map((track, index) => (
-                  <PlaylistTrackRowView
-                    key={`${track.id}-${index}`}
-                    artist={track.artist}
-                    durationText={formatTime(track.duration)}
-                    hasDivider={index > 0}
-                    index={index}
-                    isCurrent={isLive && track.id === player.track.id}
-                    levels={spectrum.levels}
-                    onPress={handleRowPress}
-                    peaks={spectrum.peaks}
-                    seed={track.album ?? track.id}
-                    title={track.title}
-                  />
-                ))}
-              </GlassSurfaceView>
+              <EntranceView index={1} isShown={isFocused}>
+                <LcdPanelView style={styles.list}>
+                  {playlist.tracks.map((track, index) => {
+                    const row = {
+                      key: `${track.id}-${index}`,
+                      number: rowNumber(index),
+                      title: track.title,
+                      artist: track.artist,
+                      durationText: formatTime(track.duration),
+                      isCurrent: isLive && track.id === player.track.id,
+                    }
+
+                    return (
+                      <QueueRowView
+                        key={row.key}
+                        hasDivider={index > 0}
+                        index={index}
+                        onPress={handleRowPress}
+                        row={row}
+                      />
+                    )
+                  })}
+                </LcdPanelView>
+              </EntranceView>
             </ScrollView>
           )
+          : null
         }
       </SafeAreaView>
 
@@ -229,7 +239,6 @@ const styles = StyleSheet.create({
     paddingTop: 4,
   },
   list: {
-    borderRadius: 24,
     padding: 6,
   },
   meta: {

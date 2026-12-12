@@ -19,6 +19,7 @@ const upcomingIndex = (index: number, length: number, isRepeatOn: boolean) => {
 export function usePlayer() {
   const snap = useSnapshot(playerState)
   const nextIndex = upcomingIndex(snap.queueIndex, snap.queue.length, snap.isRepeatOn)
+  // eslint-disable-next-line no-restricted-syntax -- Index 0 is a real next track.
   const isNextEnabled = nextIndex !== undefined
   const bookmarks = snap.bookmarks.filter((bookmark) => bookmark.trackId === snap.track.id)
 
@@ -97,6 +98,7 @@ export function usePlayer() {
     track: snap.track,
     queue: snap.queue,
     queueIndex: snap.queueIndex,
+    trackStep: snap.trackStep,
     queueTitle: snap.queueTitle,
     queueSourceId: snap.queueSourceId,
     volume: snap.volume,

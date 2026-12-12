@@ -29,6 +29,7 @@ Apply this whenever you write or edit project code. The short always-on form is 
 - Omit a return type when the expression already makes it obvious. Annotate it when branches would widen a public result
 - `enum` is allowed. A string union is allowed. Do not use `const enum`
 - `switch` is forbidden. Use `if` / `else if`, or a lookup record when every branch is a value
+- A presence check is `if (value)` or `if (!value)`. `=== undefined` and `!== undefined` stay only when `0`, `''`, or `false` is a real value, with a `//` line that says why
 - Async work uses `async` / `await`
 - Do not use the `void` operator
 - Booleans start with `is`, `has`, or `can`. These props stay plain: `disabled`, `active`, `marked`, `selected`, `interactive`. Name magic numbers. A number that only sets a style goes in `StyleSheet`
@@ -84,6 +85,7 @@ export function labelFor(state: PlaybackState) {
 ## Done
 
 - [ ] No `switch`, no `any`, no `!`, no `void` operator, no `import type`, no default export outside `src/app/`
+- [ ] Presence is `if (value)` or `if (!value)`. `=== undefined` only when `0`, `''`, or `false` is real, with a `//` line that says why
 - [ ] No `const enum`. The only barrel is the module `index.ts`. An `@/` import is `@/<moduleName>` and comes from outside that module
 - [ ] Two blank lines after imports, one blank line at the end of the file
 - [ ] Function parameter lists are one line. Sibling elements in TSX have one blank line between them. A JSX tag with more than two props breaks each prop and `>` or `/>` onto its own line. A JSX ternary uses a leading `?` and `:`

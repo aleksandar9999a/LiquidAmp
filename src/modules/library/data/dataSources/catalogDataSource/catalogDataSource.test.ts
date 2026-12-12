@@ -16,7 +16,7 @@ describe('catalogDataSource', () => {
   it('puts every song on an album of the catalog', () => {
     const albumTitles = demoAlbums.map((album) => album.title)
 
-    expect(demoSongs.every((song) => song.album !== undefined && albumTitles.includes(song.album))).toBe(true)
+    expect(demoSongs.every((song) => song.album && albumTitles.includes(song.album))).toBe(true)
   })
 
   it('plays every song with a bundled tone', () => {

@@ -1,9 +1,9 @@
 // DataSources
-import { loadLocalization, loadTheme } from '@/core'
+import { loadLocalization, loadTheme, useTheme } from '@/core'
 import { loadBookmarks } from '@/player'
 
 // Third-Party Libs
-import { Stack } from 'expo-router'
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router'
 
 
 // Saved preferences have to be on the proxies before a screen reads them.
@@ -12,11 +12,23 @@ loadLocalization()
 loadBookmarks()
 
 export default function RootLayout() {
-  return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="(tabs)" />
+  const theme = useTheme()
+  // The stack defaults to a light gray fill, which shows as a frame while a screen zooms.
+  const navigationTheme = {
+    ...DarkTheme,
+    colors: {
+      ...DarkTheme.colors,
+      background: theme.color.board,
+    },
+  }
 
-      <Stack.Screen name="gallery" options={{ presentation: 'modal' }} />
-    </Stack>
+  return (
+    <ThemeProvider value={navigationTheme}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="(tabs)" />
+
+        <Stack.Screen name="gallery" options={{ presentation: 'modal' }} />
+      </Stack>
+    </ThemeProvider>
   )
 }

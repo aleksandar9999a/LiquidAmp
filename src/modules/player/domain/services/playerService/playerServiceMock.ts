@@ -3,6 +3,7 @@ import { bundledQueueId, bundledQueueTitle, bundledTracks, playerState } from '.
 
 // Types
 import { PlaybackState } from '../../types/playbackState/playbackState'
+import { TrackStep } from '../../types/trackStep/trackStep'
 
 
 type PlaybackUpdate = {
@@ -85,6 +86,8 @@ export function resetPlayback() {
   playerState.sourceQueue = [...bundledTracks]
   playerState.queue = [...bundledTracks]
   playerState.queueIndex = 0
+  playerState.trackStep = TrackStep.Jump
+  playerState.isLoadingTrack = false
   playerState.queueTitle = bundledQueueTitle
   playerState.queueSourceId = bundledQueueId
   playerState.volume = fullVolume

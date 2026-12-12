@@ -16,6 +16,14 @@ module.exports = defineConfig([
           message: 'switch is forbidden. Use if / else if or a lookup record.',
         },
         {
+          selector: "BinaryExpression[operator='==='] > Identifier[name='undefined']",
+          message: 'Check presence with if (value) or if (!value). Keep === undefined only when 0, an empty string, or false is a real value, and say why on the line above.',
+        },
+        {
+          selector: "BinaryExpression[operator='!=='] > Identifier[name='undefined']",
+          message: 'Check presence with if (value) or if (!value). Keep !== undefined only when 0, an empty string, or false is a real value, and say why on the line above.',
+        },
+        {
           selector: "UnaryExpression[operator='void']",
           message: 'Do not use the void operator.',
         },

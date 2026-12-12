@@ -25,6 +25,7 @@ import { primaryLabelColor, PrimaryButtonView } from '../../components/PrimaryBu
 import { PView } from '../../components/PView/PView'
 import { SectionHeaderView } from '../../components/SectionHeaderView/SectionHeaderView'
 import { SegmentButtonView } from '../../components/SegmentButtonView/SegmentButtonView'
+import { SegmentIndicatorView } from '../../components/SegmentIndicatorView/SegmentIndicatorView'
 import { SevenSegmentView } from '../../components/SevenSegmentView/SevenSegmentView'
 import { SliderView } from '../../components/SliderView/SliderView'
 import { SmallView } from '../../components/SmallView/SmallView'
@@ -62,6 +63,8 @@ const tabIconSize = 24
 const bareIconSize = 20
 const songsSegment = 'songs'
 const albumsSegment = 'albums'
+const gallerySegments = [songsSegment, albumsSegment]
+const glassModes = [GlassMode.Glass, GlassMode.Blur, GlassMode.Solid]
 const libraryTab = 'library'
 const playlistsTab = 'playlists'
 const brandIconSize = 13
@@ -420,6 +423,8 @@ export function ThemeGalleryScreen() {
             style={styles.modeRow}
             surface={theme.surface}
           >
+            <SegmentIndicatorView count={gallerySegments.length} index={gallerySegments.indexOf(segment)} />
+
             <SegmentButtonView
               color={theme.color.textSecondary}
               active={segment === songsSegment}
@@ -587,6 +592,8 @@ export function ThemeGalleryScreen() {
             style={styles.modeRow}
             surface={theme.surface}
           >
+            <SegmentIndicatorView count={glassModes.length} index={glassModes.indexOf(theme.glassMode)} />
+
             <SegmentButtonView
               color={theme.color.textSecondary}
               active={theme.glassMode === GlassMode.Glass}
@@ -631,6 +638,8 @@ export function ThemeGalleryScreen() {
             style={styles.modeRow}
             surface={theme.surface}
           >
+            <SegmentIndicatorView count={languages.length} index={languages.findIndex((option) => option.code === localization.language)} />
+
             {languages.map((option) => (
               <SegmentButtonView
                 key={option.code}

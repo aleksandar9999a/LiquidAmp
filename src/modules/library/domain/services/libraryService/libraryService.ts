@@ -66,7 +66,7 @@ export function bookmarkPads(bookmarks: readonly Bookmark[], songs: readonly Tra
   bookmarks.forEach((bookmark) => {
     const track = songs.find((song) => song.id === bookmark.trackId)
 
-    if (track !== undefined) {
+    if (track) {
       pads.push({ bookmark, track, isLive: track.id === currentTrackId })
     }
   })
@@ -77,6 +77,7 @@ export function bookmarkPads(bookmarks: readonly Bookmark[], songs: readonly Tra
 
   if (filter === BookmarkFilter.Recent) {
     return pads
+      // eslint-disable-next-line no-restricted-syntax -- A time of 0 is still a saved mark.
       .filter((pad) => pad.bookmark.createdAt !== undefined)
       .sort((first, second) => (second.bookmark.createdAt ?? 0) - (first.bookmark.createdAt ?? 0))
       .slice(0, recentBookmarkCount)
@@ -94,15 +95,15 @@ function pickTopResult(artists: ArtistHit[], albums: AlbumHit[], songs: SongHit[
   const leadingAlbum = albums.find((hit) => startsWithQuery(hit.titleRanges))
   const leadingSong = songs.find((hit) => startsWithQuery(hit.titleRanges))
 
-  if (leadingArtist !== undefined) {
+  if (leadingArtist) {
     return { kind: TopResultKind.Artist, hit: leadingArtist }
   }
 
-  if (leadingAlbum !== undefined) {
+  if (leadingAlbum) {
     return { kind: TopResultKind.Album, hit: leadingAlbum }
   }
 
-  if (leadingSong !== undefined) {
+  if (leadingSong) {
     return { kind: TopResultKind.Song, hit: leadingSong }
   }
 

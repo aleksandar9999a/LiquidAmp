@@ -2,6 +2,7 @@
 export { formatTime } from './helpers/formatTime/formatTime'
 export { padTime } from './helpers/padTime/padTime'
 export { MiniPlayerView } from './presentation/components/MiniPlayerView/MiniPlayerView'
+export { QueueRowView } from './presentation/components/QueueRowView/QueueRowView'
 export { PlayerScreen } from './presentation/screens/PlayerScreen/PlayerScreen'
 export { SeekBarView } from './presentation/components/SeekBarView/SeekBarView'
 export { SpectrumBarsView } from './presentation/components/SpectrumBarsView/SpectrumBarsView'

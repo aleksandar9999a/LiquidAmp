@@ -2,7 +2,7 @@
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
 // UI
-import { CoverView, GlassSurfaceView, H5View, IconButtonView, LcdPanelView, PressableView, SevenSegmentView, SmallView, coverSeedOf, useTheme } from '@/core'
+import { CoverView, GlassSurfaceView, H5View, IconButtonView, LcdPanelView, PressableView, SevenSegmentView, SmallView, SwapKind, SwapView, coverSeedOf, useTheme } from '@/core'
 import { SpectrumBarsView } from '../SpectrumBarsView/SpectrumBarsView'
 import { formatTime } from '../../../helpers/formatTime/formatTime'
 
@@ -38,9 +38,11 @@ export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, st
   const player = usePlayer()
   const isPlaying = player.playbackState === PlaybackState.Playing
   const spectrum = useSpectrum(spectrumBarCount, isPlaying)
+  const coverSeed = coverSeedOf(player.track)
+  const toggleIcon = isPlaying ? 'pause.fill' : 'play.fill'
 
   function handleOpen() {
-    router.navigate('/')
+    router.navigate({ pathname: '/', params: { from: 'mini' } })
   }
 
   function handleToggle() {
@@ -60,12 +62,16 @@ export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, st
         onPress={handleOpen}
         style={styles.open}
       >
-        <CoverView seed={coverSeedOf(player.track)} style={styles.cover} />
+        <SwapView style={styles.cover} swapKey={coverSeed}>
+          <CoverView seed={coverSeed} style={styles.coverArt} />
+        </SwapView>
 
         <View style={styles.info}>
-          <H5View numberOfLines={1}>{player.track.title}</H5View>
+          <SwapView kind={SwapKind.Rise} swapKey={player.track.id}>
+            <H5View numberOfLines={1}>{player.track.title}</H5View>
 
-          <SmallView numberOfLines={1} style={{ color: theme.color.textSecondary }}>{player.track.artist}</SmallView>
+            <SmallView numberOfLines={1} style={{ color: theme.color.textSecondary }}>{player.track.artist}</SmallView>
+          </SwapView>
         </View>
 
         <LcdPanelView style={styles.lcd}>
@@ -84,11 +90,13 @@ export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, st
       <IconButtonView
         accessibilityLabel={isPlaying ? pauseLabel : playLabel}
         icon={
-          <SymbolView
-            name={isPlaying ? 'pause.fill' : 'play.fill'}
-            size={buttonIconSize}
-            tintColor={theme.color.text}
-          />
+          <SwapView kind={SwapKind.Pop} swapKey={toggleIcon}>
+            <SymbolView
+              name={toggleIcon}
+              size={buttonIconSize}
+              tintColor={theme.color.text}
+            />
+          </SwapView>
         }
         onPress={handleToggle}
         size="mini"
@@ -121,13 +129,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   cover: {
-    borderRadius: 22,
     height: 44,
     width: 44,
+  },
+  coverArt: {
+    borderRadius: 22,
+    flex: 1,
   },
   info: {
     flex: 1,
     minWidth: 0,
+    overflow: 'hidden',
   },
   lcd: {
     alignItems: 'center',

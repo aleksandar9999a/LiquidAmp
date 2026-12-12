@@ -3,7 +3,7 @@ import { ReactNode, useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 // UI
-import { BottomScrimView, CircleButtonView, GlassPillView, GlassSurfaceView, H6View, LcdPanelView, PressableView, PView, SectionHeaderView, SegmentButtonView, TitleBarView, TopBarView, WallName, WallView, coverSeedOf, pluralize, useLocalization, useTheme } from '@/core'
+import { BottomScrimView, CircleButtonView, EntranceView, GlassPillView, GlassSurfaceView, H6View, LcdPanelView, PressableView, PView, SectionHeaderView, SegmentButtonView, SegmentIndicatorView, TitleBarView, TopBarView, WallName, WallView, coverSeedOf, pluralize, useLocalization, useTheme } from '@/core'
 import { MiniPlayerView, formatTime, usePlayer } from '@/player'
 import { AlbumTileView } from '../../components/AlbumTileView/AlbumTileView'
 import { ArtistRowView } from '../../components/ArtistRowView/ArtistRowView'
@@ -18,6 +18,7 @@ import { BookmarkFilter } from '../../../domain/types/bookmarkFilter/bookmarkFil
 import { LibrarySegment } from '../../../domain/types/librarySegment/librarySegment'
 
 // Third-Party Libs
+import { useIsFocused } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -27,6 +28,8 @@ import { useLibrary } from '../../hooks/useLibrary/useLibrary'
 
 const circleIconSize = 20
 const numberDigits = 2
+const maxStaggerIndex = 6
+const segmentOrder = [LibrarySegment.Songs, LibrarySegment.Albums, LibrarySegment.Artists, LibrarySegment.Bookmarks]
 
 const rowNumber = (index: number) => {
   return `${index + 1}`.padStart(numberDigits, '0')
@@ -35,6 +38,7 @@ const rowNumber = (index: number) => {
 export function LibraryScreen() {
   const theme = useTheme()
   const localization = useLocalization()
+  const isFocused = useIsFocused()
   const library = useLibrary()
   const player = usePlayer()
   const [segment, setSegment] = useState(LibrarySegment.Songs)
@@ -94,40 +98,44 @@ export function LibraryScreen() {
   function songsPanel() {
     return (
       <View>
-        <SectionHeaderView link={dict.seeAll} title={dict.recentlyAdded} />
+        <EntranceView isShown={isFocused}>
+          <SectionHeaderView link={dict.seeAll} title={dict.recentlyAdded} />
 
-        <ScrollView
-          contentContainerStyle={styles.rail}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-        >
-          {library.recentAlbums.map((album) => (
-            <AlbumTileView
-              key={album.id}
-              artist={album.artist}
-              onPress={handleAlbumPress}
-              title={album.title}
-            />
-          ))}
-        </ScrollView>
+          <ScrollView
+            contentContainerStyle={styles.rail}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+          >
+            {library.recentAlbums.map((album) => (
+              <AlbumTileView
+                key={album.id}
+                artist={album.artist}
+                onPress={handleAlbumPress}
+                title={album.title}
+              />
+            ))}
+          </ScrollView>
+        </EntranceView>
 
-        <SectionHeaderView link={dict.aToZ} title={`${dict.songs} · ${library.songs.length}`} />
+        <EntranceView index={1} isShown={isFocused}>
+          <SectionHeaderView link={dict.aToZ} title={`${dict.songs} · ${library.songs.length}`} />
 
-        <LcdPanelView style={styles.songList}>
-          {library.songs.map((song, index) => (
-            <SongRowView
-              key={song.id}
-              artist={song.artist}
-              durationText={formatTime(song.duration)}
-              hasDivider={index > 0}
-              index={index}
-              isCurrent={song.id === player.track.id}
-              number={rowNumber(index)}
-              onPress={handleSongPress}
-              title={song.title}
-            />
-          ))}
-        </LcdPanelView>
+          <LcdPanelView style={styles.songList}>
+            {library.songs.map((song, index) => (
+              <SongRowView
+                key={song.id}
+                artist={song.artist}
+                durationText={formatTime(song.duration)}
+                hasDivider={index > 0}
+                index={index}
+                isCurrent={song.id === player.track.id}
+                number={rowNumber(index)}
+                onPress={handleSongPress}
+                title={song.title}
+              />
+            ))}
+          </LcdPanelView>
+        </EntranceView>
       </View>
     )
   }
@@ -135,14 +143,20 @@ export function LibraryScreen() {
   function albumsPanel() {
     return (
       <View style={styles.albumGrid}>
-        {library.albums.map((album) => (
-          <AlbumTileView
+        {library.albums.map((album, index) => (
+          <EntranceView
             key={album.id}
-            artist={album.artist}
-            onPress={handleAlbumPress}
+            index={Math.min(index, maxStaggerIndex)}
+            isShown={isFocused}
             style={styles.albumCell}
-            title={album.title}
-          />
+          >
+            <AlbumTileView
+              artist={album.artist}
+              onPress={handleAlbumPress}
+              style={styles.fullWidth}
+              title={album.title}
+            />
+          </EntranceView>
         ))}
       </View>
     )
@@ -150,18 +164,20 @@ export function LibraryScreen() {
 
   function artistsPanel() {
     return (
-      <GlassSurfaceView style={styles.artistList}>
-        {library.artists.map((artist, index) => (
-          <ArtistRowView
-            key={artist.name}
-            coverSeed={artist.coverSeed}
-            hasDivider={index > 0}
-            meta={`${pluralize(artist.albumCount, dict.albumOne, dict.albumMany)} · ${pluralize(artist.songCount, dict.songOne, dict.songMany)}`}
-            name={artist.name}
-            onPress={handleArtistPress}
-          />
-        ))}
-      </GlassSurfaceView>
+      <EntranceView isShown={isFocused}>
+        <GlassSurfaceView style={styles.artistList}>
+          {library.artists.map((artist, index) => (
+            <ArtistRowView
+              key={artist.name}
+              coverSeed={artist.coverSeed}
+              hasDivider={index > 0}
+              meta={`${pluralize(artist.albumCount, dict.albumOne, dict.albumMany)} · ${pluralize(artist.songCount, dict.songOne, dict.songMany)}`}
+              name={artist.name}
+              onPress={handleArtistPress}
+            />
+          ))}
+        </GlassSurfaceView>
+      </EntranceView>
     )
   }
 
@@ -208,19 +224,24 @@ export function LibraryScreen() {
           : (
             <View style={styles.pads}>
               {pads.map((pad, index) => (
-                <CuePadView
+                <EntranceView
                   key={pad.bookmark.id}
-                  index={index}
-                  isLive={pad.isLive}
-                  jumpLabel={dict.jump}
-                  name={`${dict.mark} ${pad.bookmark.number}`}
-                  onPress={handlePadPress}
-                  progress={pad.track.duration > 0 ? pad.bookmark.position / pad.track.duration : 0}
-                  seed={coverSeedOf(pad.track)}
+                  index={Math.min(index, maxStaggerIndex)}
+                  isShown={isFocused}
                   style={styles.padCell}
-                  subtitle={`${pad.track.title} · ${pad.track.artist}`}
-                  timeText={formatTime(pad.bookmark.position)}
-                />
+                >
+                  <CuePadView
+                    index={index}
+                    isLive={pad.isLive}
+                    jumpLabel={dict.jump}
+                    name={`${dict.mark} ${pad.bookmark.number}`}
+                    onPress={handlePadPress}
+                    progress={pad.track.duration > 0 ? pad.bookmark.position / pad.track.duration : 0}
+                    seed={coverSeedOf(pad.track)}
+                    subtitle={`${pad.track.title} · ${pad.track.artist}`}
+                    timeText={formatTime(pad.bookmark.position)}
+                  />
+                </EntranceView>
               ))}
             </View>
           )
@@ -259,6 +280,8 @@ export function LibraryScreen() {
             </TopBarView>
 
             <GlassSurfaceView interactive style={styles.segments}>
+              <SegmentIndicatorView count={segmentOrder.length} index={segmentOrder.indexOf(segment)} />
+
               <SegmentButtonView
                 active={segment === LibrarySegment.Songs}
                 label={dict.songs}
@@ -351,6 +374,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingBottom: 12,
+  },
+  fullWidth: {
+    width: '100%',
   },
   header: {
     gap: 12,

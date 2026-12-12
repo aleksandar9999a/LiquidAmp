@@ -9,6 +9,9 @@ import { H5View } from '../H5View/H5View'
 import { PressableView } from '../PressableView/PressableView'
 import { SpanView } from '../SpanView/SpanView'
 
+// Types
+import { GlassMode } from '../../../domain/types/glassMode/glassMode'
+
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
@@ -25,7 +28,7 @@ type GlassPillSize = keyof typeof paddingBySize
 type GlassPillViewProps = {
   color?: string
   count?: number
-  glassMode?: string
+  glassMode?: GlassMode
   label?: string
   onPress?: () => void
   selectedColor?: string
@@ -65,6 +68,7 @@ export function GlassPillView({ color, count, glassMode, icon, disabled, active,
             {label}
           </H5View>
 
+          {/* eslint-disable-next-line no-restricted-syntax -- A count of 0 still shows. */}
           {count === undefined
             ? null
             : (

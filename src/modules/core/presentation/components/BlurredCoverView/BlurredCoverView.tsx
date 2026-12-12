@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 
 // UI
 import { CoverView } from '../CoverView/CoverView'
+import { SwapView } from '../SwapView/SwapView'
 
 // Types
 import { GlassMode } from '../../../domain/types/glassMode/glassMode'
@@ -30,7 +31,9 @@ export function BlurredCoverView({ seed }: BlurredCoverViewProps) {
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <CoverView seed={seed} style={styles.art} />
+      <SwapView swapKey={seed} style={StyleSheet.absoluteFill}>
+        <CoverView seed={seed} style={styles.art} />
+      </SwapView>
 
       <BlurView
         intensity={blurIntensity}

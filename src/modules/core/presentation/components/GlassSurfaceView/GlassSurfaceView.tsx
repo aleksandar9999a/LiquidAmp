@@ -2,6 +2,9 @@
 import { ReactNode, useEffect, useState } from 'react'
 import { AccessibilityInfo, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
+// Types
+import { GlassMode } from '../../../domain/types/glassMode/glassMode'
+
 // Third-Party Libs
 import { BlurView } from 'expo-blur'
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect'
@@ -15,8 +18,11 @@ const glassAnimationSeconds = 0.35
 const blurFallbackFill = 'rgba(24, 24, 32, 0.58)'
 const solidFallbackFill = '#1C1D25'
 
-type GlassModeName = 'glass' | 'blur' | 'solid'
-type Transparency = 'unknown' | 'reduced' | 'full'
+enum Transparency {
+  Unknown = 'unknown',
+  Reduced = 'reduced',
+  Full = 'full',
+}
 
 export type GlassSurfaceFill = {
   border: string
@@ -27,23 +33,11 @@ export type GlassSurfaceFill = {
 
 type GlassSurfaceViewProps = {
   children?: ReactNode
-  glassMode?: string
+  glassMode?: GlassMode
   surface?: GlassSurfaceFill
   interactive?: boolean
   style?: StyleProp<ViewStyle>
   testID?: string
-}
-
-function glassModeName(value: string): GlassModeName {
-  if (value === 'blur') {
-    return 'blur'
-  }
-
-  if (value === 'solid') {
-    return 'solid'
-  }
-
-  return 'glass'
 }
 
 function glassColorScheme(value: string): 'auto' | 'dark' | 'light' {
@@ -58,20 +52,20 @@ function glassColorScheme(value: string): 'auto' | 'dark' | 'light' {
   return 'dark'
 }
 
-function surfaceKind(glassMode: GlassModeName, transparency: Transparency, canUseGlass: boolean) {
-  if (glassMode === 'solid') {
+function surfaceKind(glassMode: GlassMode, transparency: Transparency, canUseGlass: boolean) {
+  if (glassMode === GlassMode.Solid) {
     return 'solid'
   }
 
-  if (glassMode === 'blur') {
+  if (glassMode === GlassMode.Blur) {
     return 'blur'
   }
 
-  if (transparency === 'reduced') {
+  if (transparency === Transparency.Reduced) {
     return 'solid'
   }
 
-  if (transparency === 'full' && canUseGlass) {
+  if (transparency === Transparency.Full && canUseGlass) {
     return 'glass'
   }
 
@@ -79,8 +73,12 @@ function surfaceKind(glassMode: GlassModeName, transparency: Transparency, canUs
   return 'blur'
 }
 
-function surfaceFill(kind: 'blur' | 'solid', mode: GlassModeName, surface: GlassSurfaceFill) {
-  if (mode === kind) {
+function surfaceFill(kind: 'blur' | 'solid', mode: GlassMode, surface: GlassSurfaceFill) {
+  if (kind === 'blur' && mode === GlassMode.Blur) {
+    return surface.fill
+  }
+
+  if (kind === 'solid' && mode === GlassMode.Solid) {
     return surface.fill
   }
 
@@ -93,7 +91,7 @@ function surfaceFill(kind: 'blur' | 'solid', mode: GlassModeName, surface: Glass
 
 export function GlassSurfaceView({ children, glassMode, interactive = false, style, surface, testID }: GlassSurfaceViewProps) {
   const theme = useTheme()
-  const [transparency, setTransparency] = useState<Transparency>('unknown')
+  const [transparency, setTransparency] = useState(Transparency.Unknown)
 
   useEffect(() => {
     let isCurrent = true
@@ -106,7 +104,7 @@ export function GlassSurfaceView({ children, glassMode, interactive = false, sty
           return
         }
 
-        setTransparency(isReduced ? 'reduced' : 'full')
+        setTransparency(isReduced ? Transparency.Reduced : Transparency.Full)
       } catch {
         return
       }
@@ -119,7 +117,7 @@ export function GlassSurfaceView({ children, glassMode, interactive = false, sty
     const subscription = AccessibilityInfo.addEventListener(
       'reduceTransparencyChanged',
       (isReduced) => {
-        setTransparency(isReduced ? 'reduced' : 'full')
+        setTransparency(isReduced ? Transparency.Reduced : Transparency.Full)
       },
     )
 
@@ -135,7 +133,7 @@ export function GlassSurfaceView({ children, glassMode, interactive = false, sty
     fill: theme.surface.fill,
     nestedFill: theme.surface.nestedFill,
   }
-  const mode = glassModeName(glassMode ?? theme.glassMode)
+  const mode = glassMode ?? theme.glassMode
   const canUseGlass = isGlassEffectAPIAvailable() && isLiquidGlassAvailable()
   const kind = surfaceKind(mode, transparency, canUseGlass)
   const frameStyle = [
