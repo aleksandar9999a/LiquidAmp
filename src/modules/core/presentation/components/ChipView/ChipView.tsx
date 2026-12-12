@@ -134,9 +134,6 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1,
-    fontSize: 10,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
   },
   surface: {
     borderRadius: 999,

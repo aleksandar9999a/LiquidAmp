@@ -1,11 +1,14 @@
 // React
-import { Text, TextProps } from 'react-native'
+import { Text } from 'react-native'
+
+// Types
+import { TextRoleProps } from '../../../domain/types/textRoleStyle/textRoleStyle'
 
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
 
-type SpanViewProps = TextProps
+type SpanViewProps = TextRoleProps
 
 export function SpanView({ style, ...rest }: SpanViewProps) {
   const theme = useTheme()

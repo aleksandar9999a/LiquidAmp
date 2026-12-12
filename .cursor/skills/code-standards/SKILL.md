@@ -78,6 +78,7 @@ export function labelFor(state: PlaybackState) {
 - Hooks and utils are camelCase: `usePlayer.ts`, `formatTime.ts`
 - A local helper may be an arrow function. A function passed to a JSX prop is a function declaration in the component. An inline function in a prop is forbidden
 - `StyleSheet.create` sits in the same file, below the component
+- A text role owns `fontFamily`, `fontSize`, `fontWeight`, `fontStyle`, `fontVariant`, `letterSpacing`, `lineHeight`, and `textTransform`. Do not pass them on `style`
 - In TSX, leave one blank line between sibling elements
 - A JSX tag with two props or fewer stays on one line, including `>` or `/>`. More than two props: each prop on its own line, and `>` or `/>` on its own line
 - A ternary with a JSX branch keeps the condition on its own line. `?` and `:` start the next lines. The JSX branch sits in parentheses

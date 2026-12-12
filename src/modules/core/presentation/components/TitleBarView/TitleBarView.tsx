@@ -43,10 +43,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   label: {
-    fontSize: 12,
-    letterSpacing: 3.6,
     paddingLeft: 3.6,
-    textTransform: 'uppercase',
   },
   word: {
     alignItems: 'center',

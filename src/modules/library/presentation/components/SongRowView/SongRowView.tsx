@@ -61,13 +61,13 @@ export function SongRowView({ artist, artistRanges = [], durationText, hasDivide
             />
           )
           : (
-            <LcdTextView style={[styles.numberText, plainText, { color: idleNumberColor }]}>{number}</LcdTextView>
+            <LcdTextView style={[plainText, { color: idleNumberColor }]}>{number}</LcdTextView>
           )
         }
       </View>
 
       <View style={styles.titles}>
-        <LcdTextView numberOfLines={1} style={[styles.title, isCurrent ? [plainText, { color: currentColor }] : undefined]}>
+        <LcdTextView numberOfLines={1} style={isCurrent ? [plainText, { color: currentColor }] : undefined}>
           <MatchTextView
             markColor={markColor}
             markFill={markFill}
@@ -76,7 +76,7 @@ export function SongRowView({ artist, artistRanges = [], durationText, hasDivide
           />
         </LcdTextView>
 
-        <LcdTextView numberOfLines={1} style={[styles.artist, plainText, { color: isCurrent ? currentArtistColor : idleArtistColor }]}>
+        <LcdTextView numberOfLines={1} style={[plainText, { color: isCurrent ? currentArtistColor : idleArtistColor }]}>
           <MatchTextView
             markColor={markColor}
             markFill={markFill}
@@ -86,30 +86,18 @@ export function SongRowView({ artist, artistRanges = [], durationText, hasDivide
         </LcdTextView>
       </View>
 
-      <LcdTextView style={[styles.duration, plainText, { color: isCurrent ? currentColor : idleDurationColor }]}>{durationText}</LcdTextView>
+      <LcdTextView style={[plainText, { color: isCurrent ? currentColor : idleDurationColor }]}>{durationText}</LcdTextView>
     </PressableView>
   )
 }
 
 const styles = StyleSheet.create({
-  artist: {
-    fontSize: 11,
-    fontWeight: '500',
-  },
   divider: {
     borderTopColor: 'rgba(60, 255, 107, 0.06)',
     borderTopWidth: 1,
   },
-  duration: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
   number: {
     width: 18,
-  },
-  numberText: {
-    fontSize: 11,
-    fontWeight: '500',
   },
   row: {
     alignItems: 'center',
@@ -118,9 +106,6 @@ const styles = StyleSheet.create({
     gap: 10,
     height: 46,
     paddingHorizontal: 10,
-  },
-  title: {
-    fontSize: 13,
   },
   titles: {
     flex: 1,

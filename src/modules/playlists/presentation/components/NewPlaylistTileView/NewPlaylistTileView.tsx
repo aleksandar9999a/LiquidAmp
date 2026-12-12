@@ -52,7 +52,6 @@ const styles = StyleSheet.create({
     width: 52,
   },
   subtitle: {
-    fontSize: 11.5,
     marginTop: -6,
     paddingHorizontal: 12,
     textAlign: 'center',

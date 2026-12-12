@@ -1,9 +1,12 @@
 // React
 import { useEffect } from 'react'
-import { LayoutChangeEvent, StyleProp, StyleSheet, TextStyle, View, ViewStyle } from 'react-native'
+import { LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
 // UI
 import { LcdTextView } from '../LcdTextView/LcdTextView'
+
+// Types
+import { TextRoleStyle } from '../../../domain/types/textRoleStyle/textRoleStyle'
 
 // Third-Party Libs
 import { LinearGradient } from 'expo-linear-gradient'
@@ -23,7 +26,7 @@ type MarqueeViewProps = {
   edgeColor?: string
   active?: boolean
   style?: StyleProp<ViewStyle>
-  textStyle?: StyleProp<TextStyle>
+  textStyle?: StyleProp<TextRoleStyle>
 }
 
 export function MarqueeView({ active, edgeColor, style, text, textStyle }: MarqueeViewProps) {

@@ -34,7 +34,7 @@ export function MixtapeTileView({ href, meta, name, seeds, timeText }: MixtapeTi
         <GlassSurfaceView style={styles.info}>
           <H5View numberOfLines={1}>{name}</H5View>
 
-          <SmallView numberOfLines={1} style={[styles.meta, { color: theme.color.textSecondary }]}>{meta}</SmallView>
+          <SmallView numberOfLines={1} style={{ color: theme.color.textSecondary }}>{meta}</SmallView>
         </GlassSurfaceView>
       </PressableView>
     </Link>
@@ -50,9 +50,6 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     position: 'absolute',
     right: 6,
-  },
-  meta: {
-    fontSize: 11.5,
   },
   mosaic: {
     borderRadius: 0,

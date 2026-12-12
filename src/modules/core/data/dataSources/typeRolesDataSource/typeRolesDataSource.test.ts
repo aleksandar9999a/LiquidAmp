@@ -78,12 +78,13 @@ describe('typeRolesDataSource', () => {
     })
   })
 
-  it('sets the label in the monospaced system font at 11 with tracking', () => {
+  it('sets the label in capitals with tracking', () => {
     expect(typeRolesFor(GlassMode.Glass).label).toEqual({
       fontFamily: 'ui-monospace',
       fontSize: 11,
       fontWeight: '700',
       letterSpacing: 1.98,
+      textTransform: 'uppercase',
     })
   })
 

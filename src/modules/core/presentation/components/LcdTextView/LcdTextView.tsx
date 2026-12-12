@@ -1,11 +1,14 @@
 // React
-import { StyleSheet, Text, TextProps } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
+
+// Types
+import { TextRoleProps } from '../../../domain/types/textRoleStyle/textRoleStyle'
 
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
 
-type LcdTextViewProps = TextProps & {
+type LcdTextViewProps = TextRoleProps & {
   glowColor?: string
 }
 

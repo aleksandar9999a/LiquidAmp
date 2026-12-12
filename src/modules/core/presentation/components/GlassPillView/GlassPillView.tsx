@@ -72,9 +72,7 @@ export function GlassPillView({ color, count, glassMode, icon, disabled, active,
           {count === undefined
             ? null
             : (
-              <SpanView style={[styles.count, { color: theme.color.amber }]}>
-                {count}
-              </SpanView>
+              <SpanView style={{ color: theme.color.amber }}>{count}</SpanView>
             )
           }
         </View>
@@ -91,9 +89,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 16,
     zIndex: 1,
-  },
-  count: {
-    fontSize: 11,
   },
   hit: {
     alignSelf: 'flex-start',

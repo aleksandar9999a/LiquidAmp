@@ -47,7 +47,7 @@ export function PlaylistHeroView({ counterText, eyebrow, isPlaying, levels, meta
           <View style={styles.eyebrow}>
             <LedView active={isPlaying} />
 
-            <LabelView style={[styles.eyebrowText, { color: theme.color.amber }]}>{eyebrow}</LabelView>
+            <LabelView style={{ color: theme.color.amber }}>{eyebrow}</LabelView>
           </View>
 
           <H2View numberOfLines={1} style={styles.name}>{name}</H2View>
@@ -84,13 +84,13 @@ export function PlaylistHeroView({ counterText, eyebrow, isPlaying, levels, meta
       </View>
 
       <LcdPanelView style={styles.lcd}>
-        <LcdTextView style={styles.lcdText}>{counterText}</LcdTextView>
+        <LcdTextView>{counterText}</LcdTextView>
 
         <View style={styles.bar}>
           <View style={[styles.barFill, { backgroundColor: theme.color.lcd, shadowColor: theme.color.lcd, width: progressWidth }]} />
         </View>
 
-        <LcdTextView style={styles.lcdText}>{timeText}</LcdTextView>
+        <LcdTextView>{timeText}</LcdTextView>
 
         <SpectrumBarsView
           height={spectrumHeight}
@@ -135,10 +135,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 6,
   },
-  eyebrowText: {
-    fontSize: 10,
-    textTransform: 'uppercase',
-  },
   hero: {
     borderRadius: 28,
     marginBottom: 18,
@@ -158,11 +154,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingHorizontal: 12,
   },
-  lcdText: {
-    fontSize: 11,
-  },
   meta: {
-    fontSize: 13,
     marginTop: 2,
   },
   mosaic: {

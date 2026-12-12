@@ -62,6 +62,7 @@ function designTypeRoles(): TypeRoles {
       fontSize: 11,
       fontWeight: '700',
       letterSpacing: 1.98,
+      textTransform: 'uppercase',
     },
   }
 }

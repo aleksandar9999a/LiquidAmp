@@ -21,7 +21,7 @@ export function SectionHeaderView({ link, onLinkPress, title }: SectionHeaderVie
 
   return (
     <View style={styles.row}>
-      <LabelView style={[styles.title, { color: theme.color.textSecondary }]}>{title}</LabelView>
+      <LabelView style={{ color: theme.color.textSecondary }}>{title}</LabelView>
 
       {link
         ? (
@@ -43,8 +43,5 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     marginHorizontal: 4,
     marginTop: 4,
-  },
-  title: {
-    textTransform: 'uppercase',
   },
 })

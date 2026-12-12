@@ -129,7 +129,7 @@ export function PlaylistDetailScreen() {
                 <SmallView style={[styles.meta, { color: theme.color.textSecondary }]}>
                   {`${pluralize(playlist.tracks.length, dict.songOne, dict.songMany)} · `}
 
-                  <LcdTextView style={styles.metaTime}>{formatTime(playlists.playlistLength(playlist))}</LcdTextView>
+                  <LcdTextView>{formatTime(playlists.playlistLength(playlist))}</LcdTextView>
                 </SmallView>
 
                 <View style={styles.actions}>
@@ -239,11 +239,7 @@ const styles = StyleSheet.create({
     padding: 6,
   },
   meta: {
-    fontSize: 13,
     marginTop: 3,
-  },
-  metaTime: {
-    fontSize: 12,
   },
   miniPlayer: {
     marginBottom: 12,

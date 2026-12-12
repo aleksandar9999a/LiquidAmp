@@ -265,19 +265,17 @@ export function QueueSheetView({ addLabel, children, counterText, isOpen, miscLa
                 <View style={styles.windowTitle}>
                   <GripView />
 
-                  <LabelView numberOfLines={1} style={styles.windowLabel}>
-                    {title}
-                  </LabelView>
+                  <LabelView numberOfLines={1}>{title}</LabelView>
 
                   <GripView />
                 </View>
 
                 <View style={styles.upNext}>
-                  <LabelView style={[styles.upNextLabel, { color: theme.color.amber }]}>{upNextLabel}</LabelView>
+                  <LabelView style={{ color: theme.color.amber }}>{upNextLabel}</LabelView>
 
                   <LcdTextView numberOfLines={1} style={styles.upNextText}>{upNextText}</LcdTextView>
 
-                  <SpanView style={[styles.counter, { color: theme.color.textSecondary }]}>{counterText}</SpanView>
+                  <SpanView style={{ color: theme.color.textSecondary }}>{counterText}</SpanView>
                 </View>
               </View>
 
@@ -305,7 +303,7 @@ export function QueueSheetView({ addLabel, children, counterText, isOpen, miscLa
                 <ToolButtonView label={miscLabel} style={styles.tool} />
 
                 <LcdPanelView style={styles.total}>
-                  <LcdTextView style={styles.totalText}>{totalText}</LcdTextView>
+                  <LcdTextView>{totalText}</LcdTextView>
                 </LcdPanelView>
               </View>
             </GlassSurfaceView>
@@ -327,9 +325,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     position: 'absolute',
     right: 0,
-  },
-  counter: {
-    fontSize: 11,
   },
   footer: {
     alignItems: 'center',
@@ -379,9 +374,6 @@ const styles = StyleSheet.create({
     marginLeft: 'auto',
     paddingHorizontal: 10,
   },
-  totalText: {
-    fontSize: 11.5,
-  },
   upNext: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -390,20 +382,8 @@ const styles = StyleSheet.create({
     marginTop: 2,
     paddingHorizontal: 8,
   },
-  upNextLabel: {
-    fontSize: 9.5,
-    letterSpacing: 1.5,
-    textTransform: 'uppercase',
-  },
   upNextText: {
     flex: 1,
-    fontSize: 11,
-    fontWeight: '500',
-  },
-  windowLabel: {
-    fontSize: 10.5,
-    letterSpacing: 2.3,
-    textTransform: 'uppercase',
   },
   windowTitle: {
     alignItems: 'center',

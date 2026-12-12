@@ -167,7 +167,6 @@ const styles = StyleSheet.create({
     top: 0,
   },
   subtitle: {
-    fontSize: 11.5,
     marginTop: 1,
   },
   time: {

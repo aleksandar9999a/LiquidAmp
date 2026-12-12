@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 // UI
-import { SliderView, SpanView, useTheme } from '@/core'
+import { LabelView, SliderView, SpanView, useTheme } from '@/core'
 import { formatTime } from '../../../helpers/formatTime/formatTime'
 
 
@@ -51,11 +51,11 @@ export function SeekBarView({ accessibilityLabel, duration, isGliding = false, m
       />
 
       <View style={styles.times}>
-        <SpanView style={[styles.time, { color: theme.color.textSecondary }]}>{formatTime(shownPosition)}</SpanView>
+        <SpanView style={{ color: theme.color.textSecondary }}>{formatTime(shownPosition)}</SpanView>
 
-        <SpanView numberOfLines={1} style={[styles.middle, { color: theme.color.amber }]}>{middleText}</SpanView>
+        <LabelView numberOfLines={1} style={[styles.middle, { color: theme.color.amber }]}>{middleText}</LabelView>
 
-        <SpanView style={[styles.time, { color: theme.color.textSecondary }]}>{`-${formatTime(duration - shownPosition)}`}</SpanView>
+        <SpanView style={{ color: theme.color.textSecondary }}>{`-${formatTime(duration - shownPosition)}`}</SpanView>
       </View>
     </View>
   )
@@ -64,17 +64,11 @@ export function SeekBarView({ accessibilityLabel, duration, isGliding = false, m
 const styles = StyleSheet.create({
   middle: {
     flex: 1,
-    fontSize: 10,
-    letterSpacing: 1,
     textAlign: 'center',
-    textTransform: 'uppercase',
   },
   seek: {
     marginHorizontal: 6,
     marginTop: 4,
-  },
-  time: {
-    fontSize: 11,
   },
   times: {
     alignItems: 'center',

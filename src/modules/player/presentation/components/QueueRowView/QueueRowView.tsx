@@ -60,22 +60,22 @@ export function QueueRowView({ hasDivider = false, index, onPress, row }: QueueR
             />
           )
           : (
-            <LcdTextView style={[styles.numberText, plainText, { color: idleNumberColor }]}>{row.number}</LcdTextView>
+            <LcdTextView style={[plainText, { color: idleNumberColor }]}>{row.number}</LcdTextView>
           )
         }
       </View>
 
       <View style={styles.titles}>
-        <LcdTextView numberOfLines={1} style={[styles.title, row.isCurrent ? [plainText, { color: currentColor }] : undefined]}>
+        <LcdTextView numberOfLines={1} style={row.isCurrent ? [plainText, { color: currentColor }] : undefined}>
           {row.title}
         </LcdTextView>
 
-        <LcdTextView numberOfLines={1} style={[styles.artist, plainText, { color: row.isCurrent ? currentArtistColor : idleArtistColor }]}>
+        <LcdTextView numberOfLines={1} style={[plainText, { color: row.isCurrent ? currentArtistColor : idleArtistColor }]}>
           {row.artist}
         </LcdTextView>
       </View>
 
-      <LcdTextView style={[styles.duration, plainText, { color: row.isCurrent ? currentColor : idleDurationColor }]}>
+      <LcdTextView style={[plainText, { color: row.isCurrent ? currentColor : idleDurationColor }]}>
         {row.durationText}
       </LcdTextView>
     </PressableView>
@@ -83,24 +83,12 @@ export function QueueRowView({ hasDivider = false, index, onPress, row }: QueueR
 }
 
 const styles = StyleSheet.create({
-  artist: {
-    fontSize: 11,
-    fontWeight: '500',
-  },
   divider: {
     borderTopColor: 'rgba(60, 255, 107, 0.06)',
     borderTopWidth: 1,
   },
-  duration: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
   number: {
     width: 18,
-  },
-  numberText: {
-    fontSize: 11,
-    fontWeight: '500',
   },
   row: {
     alignItems: 'center',
@@ -109,9 +97,6 @@ const styles = StyleSheet.create({
     gap: 10,
     height: 46,
     paddingHorizontal: 10,
-  },
-  title: {
-    fontSize: 13,
   },
   titles: {
     flex: 1,

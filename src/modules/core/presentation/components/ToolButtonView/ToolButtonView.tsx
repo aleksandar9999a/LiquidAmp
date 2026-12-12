@@ -13,6 +13,8 @@ import { GlassMode } from '../../../domain/types/glassMode/glassMode'
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
 
+const minimumLabelScale = 0.65
+
 type ToolButtonViewProps = {
   color?: string
   glassMode?: GlassMode
@@ -41,7 +43,12 @@ export function ToolButtonView({ color, glassMode, disabled, label = '', onPress
         surface={surface}
       >
         <View style={styles.content}>
-          <LabelView numberOfLines={1} style={[styles.label, { color: labelColor }]}>
+          <LabelView
+            adjustsFontSizeToFit
+            minimumFontScale={minimumLabelScale}
+            numberOfLines={1}
+            style={[styles.label, { color: labelColor }]}
+          >
             {label}
           </LabelView>
         </View>
@@ -52,18 +59,15 @@ export function ToolButtonView({ color, glassMode, disabled, label = '', onPress
 
 const styles = StyleSheet.create({
   content: {
-    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 10,
+    paddingHorizontal: 6,
     paddingVertical: 7,
   },
   hit: {
     alignSelf: 'flex-start',
   },
   label: {
-    fontSize: 10,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    textAlign: 'center',
   },
   surface: {
     borderRadius: 999,

@@ -38,8 +38,8 @@ type DeckLcdViewProps = {
 
 export function DeckLcdView({ bitrateText, bookmarkText, isScrolling, isStereo, levels, marqueeText, monoLabel, onTimePress, peaks, sampleRateText, stateIcon, stereoLabel, timeLabel, timeText, trackText }: DeckLcdViewProps) {
   const theme = useTheme()
-  const litIndicator = [styles.indicator, { color: theme.color.lcd }]
-  const faintIndicator = [styles.indicator, { color: theme.color.lcdFaint, textShadowColor: 'transparent' }]
+  const litIndicator = { color: theme.color.lcd }
+  const faintIndicator = { color: theme.color.lcdFaint, textShadowColor: 'transparent' }
 
   return (
     <LcdPanelView style={styles.lcd}>
@@ -69,21 +69,17 @@ export function DeckLcdView({ bitrateText, bookmarkText, isScrolling, isStereo, 
       </View>
 
       <View style={styles.right}>
-        <MarqueeView
-          active={isScrolling}
-          text={marqueeText}
-          textStyle={styles.marquee}
-        />
+        <MarqueeView active={isScrolling} text={marqueeText} />
 
         <View style={styles.row}>
           <View style={styles.metaBox}>
-            <LcdTextView style={styles.metaValue}>{bitrateText}</LcdTextView>
+            <LcdTextView>{bitrateText}</LcdTextView>
 
             <LcdTextView style={[styles.metaUnit, { color: theme.color.lcdDim }]}>{bitrateUnit}</LcdTextView>
           </View>
 
           <View style={styles.metaBox}>
-            <LcdTextView style={styles.metaValue}>{sampleRateText}</LcdTextView>
+            <LcdTextView>{sampleRateText}</LcdTextView>
 
             <LcdTextView style={[styles.metaUnit, { color: theme.color.lcdDim }]}>{sampleRateUnit}</LcdTextView>
           </View>
@@ -98,7 +94,7 @@ export function DeckLcdView({ bitrateText, bookmarkText, isScrolling, isStereo, 
         <View style={styles.row}>
           <LcdTextView style={litIndicator}>{trackText}</LcdTextView>
 
-          <LcdTextView glowColor={theme.color.amberGlow} style={[styles.indicator, { color: theme.color.amber }]}>
+          <LcdTextView glowColor={theme.color.amberGlow} style={{ color: theme.color.amber }}>
             {bookmarkText}
           </LcdTextView>
         </View>
@@ -108,12 +104,6 @@ export function DeckLcdView({ bitrateText, bookmarkText, isScrolling, isStereo, 
 }
 
 const styles = StyleSheet.create({
-  indicator: {
-    fontSize: 10,
-    fontWeight: '500',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
   lcd: {
     flexDirection: 'row',
     gap: 12,
@@ -125,11 +115,6 @@ const styles = StyleSheet.create({
   left: {
     justifyContent: 'space-between',
     width: 146,
-  },
-  marquee: {
-    fontSize: 12,
-    letterSpacing: 0.48,
-    lineHeight: 18,
   },
   metaBox: {
     alignItems: 'baseline',
@@ -143,12 +128,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   metaUnit: {
-    fontSize: 10,
-    fontWeight: '500',
     textShadowColor: 'transparent',
-  },
-  metaValue: {
-    fontSize: 12,
   },
   right: {
     flex: 1,

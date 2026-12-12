@@ -34,9 +34,7 @@ export function ArtworkCardView({ expandLabel, seed, swapKind = SwapKind.Fade, t
         </SwapView>
 
         <GlassSurfaceView style={styles.tag}>
-          <LabelView numberOfLines={1} style={styles.tagLabel}>
-            {tag}
-          </LabelView>
+          <LabelView numberOfLines={1}>{tag}</LabelView>
         </GlassSurfaceView>
 
         <CircleButtonView
@@ -102,10 +100,5 @@ const styles = StyleSheet.create({
     maxWidth: '70%',
     paddingHorizontal: 10,
     position: 'absolute',
-  },
-  tagLabel: {
-    fontSize: 9.5,
-    letterSpacing: 1.33,
-    textTransform: 'uppercase',
   },
 })

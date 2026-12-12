@@ -20,7 +20,7 @@ export function MixerView({ balanceLabel, onVolumeChange, volume, volumeLabel }:
 
   return (
     <View style={styles.mix}>
-      <LabelView style={[styles.label, { color: theme.color.textSecondary }]}>{volumeLabel}</LabelView>
+      <LabelView style={{ color: theme.color.textSecondary }}>{volumeLabel}</LabelView>
 
       <SliderView
         accessibilityLabel={volumeLabel}
@@ -34,7 +34,7 @@ export function MixerView({ balanceLabel, onVolumeChange, volume, volumeLabel }:
         value={volume}
       />
 
-      <LabelView style={[styles.label, { color: theme.color.textSecondary }]}>{balanceLabel}</LabelView>
+      <LabelView style={{ color: theme.color.textSecondary }}>{balanceLabel}</LabelView>
 
       <SliderView
         accessibilityLabel={balanceLabel}
@@ -52,11 +52,6 @@ export function MixerView({ balanceLabel, onVolumeChange, volume, volumeLabel }:
 const styles = StyleSheet.create({
   balance: {
     width: 80,
-  },
-  label: {
-    fontSize: 10,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
   },
   mix: {
     alignItems: 'center',

@@ -32,7 +32,7 @@ export function TopResultView({ isRound, meta, onPlay, playLabel, seed, title, t
           <MatchTextView ranges={titleRanges} text={title} />
         </H3View>
 
-        <SmallView numberOfLines={1} style={[styles.meta, { color: theme.color.textSecondary }]}>{meta}</SmallView>
+        <SmallView numberOfLines={1} style={{ color: theme.color.textSecondary }}>{meta}</SmallView>
       </View>
 
       <CircleButtonView
@@ -68,9 +68,6 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 2,
     minWidth: 0,
-  },
-  meta: {
-    fontSize: 13,
   },
   round: {
     borderRadius: 32,
