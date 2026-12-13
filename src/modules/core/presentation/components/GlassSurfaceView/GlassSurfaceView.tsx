@@ -167,15 +167,6 @@ export function GlassSurfaceView({ children, glassMode, interactive = false, sty
   }
 
   if (kind === 'blur') {
-    // A blur layer on every control is what makes Android feel late. The wall blurs on its own.
-    if (Platform.OS === 'android') {
-      return (
-        <View style={frameStyle} testID={testID}>
-          {children}
-        </View>
-      )
-    }
-
     return (
       <BlurView
         intensity={blurIntensity}
