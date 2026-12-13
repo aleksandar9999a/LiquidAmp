@@ -219,10 +219,23 @@ export function SearchScreen() {
       return null
     }
 
+    const songsTitle = `${dict.songs} · ${results.songs.length}`
+
     return (
       <ReflowView style={styles.section}>
         <EntranceView index={1} isShown={isFocused}>
-          <SectionHeaderView link={dict.seeAll} title={`${dict.songs} · ${results.songs.length}`} />
+          {scope === SearchScope.Songs
+            ? (
+              <SectionHeaderView title={songsTitle} />
+            )
+            : (
+              <SectionHeaderView
+                link={dict.seeAll}
+                onLinkPress={handleSongsScope}
+                title={songsTitle}
+              />
+            )
+          }
 
           <LcdPanelView canReflow style={styles.songList}>
             {results.songs.map((hit, index) => (

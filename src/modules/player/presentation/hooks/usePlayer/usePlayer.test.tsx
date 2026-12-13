@@ -300,4 +300,21 @@ describe('usePlayer', () => {
 
     expect(result.current.bookmarks.map((bookmark) => bookmark.position)).toEqual([3])
   })
+
+  it('removes a mark', async () => {
+    playerState.position = 3
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      result.current.addBookmark()
+    })
+
+    const markId = result.current.bookmarks[0]?.id ?? ''
+
+    await act(async () => {
+      result.current.removeBookmark(markId)
+    })
+
+    expect(result.current.bookmarks).toEqual([])
+  })
 })

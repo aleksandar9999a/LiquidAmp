@@ -2,7 +2,7 @@
 import { Track } from '@/core'
 
 // Services
-import { addBookmark, addToQueue, clearQueue, next, pause, play, playAt, playNext, playerState, playQueue, playShuffled, previous, removeFromQueue, seek, setVolume, stop, toggleRepeat, toggleShuffle } from '../../../domain/services/playerService/playerService'
+import { addBookmark, addToQueue, clearQueue, next, pause, play, playAt, playNext, playerState, playQueue, playShuffled, previous, removeBookmark, removeFromQueue, seek, setVolume, stop, toggleRepeat, toggleShuffle } from '../../../domain/services/playerService/playerService'
 
 // Third-Party Libs
 import { useSnapshot } from 'valtio'
@@ -92,6 +92,10 @@ export function usePlayer() {
     addBookmark()
   }
 
+  function handleRemoveBookmark(id: string) {
+    removeBookmark(id)
+  }
+
   function handlePlayNext(track: Track) {
     playNext(track)
   }
@@ -139,6 +143,7 @@ export function usePlayer() {
     toggleShuffle: handleShuffle,
     toggleRepeat: handleRepeat,
     addBookmark: handleBookmark,
+    removeBookmark: handleRemoveBookmark,
     playNext: handlePlayNext,
     addToQueue: handleAddToQueue,
     removeFromQueue: handleRemoveFromQueue,

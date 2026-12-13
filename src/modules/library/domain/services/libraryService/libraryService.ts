@@ -111,6 +111,10 @@ export function songsAtoZ(songs: readonly Track[]) {
   return [...songs].sort(byTitle)
 }
 
+export function songsNewest(songs: readonly Track[]) {
+  return [...songs].sort((first, second) => addedAtOf(second) - addedAtOf(first))
+}
+
 export function albumsAtoZ(albums: readonly Album[]) {
   return [...albums].sort(byTitle)
 }

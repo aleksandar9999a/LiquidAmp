@@ -6,7 +6,7 @@ import { clearBookmarkFiles, replaceBookmarksFile, storedBookmarks } from '../..
 
 // Services
 import { emitPlaybackStatus, emitPlaylistStatus, emitTrackChanged, playerCalls, resetPlayback, setProbeDuration } from './playerServiceMock'
-import { addBookmark, addToQueue, clearQueue, durationOf, loadBookmarks, next, pause, play, playAt, playNext, playerState, playQueue, playShuffled, previous, removeFromQueue, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
+import { addBookmark, addToQueue, clearQueue, durationOf, loadBookmarks, next, pause, play, playAt, playNext, playerState, playQueue, playShuffled, previous, removeBookmark, removeFromQueue, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
 
 // Types
 import { PlaybackState } from '../../types/playbackState/playbackState'
@@ -655,6 +655,27 @@ describe('playerService', () => {
         createdAt: markTime,
       },
     ])
+  })
+
+  it('removes a mark and saves the list', () => {
+    playerState.position = 3
+    addBookmark()
+
+    removeBookmark(`${firstId}-1`)
+
+    expect(playerState.bookmarks).toEqual([])
+    expect(JSON.parse(storedBookmarks())).toEqual([])
+  })
+
+  it('leaves the marks alone for an unknown id', () => {
+    playerState.position = 3
+    addBookmark()
+    const saved = storedBookmarks()
+
+    removeBookmark('missing')
+
+    expect(playerState.bookmarks).toHaveLength(1)
+    expect(storedBookmarks()).toBe(saved)
   })
 
   it('loads the marks saved on the device', () => {

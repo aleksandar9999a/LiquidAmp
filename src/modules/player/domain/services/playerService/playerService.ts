@@ -625,6 +625,17 @@ export function addBookmark() {
   writeBookmarks(bookmarks)
 }
 
+export function removeBookmark(id: string) {
+  const bookmarks = playerState.bookmarks.filter((bookmark) => bookmark.id !== id)
+
+  if (bookmarks.length === playerState.bookmarks.length) {
+    return
+  }
+
+  playerState.bookmarks = bookmarks
+  writeBookmarks(bookmarks)
+}
+
 export async function durationOf(uri: string) {
   const probe = createAudioPlayer({ uri })
 

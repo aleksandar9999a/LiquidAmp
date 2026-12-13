@@ -78,7 +78,7 @@ These files live in `Documents/.liquidamp/`:
 
 - `theme.json` stores the glass mode.
 - `localization.json` stores the chosen language.
-- `bookmarks.json` stores bookmarks.
+- `bookmarks.json` stores bookmarks. Deleting a bookmark from the library writes the file again.
 - `library.json` stores the local song index. On Android it also stores the picked folder URI. Each entry keeps the tags version and, when the file has a cover, the artwork file name.
 - `playlists.json` stores each playlist as a name and a list of song ids. The app resolves those ids against the library when it shows the playlist, and skips a song whose file is gone.
 

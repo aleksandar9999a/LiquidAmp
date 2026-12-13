@@ -27,11 +27,12 @@ type CuePadViewProps = {
   seed: string
   subtitle: string
   timeText: string
+  isEditing?: boolean
   style?: StyleProp<ViewStyle>
   uri?: string
 }
 
-export function CuePadView({ index, isLive, jumpLabel, name, onPress, progress, seed, style, subtitle, timeText, uri }: CuePadViewProps) {
+export function CuePadView({ index, isEditing, isLive, jumpLabel, name, onPress, progress, seed, style, subtitle, timeText, uri }: CuePadViewProps) {
   const theme = useTheme()
   const progressWidth = `${Math.min(1, Math.max(0, progress)) * percent}%` as const
 
@@ -73,7 +74,7 @@ export function CuePadView({ index, isLive, jumpLabel, name, onPress, progress, 
           accessibilityLabel={jumpLabel}
           icon={
             <SymbolView
-              name="play.fill"
+              name={isEditing ? 'xmark.circle.fill' : 'play.fill'}
               size={jumpIconSize}
               tintColor={theme.color.amber}
             />

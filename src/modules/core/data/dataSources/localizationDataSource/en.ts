@@ -51,6 +51,7 @@ export const english: Localization = {
     moveUp: 'Move up',
     newPlaylist: 'New playlist',
     newPlaylistHint: 'From files or library',
+    newest: 'Newest',
     next: 'Next',
     noAlbums: 'Albums appear when your songs have album tags',
     noArtists: 'Artists appear when your songs have artist tags',
