@@ -1,12 +1,17 @@
 const contentsByPath = new Map<string, string>()
 const directories = new Set<string>()
 const bookmarksPath = 'document/.liquidamp/bookmarks.json'
+const sessionPath = 'document/.liquidamp/session.json'
 
 class MockFile {
   private readonly path: string
 
   constructor(...parts: unknown[]) {
     this.path = parts.map((part) => String(part)).join('/')
+  }
+
+  get uri() {
+    return this.path
   }
 
   get exists() {
@@ -76,4 +81,12 @@ export function storedBookmarks() {
 
 export function replaceBookmarksFile(raw: string) {
   contentsByPath.set(bookmarksPath, raw)
+}
+
+export function seedStoredFile(path: string) {
+  contentsByPath.set(path, '')
+}
+
+export function storedSession() {
+  return contentsByPath.get(sessionPath) ?? ''
 }

@@ -81,6 +81,7 @@ These files live in `Documents/.liquidamp/`:
 - `bookmarks.json` stores bookmarks. Deleting a bookmark from the library writes the file again.
 - `library.json` stores the local song index. On Android it also stores the picked folder URI. Each entry keeps the tags version and, when the file has a cover, the artwork file name.
 - `playlists.json` stores each playlist as a name and a list of song ids. The app resolves those ids against the library when it shows the playlist, and skips a song whose file is gone.
+- `session.json` stores the playing queue, the unshuffled queue, the index, the position, the volume, shuffle, and repeat. Launch restores them paused. Song ids are stored without a file URI, and the URI is rebuilt on load. A missing file is skipped.
 
 Covers are written once into the cache folder `artwork/`. The index stores the file name, and the app rebuilds the cache URI when it loads. If the cache is purged, the next refresh extracts the cover again.
 

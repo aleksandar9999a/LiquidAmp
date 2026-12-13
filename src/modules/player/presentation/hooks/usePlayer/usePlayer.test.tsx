@@ -5,7 +5,7 @@ import { Track } from '@/core'
 import { clearBookmarkFiles } from '../../../data/dataSources/bookmarksDataSource/bookmarksFileMock'
 
 // Services
-import { playerState } from '../../../domain/services/playerService/playerService'
+import { pause, playerState } from '../../../domain/services/playerService/playerService'
 import { resetPlayback } from '../../../domain/services/playerService/playerServiceMock'
 
 // Types
@@ -82,6 +82,14 @@ describe('usePlayer', () => {
     resetPlayback()
     seedQueue()
     clearBookmarkFiles()
+  })
+
+  afterEach(() => {
+    if (playerState.playbackState !== PlaybackState.Playing) {
+      return
+    }
+
+    pause()
   })
 
   it('returns no track and no bookmarks before a queue starts', async () => {
