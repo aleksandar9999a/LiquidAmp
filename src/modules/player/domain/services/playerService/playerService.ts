@@ -4,6 +4,7 @@ import { Track } from '@/core'
 // DataSources
 import { readBookmarks, writeBookmarks } from '../../../data/dataSources/bookmarksDataSource/bookmarksDataSource'
 import { playerState } from '../../../data/dataSources/playerDataSource/playerDataSource'
+import { readSession, writeSession } from '../../../data/dataSources/sessionDataSource/sessionDataSource'
 
 // Types
 import { Bookmark } from '../../types/bookmark/bookmark'
@@ -13,6 +14,7 @@ import { TrackStep } from '../../types/trackStep/trackStep'
 
 // Third-Party Libs
 import { AudioMetadata, AudioSource, createAudioPlayer, createAudioPlaylist, setAudioModeAsync } from 'expo-audio'
+import { File } from 'expo-file-system'
 
 
 export { playerState }
@@ -20,6 +22,7 @@ export { playerState }
 const statusIntervalMs = 200
 const startPosition = 0
 const durationTimeoutMs = 8000
+const sessionSaveIntervalMs = 10000
 
 type PlaybackUpdate = {
   currentTime: number
@@ -42,6 +45,100 @@ const audioPlaylist = createAudioPlaylist({
 
 // A queue edit can report a pause or a new index while the same song keeps playing.
 let isAdjustingQueue = false
+let sessionClock: ReturnType<typeof setInterval> | undefined
+
+function stopSessionClock() {
+  // eslint-disable-next-line no-restricted-syntax -- A timer id of 0 would still be a live clock.
+  if (sessionClock === undefined) {
+    return
+  }
+
+  clearInterval(sessionClock)
+  sessionClock = undefined
+}
+
+function saveSession() {
+  writeSession({
+    queue: [...playerState.queue],
+    sourceQueue: [...playerState.sourceQueue],
+    queueIndex: playerState.queueIndex,
+    position: playerState.position,
+    volume: playerState.volume,
+    isShuffleOn: playerState.isShuffleOn,
+    isRepeatOn: playerState.isRepeatOn,
+    queueTitle: playerState.queueTitle,
+    queueSourceId: playerState.queueSourceId,
+  })
+}
+
+function startSessionClock() {
+  // eslint-disable-next-line no-restricted-syntax -- A timer id of 0 would still be a live clock.
+  if (sessionClock !== undefined) {
+    return
+  }
+
+  sessionClock = setInterval(() => {
+    saveSession()
+  }, sessionSaveIntervalMs)
+}
+
+function stillThere(track: Track) {
+  try {
+    return new File(track.uri).exists
+  } catch {
+    return false
+  }
+}
+
+function indexOfTrack(tracks: readonly Track[], id: string) {
+  return tracks.findIndex((track) => track.id === id)
+}
+
+function restoredPlace(original: readonly Track[], queueIndex: number, kept: readonly Track[]) {
+  const current = original[queueIndex]
+
+  if (current) {
+    const at = indexOfTrack(kept, current.id)
+
+    if (at >= 0) {
+      return { index: at, keepPosition: true }
+    }
+  }
+
+  const lastPlace = original.length - 1
+  const start = queueIndex < lastPlace ? queueIndex : lastPlace
+
+  for (let place = start + 1; place < original.length; place += 1) {
+    const track = original[place]
+
+    if (!track) {
+      continue
+    }
+
+    const at = indexOfTrack(kept, track.id)
+
+    if (at >= 0) {
+      return { index: at, keepPosition: false }
+    }
+  }
+
+  // Nothing is left after the current song, so step back to the nearest one.
+  for (let place = start - 1; place >= 0; place -= 1) {
+    const track = original[place]
+
+    if (!track) {
+      continue
+    }
+
+    const at = indexOfTrack(kept, track.id)
+
+    if (at >= 0) {
+      return { index: at, keepPosition: false }
+    }
+  }
+
+  return undefined
+}
 
 function metadataOf(track: Track): AudioMetadata {
   const metadata: AudioMetadata = {
@@ -106,6 +203,7 @@ function publishTrack(index: number, step: TrackStep) {
   playerState.position = startPosition
   playerState.duration = track.duration
   updateLockScreen(track)
+  saveSession()
 }
 
 function mirrorQueue(index: number) {
@@ -197,8 +295,12 @@ function finishTrack() {
 
   // eslint-disable-next-line no-restricted-syntax -- Index 0 is a real queue position.
   if (index === undefined) {
+    stopSessionClock()
     playerState.playbackState = PlaybackState.Stopped
-    seek(startPosition).catch(() => {
+    const pending = seek(startPosition)
+
+    saveSession()
+    pending.catch(() => {
       return undefined
     })
 
@@ -270,6 +372,7 @@ function applyStatus(status: PlaybackUpdate) {
   if (status.playing) {
     playerState.isLoadingTrack = false
     playerState.playbackState = PlaybackState.Playing
+    startSessionClock()
 
     return
   }
@@ -290,6 +393,11 @@ function applyStatus(status: PlaybackUpdate) {
   // A freshly loaded tone reports paused before it starts, which would flash the pause state.
   if (playerState.isLoadingTrack) {
     return
+  }
+
+  if (playerState.playbackState === PlaybackState.Playing) {
+    stopSessionClock()
+    saveSession()
   }
 
   playerState.playbackState = PlaybackState.Paused
@@ -320,6 +428,7 @@ function onTrackChanged(event: { previousIndex: number, currentIndex: number }) 
   playerState.position = startPosition
   playerState.duration = track.duration
   updateLockScreen(track)
+  saveSession()
 }
 
 audioPlaylist.addListener('playlistStatusUpdate', (status) => {
@@ -352,6 +461,7 @@ export async function play() {
   audioPlaylist.play()
   playerState.playbackState = PlaybackState.Playing
   showLockScreen(track)
+  startSessionClock()
 }
 
 export function pause() {
@@ -359,16 +469,20 @@ export function pause() {
     return
   }
 
+  stopSessionClock()
   audioPlaylist.pause()
   playerState.isLoadingTrack = false
   playerState.playbackState = PlaybackState.Paused
+  saveSession()
 }
 
 export async function stop() {
+  stopSessionClock()
   playerState.isLoadingTrack = false
   playerState.playbackState = PlaybackState.Stopped
   audioPlaylist.pause()
   await seek(startPosition)
+  saveSession()
 }
 
 export async function seek(position: number) {
@@ -458,6 +572,7 @@ export function toggleShuffle() {
     playerState.queue = [...playerState.sourceQueue]
     playerState.queueIndex = Math.max(0, playerState.queue.findIndex((track) => track.id === current.id))
     mirrorQueue(playerState.queueIndex)
+    saveSession()
 
     return
   }
@@ -468,6 +583,7 @@ export function toggleShuffle() {
   playerState.isShuffleOn = true
   playerState.queue = [...played, ...shuffled(upcoming)]
   mirrorQueue(playerState.queueIndex)
+  saveSession()
 }
 
 export function playNext(track: Track) {
@@ -488,6 +604,7 @@ export function playNext(track: Track) {
   editPlaylist(() => {
     audioPlaylist.insert(sourceFor(track), index)
   })
+  saveSession()
 }
 
 export function addToQueue(track: Track) {
@@ -508,6 +625,7 @@ export function addToQueue(track: Track) {
   editPlaylist(() => {
     audioPlaylist.add(sourceFor(track))
   })
+  saveSession()
 }
 
 export function removeFromQueue(indices: number[]) {
@@ -555,6 +673,7 @@ export function removeFromQueue(indices: number[]) {
       audioPlaylist.remove(index)
     }
   })
+  saveSession()
 }
 
 export function clearQueue() {
@@ -578,11 +697,13 @@ export function clearQueue() {
       audioPlaylist.remove(index)
     }
   })
+  saveSession()
 }
 
 export function toggleRepeat() {
   playerState.isRepeatOn = !playerState.isRepeatOn
   audioPlaylist.loop = playerState.isRepeatOn ? 'all' : 'none'
+  saveSession()
 }
 
 export function setVolume(volume: number) {
@@ -590,10 +711,59 @@ export function setVolume(volume: number) {
 
   audioPlaylist.volume = level
   playerState.volume = level
+  saveSession()
 }
 
 export function loadBookmarks() {
   playerState.bookmarks = readBookmarks()
+}
+
+export async function loadSession() {
+  const session = readSession()
+  const queue = session.queue.filter(stillThere)
+  const sourceQueue = session.sourceQueue.filter(stillThere)
+
+  playerState.volume = session.volume
+  audioPlaylist.volume = session.volume
+  playerState.isShuffleOn = session.isShuffleOn
+  playerState.isRepeatOn = session.isRepeatOn
+  audioPlaylist.loop = session.isRepeatOn ? 'all' : 'none'
+
+  if (queue.length === 0) {
+    return
+  }
+
+  const place = restoredPlace(session.queue, session.queueIndex, queue)
+
+  if (!place) {
+    return
+  }
+
+  const track = queue[place.index]
+
+  if (!track) {
+    return
+  }
+
+  const position = place.keepPosition ? session.position : startPosition
+
+  playerState.queue = queue
+  playerState.sourceQueue = sourceQueue.length > 0 ? sourceQueue : [...queue]
+  playerState.queueTitle = session.queueTitle
+  playerState.queueSourceId = session.queueSourceId
+  playerState.queueIndex = place.index
+  playerState.track = track
+  playerState.duration = track.duration
+  playerState.position = position
+  playerState.trackStep = TrackStep.Jump
+  playerState.isLoadingTrack = false
+  playerState.playbackState = PlaybackState.Paused
+  mirrorQueue(place.index)
+  audioPlaylist.pause()
+
+  if (position > startPosition) {
+    await seek(position)
+  }
 }
 
 export function addBookmark() {

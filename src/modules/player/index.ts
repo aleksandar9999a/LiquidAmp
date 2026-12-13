@@ -12,7 +12,7 @@ export { formatTime } from './helpers/formatTime/formatTime'
 export { padTime } from './helpers/padTime/padTime'
 
 // Services
-export { durationOf, loadBookmarks } from './domain/services/playerService/playerService'
+export { durationOf, loadBookmarks, loadSession } from './domain/services/playerService/playerService'
 
 // Types
 export { Bookmark } from './domain/types/bookmark/bookmark'

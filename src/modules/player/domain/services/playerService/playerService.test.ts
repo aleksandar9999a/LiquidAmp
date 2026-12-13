@@ -2,11 +2,12 @@
 import { Track } from '@/core'
 
 // DataSources
-import { clearBookmarkFiles, replaceBookmarksFile, storedBookmarks } from '../../../data/dataSources/bookmarksDataSource/bookmarksFileMock'
+import { clearBookmarkFiles, replaceBookmarksFile, seedStoredFile, storedBookmarks, storedSession } from '../../../data/dataSources/bookmarksDataSource/bookmarksFileMock'
+import { readSession, writeSession } from '../../../data/dataSources/sessionDataSource/sessionDataSource'
 
 // Services
 import { emitPlaybackStatus, emitPlaylistStatus, emitTrackChanged, playerCalls, resetPlayback, setProbeDuration } from './playerServiceMock'
-import { addBookmark, addToQueue, clearQueue, durationOf, loadBookmarks, next, pause, play, playAt, playNext, playerState, playQueue, playShuffled, previous, removeBookmark, removeFromQueue, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
+import { addBookmark, addToQueue, clearQueue, durationOf, loadBookmarks, loadSession, next, pause, play, playAt, playNext, playerState, playQueue, playShuffled, previous, removeBookmark, removeFromQueue, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
 
 // Types
 import { PlaybackState } from '../../types/playbackState/playbackState'
@@ -22,6 +23,7 @@ const lastIndex = 2
 const markTime = 1_765_000_000_000
 const libraryTitle = 'Library'
 const durationTimeoutMs = 8000
+const sessionSaveIntervalMs = 10000
 const probeDuration = 12
 const probeUri = 'file:///song.mp3'
 
@@ -108,6 +110,10 @@ describe('playerService', () => {
   })
 
   afterEach(() => {
+    if (playerState.playbackState === PlaybackState.Playing) {
+      pause()
+    }
+
     jest.useRealTimers()
     jest.restoreAllMocks()
   })
@@ -1000,5 +1006,111 @@ describe('playerService', () => {
     })
 
     expect(playerState.playbackState).toBe(PlaybackState.Playing)
+  })
+
+  it('saves the session on pause', () => {
+    playerState.playbackState = PlaybackState.Playing
+    playerState.position = tappedPosition
+    playerState.volume = 0.4
+
+    pause()
+
+    const saved = readSession()
+
+    expect(saved.position).toBe(tappedPosition)
+    expect(saved.volume).toBe(0.4)
+    expect(saved.queue.map((track) => track.id)).toEqual([firstId, secondId, thirdId])
+    expect(saved.queueIndex).toBe(0)
+  })
+
+  it('saves the session when the track changes', () => {
+    emitTrackChanged(0, 1)
+
+    const saved = readSession()
+
+    expect(saved.queueIndex).toBe(1)
+    expect(saved.position).toBe(0)
+  })
+
+  it('saves the session every 10 seconds while playing', async () => {
+    jest.useFakeTimers()
+    await play()
+    playerState.position = tappedPosition
+
+    expect(storedSession()).toBe('')
+
+    await jest.advanceTimersByTimeAsync(sessionSaveIntervalMs)
+
+    expect(readSession().position).toBe(tappedPosition)
+  })
+
+  it('restores the queue paused', async () => {
+    writeSession({
+      queue: fixtureTracks,
+      sourceQueue: fixtureTracks,
+      queueIndex: 1,
+      position: 3,
+      volume: 0.4,
+      isShuffleOn: true,
+      isRepeatOn: true,
+      queueTitle: 'Fixture',
+      queueSourceId: 'Fixture',
+    })
+
+    for (const track of fixtureTracks) {
+      seedStoredFile(track.id)
+      seedStoredFile(`document/${track.id}`)
+    }
+
+    resetPlayback()
+    await loadSession()
+
+    expect(playerState.playbackState).toBe(PlaybackState.Paused)
+    expect(playerState.track?.id).toBe(secondId)
+    expect(playerState.position).toBe(3)
+    expect(playerState.volume).toBe(0.4)
+    expect(playerState.isShuffleOn).toBe(true)
+    expect(playerState.isRepeatOn).toBe(true)
+    expect(playerCalls().playCount).toBe(0)
+    expect(playerCalls().lockScreens).toEqual([])
+    expect(playerCalls().seekPositions).toEqual([3])
+    expect(playerCalls().volume).toBe(0.4)
+    expect(playerCalls().loop).toBe('all')
+  })
+
+  it('drops a song whose file is gone', async () => {
+    writeSession({
+      queue: fixtureTracks,
+      sourceQueue: fixtureTracks,
+      queueIndex: 1,
+      position: 4,
+      volume: 1,
+      isShuffleOn: false,
+      isRepeatOn: false,
+      queueTitle: 'Fixture',
+      queueSourceId: 'Fixture',
+    })
+    seedStoredFile(firstId)
+    seedStoredFile(`document/${firstId}`)
+    seedStoredFile(thirdId)
+    seedStoredFile(`document/${thirdId}`)
+    resetPlayback()
+
+    await loadSession()
+
+    expect(playerState.queue.map((track) => track.id)).toEqual([firstId, thirdId])
+    expect(playerState.track?.id).toBe(thirdId)
+    expect(playerState.position).toBe(0)
+    expect(playerState.playbackState).toBe(PlaybackState.Paused)
+  })
+
+  it('does nothing when the session is empty', async () => {
+    resetPlayback()
+
+    await loadSession()
+
+    expect(playerCalls().playCount).toBe(0)
+    expect(playerState.track).toBeUndefined()
+    expect(playerState.playbackState).toBe(PlaybackState.Stopped)
   })
 })
