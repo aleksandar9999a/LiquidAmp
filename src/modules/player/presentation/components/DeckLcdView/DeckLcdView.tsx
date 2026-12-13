@@ -1,7 +1,7 @@
 // React
 import { StyleSheet, View } from 'react-native'
 
-// UI
+// Modules
 import { LcdPanelView, LcdTextView, MarqueeView, PressableView, SevenSegmentView, useTheme } from '@/core'
 import { SpectrumBarsView } from '../SpectrumBarsView/SpectrumBarsView'
 

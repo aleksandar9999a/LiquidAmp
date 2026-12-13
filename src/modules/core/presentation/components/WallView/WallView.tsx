@@ -2,7 +2,7 @@
 import { useId } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-// UI
+// Helpers
 import { svgId } from '../../../helpers/svgId/svgId'
 
 // Types

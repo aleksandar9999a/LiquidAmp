@@ -1,4 +1,4 @@
-// UI
+// Helpers
 import { coverSeedOf } from './coverSeedOf'
 
 

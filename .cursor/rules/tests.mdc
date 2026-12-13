@@ -17,7 +17,7 @@ alwaysApply: true
 - Code rules apply inside a test: no `any`, no `!`, no `import type`, no `switch`, no statement semicolons.
 
 ```ts
-// UI
+// Helpers
 import { nextPosition } from './nextPosition'
 
 

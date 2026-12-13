@@ -1,12 +1,14 @@
+// Modules
+import { MatchRange, Track } from '@/core'
+import { Bookmark } from '@/player'
+
+// Helpers
+import { matchRanges } from '../../../helpers/matchRanges/matchRanges'
+
 // DataSources
 import { libraryState } from '../../../data/dataSources/catalogDataSource/catalogDataSource'
 
-// UI
-import { matchRanges } from '../../../helpers/matchRanges/matchRanges'
-
 // Types
-import { MatchRange, Track } from '@/core'
-import { Bookmark } from '@/player'
 import { Album } from '../../types/album/album'
 import { Artist } from '../../types/artist/artist'
 import { BookmarkFilter } from '../../types/bookmarkFilter/bookmarkFilter'

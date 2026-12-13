@@ -1,9 +1,13 @@
 // React
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
-// UI
+// Modules
 import { CoverView, GlassSurfaceView, H5View, IconButtonView, LcdPanelView, PressableView, SevenSegmentView, SmallView, SwapKind, SwapView, coverSeedOf, useTheme } from '@/core'
+
+// UI
 import { SpectrumBarsView } from '../SpectrumBarsView/SpectrumBarsView'
+
+// Helpers
 import { formatTime } from '../../../helpers/formatTime/formatTime'
 
 // Types

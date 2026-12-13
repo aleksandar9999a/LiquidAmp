@@ -2,14 +2,18 @@
 import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-// UI
+// Modules
 import { ArtworkWallView, BottomScrimView, ChipView, CircleButtonView, EntranceView, GlassSurfaceView, SwapKind, TitleBarView, TopBarView, TransportButtonView, coverSeedOf, useLocalization, useTheme } from '@/core'
+
+// UI
 import { ArtworkCardView } from '../../components/ArtworkCardView/ArtworkCardView'
 import { DeckLcdView, DeckStateIcon } from '../../components/DeckLcdView/DeckLcdView'
 import { MixerView } from '../../components/MixerView/MixerView'
 import { QueueRow } from '../../components/QueueRowView/QueueRowView'
 import { QueueSheetView, queueSheetHeadHeight } from '../../components/QueueSheetView/QueueSheetView'
 import { SeekBarView } from '../../components/SeekBarView/SeekBarView'
+
+// Helpers
 import { formatTime } from '../../../helpers/formatTime/formatTime'
 import { marqueeText } from '../../../helpers/marqueeText/marqueeText'
 import { padTime } from '../../../helpers/padTime/padTime'

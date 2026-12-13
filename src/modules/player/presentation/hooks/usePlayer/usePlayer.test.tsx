@@ -31,6 +31,12 @@ jest.mock('expo-file-system', () => {
   return mock.bookmarksFileModule()
 })
 
+jest.mock('react-native-reanimated', () => {
+  const mock = jest.requireActual('../../../data/dataSources/bookmarksDataSource/reanimatedMock')
+
+  return mock.reanimatedModule()
+})
+
 describe('usePlayer', () => {
   beforeEach(() => {
     resetPlayback()

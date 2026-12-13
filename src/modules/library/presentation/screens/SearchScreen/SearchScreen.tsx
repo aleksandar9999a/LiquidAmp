@@ -2,9 +2,11 @@
 import { useState } from 'react'
 import { NativeSyntheticEvent, ScrollView, StyleSheet, View } from 'react-native'
 
-// UI
+// Modules
 import { BottomScrimView, EntranceView, GlassPillView, GlassSurfaceView, LcdPanelView, PView, ReflowView, SectionHeaderView, SwapView, TitleBarView, TopBarView, WallName, WallView, coverSeedOf, pluralize, useLocalization, useTheme } from '@/core'
 import { MiniPlayerView, formatTime, usePlayer } from '@/player'
+
+// UI
 import { AlbumTileView } from '../../components/AlbumTileView/AlbumTileView'
 import { ArtistRowView } from '../../components/ArtistRowView/ArtistRowView'
 import { CuePadView } from '../../components/CuePadView/CuePadView'

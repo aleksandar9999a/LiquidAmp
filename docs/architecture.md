@@ -67,7 +67,7 @@ On iOS 26 and later, liquid glass renders when the glass API is available and Re
 
 ## Persistence
 
-These files live in the app documents directory:
+These files live in `Documents/.liquidamp/`:
 
 - `theme.json` stores the glass mode.
 - `localization.json` stores the chosen language.

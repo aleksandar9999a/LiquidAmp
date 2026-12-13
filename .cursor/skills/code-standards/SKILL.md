@@ -18,7 +18,7 @@ Apply this whenever you write or edit project code. The short always-on form is 
 - Inside a module, relative imports. From outside that module, `@/<moduleName>`
 - Each import is one line
 - A function parameter list stays on one line, even past print width
-- Import order: React, UI, DataSources, Services, Types, Third-Party Libs, Hooks. One blank line between groups. Each group starts with a `//` comment naming it. Omit an empty group
+- Import order: React, Modules, UI, Helpers, DataSources, Services, Types, Third-Party Libs, Hooks. One blank line between groups. Each group starts with a `//` comment naming it. Omit an empty group. An import from another module is one line under `// Modules`. A relative helper uses `// Helpers`. `// UI` is presentation inside the module
 - A component or a screen does not import a service or a data source. A hook imports the service. A test may still import a filesystem mock and a service
 - Import a type with a normal import. Never `import type` and never `import { type X }`
 - `export type` is allowed

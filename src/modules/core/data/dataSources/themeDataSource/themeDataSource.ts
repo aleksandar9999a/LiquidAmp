@@ -1,3 +1,6 @@
+// Helpers
+import { appDataFile } from '../../../helpers/appDataFile/appDataFile'
+
 // DataSources
 import { paletteFor } from '../paletteDataSource/paletteDataSource'
 import { surfaceFor } from '../surfaceDataSource/surfaceDataSource'
@@ -7,7 +10,6 @@ import { typeRolesFor } from '../typeRolesDataSource/typeRolesDataSource'
 import { GlassMode } from '../../../domain/types/glassMode/glassMode'
 
 // Third-Party Libs
-import { File, Paths } from 'expo-file-system'
 import { proxy } from 'valtio'
 
 
@@ -20,7 +22,7 @@ const modeByValue: Record<GlassMode, true> = {
 }
 
 function themeFile() {
-  return new File(Paths.document, themeFileName)
+  return appDataFile(themeFileName)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

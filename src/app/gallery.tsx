@@ -1,4 +1,4 @@
-// UI
+// Modules
 import { ThemeGalleryScreen } from '@/core'
 
 

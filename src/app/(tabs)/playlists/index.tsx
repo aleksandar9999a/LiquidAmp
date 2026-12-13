@@ -1,4 +1,4 @@
-// UI
+// Modules
 import { PlaylistsScreen } from '@/playlists'
 
 

@@ -1,7 +1,7 @@
 // React
 import { StyleSheet, View } from 'react-native'
 
-// UI
+// Modules
 import { CircleButtonView, GlassSurfaceView, H2View, LabelView, LcdPanelView, LcdTextView, LedView, PrimaryButtonView, SmallView, primaryLabelColor, useTheme } from '@/core'
 import { SpectrumBarsView } from '@/player'
 import { MosaicView } from '../MosaicView/MosaicView'

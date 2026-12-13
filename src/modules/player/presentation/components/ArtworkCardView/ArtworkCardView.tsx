@@ -1,7 +1,7 @@
 // React
 import { StyleSheet, View } from 'react-native'
 
-// UI
+// Modules
 import { BlurredCoverView, CircleButtonView, CoverView, GlassSurfaceView, LabelView, SwapKind, SwapView, useTheme } from '@/core'
 
 // Third-Party Libs

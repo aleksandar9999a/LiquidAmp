@@ -1,8 +1,10 @@
+// Modules
+import { Track } from '@/core'
+
 // DataSources
 import { playlistsState } from '../../../data/dataSources/playlistsDataSource/playlistsDataSource'
 
 // Types
-import { Track } from '@/core'
 import { Playlist } from '../../types/playlist/playlist'
 import { PlaylistProgress } from '../../types/playlistProgress/playlistProgress'
 

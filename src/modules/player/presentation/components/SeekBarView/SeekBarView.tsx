@@ -2,8 +2,10 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-// UI
+// Modules
 import { LabelView, SliderView, SpanView, useTheme } from '@/core'
+
+// Helpers
 import { formatTime } from '../../../helpers/formatTime/formatTime'
 
 

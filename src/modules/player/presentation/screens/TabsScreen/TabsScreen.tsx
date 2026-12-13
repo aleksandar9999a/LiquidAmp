@@ -1,8 +1,8 @@
+// Modules
+import { useLocalization, useTheme } from '@/core'
+
 // Third-Party Libs
 import { NativeTabs } from 'expo-router/native-tabs'
-
-// Hooks
-import { useLocalization, useTheme } from '@/core'
 
 
 export function TabsScreen() {

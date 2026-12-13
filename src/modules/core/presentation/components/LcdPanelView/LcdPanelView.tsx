@@ -2,7 +2,7 @@
 import { ReactNode, useId } from 'react'
 import { StyleProp, StyleSheet, ViewStyle } from 'react-native'
 
-// UI
+// Helpers
 import { svgId } from '../../../helpers/svgId/svgId'
 
 // Third-Party Libs

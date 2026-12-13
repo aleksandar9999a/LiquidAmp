@@ -1,4 +1,4 @@
-// UI
+// Helpers
 import { marqueeText } from './marqueeText'
 
 

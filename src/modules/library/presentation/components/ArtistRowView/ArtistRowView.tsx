@@ -1,7 +1,7 @@
 // React
 import { StyleSheet, View } from 'react-native'
 
-// UI
+// Modules
 import { CoverView, H5View, MatchRange, MatchTextView, PressableView, SmallView, useTheme } from '@/core'
 
 // Third-Party Libs

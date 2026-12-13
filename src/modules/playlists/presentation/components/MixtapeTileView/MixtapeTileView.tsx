@@ -1,7 +1,7 @@
 // React
 import { StyleSheet } from 'react-native'
 
-// UI
+// Modules
 import { GlassSurfaceView, H5View, LcdPanelView, PressableView, SevenSegmentView, SmallView, useTheme } from '@/core'
 import { MosaicView } from '../MosaicView/MosaicView'
 
