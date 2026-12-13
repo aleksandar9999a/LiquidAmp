@@ -10,7 +10,7 @@ Each module has `data/`, `domain/`, and `presentation/`. `index.ts` at the modul
 | --- | --- |
 | `core` | Theme, glass, type roles, motion, generated covers, walls, and the English and Bulgarian dictionaries |
 | `player` | Playback, the queue, bookmarks, the player screen, the mini player, and the tab bar |
-| `library` | The local song index, the folder scan, search, and the library and search screens. The demo catalog stays beside the local songs for now |
+| `library` | The local song index, the folder scan, search, and the library and search screens. Albums and artists are built from the songs |
 | `playlists` | Playlists and the playlist screens |
 
 A type that more than one module needs lives in `core/domain/types/`. `Track` is one of them.
@@ -57,7 +57,7 @@ A route file default-exports one screen and has no other code. These are the onl
 
 Playback uses `expo-audio`, including background playback and lock screen controls. `src/modules/player/domain/services/playerService/` is the only folder that imports `expo-audio`. The player instance and the queue live in module scope inside the player service. The service writes playback state. The UI reads that state from the service.
 
-The opening queue is three bundled tones. Library songs and playlist tracks point at those same tones through `asset://` URIs. A local file is played from its own URI. `durationOf` opens a second, short-lived player to read that file's length, then removes it. It does not touch the main player.
+The opening queue is empty. A local file is played from its own URI. `durationOf` opens a second, short-lived player to read that file's length, then removes it. It does not touch the main player.
 
 ## Glass
 
@@ -74,7 +74,7 @@ These files live in `Documents/.liquidamp/`:
 - `bookmarks.json` stores bookmarks.
 - `library.json` stores the local song index. On Android it also stores the picked folder URI.
 
-On iOS a song id is the path relative to `Documents/`, for example `Album/Song.mp3`. The app rebuilds the file URI from that path. On Android the id is the `content://` URI. The app plays the file where it is and does not copy it. The demo catalog and the playlists stay in memory for this build. The app has no account.
+On iOS a song id is the path relative to `Documents/`, for example `Album/Song.mp3`. The app rebuilds the file URI from that path. On Android the id is the `content://` URI. The app plays the file where it is and does not copy it. Playlists start empty. The app has no account.
 
 ## Localization
 

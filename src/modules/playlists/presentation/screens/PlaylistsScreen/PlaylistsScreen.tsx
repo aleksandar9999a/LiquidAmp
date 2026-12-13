@@ -2,7 +2,7 @@
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 // Modules
-import { BottomScrimView, CircleButtonView, EntranceView, SectionHeaderView, TitleBarView, TopBarView, WallName, WallView, pluralize, useLocalization, useTheme } from '@/core'
+import { BottomScrimView, CircleButtonView, EntranceView, PView, SectionHeaderView, TitleBarView, TopBarView, WallName, WallView, pluralize, useLocalization, useTheme } from '@/core'
 import { MiniPlayerView, PlaybackState, formatTime, padTime, usePlayer, useSpectrum } from '@/player'
 
 // UI
@@ -38,7 +38,8 @@ export function PlaylistsScreen() {
   const spectrum = useSpectrum(heroBarCount, isPlaying)
   const dict = localization.dict
   const livePlaylist = playlists.playlistById(player.queueSourceId)
-  const progress = livePlaylist ? playlists.playlistProgress(livePlaylist, player.track.id, player.position) : undefined
+  const currentTrack = player.track
+  const progress = livePlaylist && currentTrack ? playlists.playlistProgress(livePlaylist, currentTrack.id, player.position) : undefined
 
   function handleHeroToggle() {
     if (isPlaying) {
@@ -114,6 +115,13 @@ export function PlaylistsScreen() {
             <SectionHeaderView link={dict.sort} title={`${dict.allPlaylists} · ${playlists.playlists.length}`} />
           </EntranceView>
 
+          {playlists.playlists.length > 0
+            ? null
+            : (
+              <PView style={[styles.empty, { color: theme.color.textSecondary }]}>{dict.playlistsEmpty}</PView>
+            )
+          }
+
           <View style={styles.tiles}>
             {playlists.playlists.map((playlist, index) => (
               <EntranceView
@@ -160,6 +168,11 @@ export function PlaylistsScreen() {
 }
 
 const styles = StyleSheet.create({
+  empty: {
+    marginBottom: 16,
+    paddingHorizontal: 12,
+    textAlign: 'center',
+  },
   dock: {
     bottom: 0,
     left: 0,

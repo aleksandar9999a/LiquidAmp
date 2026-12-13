@@ -345,7 +345,7 @@ New dictionary keys:
 
 ## 4. Empty start
 
-Status: not started
+Status: done
 Branch: `feature/drop-demo-catalog`
 Depends on: task 3
 

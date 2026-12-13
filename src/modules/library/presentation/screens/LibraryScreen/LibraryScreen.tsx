@@ -45,9 +45,10 @@ export function LibraryScreen() {
   const dict = localization.dict
   const addMusicHint = Platform.OS === 'android' ? dict.addMusicHintAndroid : dict.addMusicHintIos
   const songsTitle = library.isScanning ? dict.scanning : `${dict.songs} · ${library.songs.length}`
-  const pads = library.bookmarkPads(player.allBookmarks, library.songs, player.track.id, filter)
-  const allPadCount = library.bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.All).length
-  const livePadCount = library.bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.NowPlaying).length
+  const currentTrackId = player.track?.id ?? ''
+  const pads = library.bookmarkPads(player.allBookmarks, library.songs, currentTrackId, filter)
+  const allPadCount = library.bookmarkPads(player.allBookmarks, library.songs, currentTrackId, BookmarkFilter.All).length
+  const livePadCount = library.bookmarkPads(player.allBookmarks, library.songs, currentTrackId, BookmarkFilter.NowPlaying).length
 
   function handleSongsSegment() {
     setSegment(LibrarySegment.Songs)
@@ -142,7 +143,7 @@ export function LibraryScreen() {
                 durationText={formatTime(song.duration)}
                 hasDivider={index > 0}
                 index={index}
-                isCurrent={song.id === player.track.id}
+                isCurrent={song.id === currentTrackId}
                 number={rowNumber(index)}
                 onPress={handleSongPress}
                 title={song.title}
@@ -150,10 +151,14 @@ export function LibraryScreen() {
             ))}
           </LcdPanelView>
 
-          {library.hasLocalSongs
+          {library.songs.length > 0
             ? null
             : (
-              <PView style={[styles.empty, { color: theme.color.textSecondary }]}>{addMusicHint}</PView>
+              <View>
+                <PView style={[styles.empty, { color: theme.color.textSecondary }]}>{dict.libraryEmpty}</PView>
+
+                <PView style={[styles.empty, { color: theme.color.textSecondary }]}>{addMusicHint}</PView>
+              </View>
             )
           }
         </EntranceView>
@@ -162,6 +167,12 @@ export function LibraryScreen() {
   }
 
   function albumsPanel() {
+    if (library.albums.length === 0) {
+      return (
+        <PView style={[styles.empty, { color: theme.color.textSecondary }]}>{dict.noAlbums}</PView>
+      )
+    }
+
     return (
       <View style={styles.albumGrid}>
         {library.albums.map((album, index) => (
@@ -184,6 +195,12 @@ export function LibraryScreen() {
   }
 
   function artistsPanel() {
+    if (library.artists.length === 0) {
+      return (
+        <PView style={[styles.empty, { color: theme.color.textSecondary }]}>{dict.noArtists}</PView>
+      )
+    }
+
     return (
       <EntranceView isShown={isFocused}>
         <GlassSurfaceView style={styles.artistList}>

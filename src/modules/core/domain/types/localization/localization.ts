@@ -27,6 +27,7 @@ export type LocalizationDict = {
   readonly glass: string
   readonly language: string
   readonly library: string
+  readonly libraryEmpty: string
   readonly list: string
   readonly mark: string
   readonly marks: string
@@ -37,8 +38,11 @@ export type LocalizationDict = {
   readonly newPlaylist: string
   readonly newPlaylistHint: string
   readonly next: string
+  readonly noAlbums: string
+  readonly noArtists: string
   readonly noBookmarks: string
   readonly noResults: string
+  readonly nothingPlaying: string
   readonly nowPlaying: string
   readonly openFiles: string
   readonly openPlayer: string
@@ -47,6 +51,7 @@ export type LocalizationDict = {
   readonly player: string
   readonly playlist: string
   readonly playlists: string
+  readonly playlistsEmpty: string
   readonly previous: string
   readonly recent: string
   readonly recentlyAdded: string

@@ -28,10 +28,11 @@ type QueueRowViewProps = {
   index: number
   onPress: (index: number) => void
   row: QueueRow
+  disabled?: boolean
   hasDivider?: boolean
 }
 
-export function QueueRowView({ hasDivider = false, index, onPress, row }: QueueRowViewProps) {
+export function QueueRowView({ disabled, hasDivider = false, index, onPress, row }: QueueRowViewProps) {
   const theme = useTheme()
   const plainText = { textShadowColor: 'transparent' }
 
@@ -42,6 +43,7 @@ export function QueueRowView({ hasDivider = false, index, onPress, row }: QueueR
   return (
     <PressableView
       accessibilityLabel={`${row.title}, ${row.artist}`}
+      disabled={disabled}
       onPress={handlePress}
       selected={row.isCurrent}
       style={[

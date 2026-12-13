@@ -1,12 +1,64 @@
-// DataSources
-import { demoPlaylists } from '../../../data/dataSources/playlistsDataSource/playlistsDataSource'
+// Modules
+import { Track } from '@/core'
 
 // Services
 import { mosaicSeeds, playlistById, playlistLength, playlistProgress } from './playlistsService'
 
+// Types
+import { Playlist } from '../../types/playlist/playlist'
 
-const nightDrive = demoPlaylists[0]
-const focusLoops = demoPlaylists[3]
+
+const tone = (id: string, title: string, artist: string, album: string, duration: number): Track => {
+  return {
+    id,
+    title,
+    artist,
+    album,
+    uri: `file:///${id}.mp3`,
+    duration,
+  }
+}
+
+const nightDrive: Playlist = {
+  id: 'night-drive',
+  name: 'Night Drive',
+  editedAt: 4,
+  tracks: [
+    tone('afterglow', 'Afterglow', 'Velvet Static', 'Velvet Rooms', 8),
+    tone('overdrive', 'Overdrive', 'Kilowatt Kids', 'Overdrive', 8),
+    tone('midnight-drive', 'Midnight Drive', 'Neon Harbor', 'Harbor Lights', 6),
+    tone('chrome-hearts', 'Chrome Hearts', 'Mira Sol', 'Ultraviolet', 8),
+    tone('fill-1', 'Fill 1', 'Ada', 'Fill', 1),
+    tone('fill-2', 'Fill 2', 'Ada', 'Fill', 1),
+    tone('fill-3', 'Fill 3', 'Ada', 'Fill', 1),
+    tone('fill-4', 'Fill 4', 'Ada', 'Fill', 1),
+    tone('fill-5', 'Fill 5', 'Ada', 'Fill', 1),
+    tone('fill-6', 'Fill 6', 'Ada', 'Fill', 1),
+    tone('fill-7', 'Fill 7', 'Ada', 'Fill', 1),
+    tone('fill-8', 'Fill 8', 'Ada', 'Fill', 1),
+    tone('fill-9', 'Fill 9', 'Ada', 'Fill', 1),
+    tone('fill-10', 'Fill 10', 'Ada', 'Fill', 1),
+  ],
+}
+
+const focusLoops: Playlist = {
+  id: 'focus-loops',
+  name: 'Focus Loops',
+  editedAt: 1,
+  tracks: [
+    tone('northern-lights', 'Northern Lights', 'Aurora Unit', 'Polar Night', 10),
+    tone('solar-wind', 'Solar Wind', 'Aurora Unit', 'Polar Night', 6),
+    tone('signal-fade', 'Signal Fade', 'Low Orbit', 'Low Orbit', 10),
+    tone('rewind', 'Rewind', 'The Tapedecks', 'Tape Hiss', 8),
+    tone('velvet-rooms', 'Velvet Rooms', 'Velvet Static', 'Velvet Rooms', 6),
+  ],
+}
+
+const playlists = [
+  nightDrive,
+  focusLoops,
+  { id: 'gym-overdrive', name: 'Gym Overdrive', tracks: [], editedAt: 2 },
+]
 
 describe('playlistsService', () => {
   it('adds up the length of every song', () => {
@@ -28,7 +80,7 @@ describe('playlistsService', () => {
   })
 
   it('finds a playlist by id', () => {
-    expect(playlistById(demoPlaylists, 'gym-overdrive')?.name).toBe('Gym Overdrive')
+    expect(playlistById(playlists, 'gym-overdrive')?.name).toBe('Gym Overdrive')
   })
 
   it('counts the time across the whole playlist', () => {

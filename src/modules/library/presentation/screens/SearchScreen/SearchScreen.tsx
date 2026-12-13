@@ -42,7 +42,8 @@ export function SearchScreen() {
   const [query, setQuery] = useState('')
   const [scope, setScope] = useState(SearchScope.All)
   const dict = localization.dict
-  const pads = library.bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.All)
+  const currentTrackId = player.track?.id ?? ''
+  const pads = library.bookmarkPads(player.allBookmarks, library.songs, currentTrackId, BookmarkFilter.All)
   const results = library.searchLibrary(query, library.songs, library.albums, pads, dict.mark)
   const foundSongs = results.songs.map((hit) => hit.song)
   const hasQuery = query.trim().length > 0
@@ -73,7 +74,7 @@ export function SearchScreen() {
         ranges: topResult.hit.titleRanges,
         seed: album.title,
         isRound: false,
-        meta: `${dict.album} · ${album.artist} · ${album.year}`,
+        meta: album.year ? `${dict.album} · ${album.artist} · ${album.year}` : `${dict.album} · ${album.artist}`,
       }
     }
 
@@ -204,7 +205,7 @@ export function SearchScreen() {
                   durationText={formatTime(hit.song.duration)}
                   hasDivider={index > 0}
                   index={index}
-                  isCurrent={hit.song.id === player.track.id}
+                  isCurrent={hit.song.id === currentTrackId}
                   number={rowNumber(index)}
                   onPress={handleSongPress}
                   title={hit.song.title}
@@ -315,7 +316,7 @@ export function SearchScreen() {
     if (!hasQuery) {
       return (
         <EntranceView isShown={isFocused}>
-          <PView style={[styles.message, { color: theme.color.textSecondary }]}>{dict.searchHint}</PView>
+          <PView style={[styles.message, { color: theme.color.textSecondary }]}>{library.songs.length > 0 ? dict.searchHint : dict.libraryEmpty}</PView>
         </EntranceView>
       )
     }

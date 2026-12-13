@@ -1,15 +1,18 @@
+// Modules
+import { Track } from '@/core'
+
 // Helpers
 import { playerCalls, resetPlayback, setProbeDuration } from '../../../../player/domain/services/playerService/playerServiceMock'
 
 // DataSources
-import { demoAlbums, demoSongs } from '../../../data/dataSources/catalogDataSource/catalogDataSource'
 import { clearLibraryFiles, seedLibraryFile, setPickedDirectory } from '../../../data/dataSources/libraryFolderDataSource/libraryFolderMock'
 import { readLibraryIndex, writeLibraryIndex } from '../../../data/dataSources/libraryIndexDataSource/libraryIndexDataSource'
 
 // Services
-import { albumsAtoZ, artistsOf, bookmarkPads, chooseLibraryFolder, libraryState, loadLibrary, recentAlbums, refreshLibrary, searchLibrary, songsAtoZ, songsOfAlbum, songsOfArtist } from './libraryService'
+import { albumsAtoZ, albumsOf, artistsOf, bookmarkPads, chooseLibraryFolder, libraryState, loadLibrary, recentAlbums, refreshLibrary, searchLibrary, songsAtoZ, songsOfAlbum, songsOfArtist } from './libraryService'
 
 // Types
+import { Album } from '../../types/album/album'
 import { BookmarkFilter } from '../../types/bookmarkFilter/bookmarkFilter'
 import { LibraryEntry } from '../../types/libraryEntry/libraryEntry'
 import { TopResultKind } from '../../types/topResultKind/topResultKind'
@@ -42,6 +45,39 @@ const oldMark = { id: 'signal-fade-1', trackId: 'signal-fade', position: 2, numb
 const lostMark = { id: 'missing-1', trackId: 'missing', position: 2, number: 1, createdAt: 400 }
 const marks = [firstMark, secondMark, oldMark, lostMark]
 const markLabel = 'Mark'
+
+const catalogSong = (id: string, title: string, artist: string, album: string): Track => {
+  return {
+    id,
+    title,
+    artist,
+    album,
+    uri: `file:///${id}.mp3`,
+    duration: 3,
+  }
+}
+
+const catalogSongs: Track[] = [
+  catalogSong('afterglow', 'Afterglow', 'Velvet Static', 'Velvet Rooms'),
+  catalogSong('cassette-summer', 'Cassette Summer', 'Parallax Bloom', 'Neon Bloom'),
+  catalogSong('chrome-hearts', 'Chrome Hearts', 'Mira Sol', 'Ultraviolet'),
+  catalogSong('electric-tide', 'Electric Tide', 'Low Orbit', 'Low Orbit'),
+  catalogSong('harbor-lights', 'Harbor Lights', 'Neon Harbor', 'Harbor Lights'),
+  catalogSong('midnight-drive', 'Midnight Drive', 'Neon Harbor', 'Harbor Lights'),
+  catalogSong('neo-tokyo', 'Neo Tokyo', 'The Modems', 'Dial Tone'),
+  catalogSong('neon-rain', 'Neon Rain', 'Kilowatt Kids', 'Overdrive'),
+  catalogSong('northern-lights', 'Northern Lights', 'Aurora Unit', 'Polar Night'),
+  catalogSong('signal-fade', 'Signal Fade', 'Low Orbit', 'Low Orbit'),
+]
+
+const catalogAlbums: Album[] = [
+  { id: 'harbor-lights', title: 'Harbor Lights', artist: 'Neon Harbor', year: 2026, addedAt: 6 },
+  { id: 'ultraviolet', title: 'Ultraviolet', artist: 'Mira Sol', year: 2025, addedAt: 5 },
+  { id: 'low-orbit', title: 'Low Orbit', artist: 'Low Orbit', year: 2024, addedAt: 4 },
+  { id: 'tape-hiss', title: 'Tape Hiss', artist: 'The Tapedecks', year: 2021, addedAt: 3 },
+  { id: 'neon-bloom', title: 'Neon Bloom', artist: 'Parallax Bloom', year: 2025, addedAt: 2 },
+  { id: 'dial-tone', title: 'Dial Tone', artist: 'The Modems', year: 2022, addedAt: 1 },
+]
 const durationTimeoutMs = 8000
 const addedAt = 1_000
 const keptAt = 50
@@ -74,16 +110,16 @@ async function settle(pending: Promise<void>) {
 }
 
 function searchFor(query: string) {
-  const pads = bookmarkPads(marks, demoSongs, 'chrome-hearts', BookmarkFilter.All)
+  const pads = bookmarkPads(marks, catalogSongs, 'chrome-hearts', BookmarkFilter.All)
 
-  return searchLibrary(query, songsAtoZ(demoSongs), demoAlbums, pads, markLabel)
+  return searchLibrary(query, songsAtoZ(catalogSongs), catalogAlbums, pads, markLabel)
 }
 
 describe('libraryService', () => {
   beforeEach(() => {
     clearLibraryFiles()
     resetPlayback()
-    libraryState.localSongs = []
+    libraryState.songs = []
     libraryState.isScanning = false
     libraryState.folderUri = undefined
   })
@@ -94,57 +130,96 @@ describe('libraryService', () => {
   })
 
   it('sorts the songs from A to Z', () => {
-    const titles = songsAtoZ([...demoSongs].reverse()).map((song) => song.title)
+    const titles = songsAtoZ([...catalogSongs].reverse()).map((song) => song.title)
 
     expect(titles.slice(0, 3)).toEqual(['Afterglow', 'Cassette Summer', 'Chrome Hearts'])
   })
 
   it('sorts the albums from A to Z', () => {
-    expect(albumsAtoZ(demoAlbums)[0].title).toBe('Dial Tone')
+    expect(albumsAtoZ(catalogAlbums)[0].title).toBe('Dial Tone')
   })
 
   it('shows the four newest albums as recently added', () => {
-    expect(recentAlbums(demoAlbums).map((album) => album.title)).toEqual(['Harbor Lights', 'Ultraviolet', 'Low Orbit', 'Tape Hiss'])
+    expect(recentAlbums(catalogAlbums).map((album) => album.title)).toEqual(['Harbor Lights', 'Ultraviolet', 'Low Orbit', 'Tape Hiss'])
+  })
+
+  it('groups songs by album and artist', () => {
+    const albums = albumsOf([
+      { id: 'a', title: 'One', artist: 'Ada', album: 'Harbor', uri: 'file:///a.mp3', duration: 1, addedAt: 1, year: 2020 },
+      { id: 'b', title: 'Two', artist: 'Ada', album: 'Harbor', uri: 'file:///b.mp3', duration: 1, addedAt: 4, year: 2024 },
+      { id: 'c', title: 'Three', artist: 'Bea', album: 'Harbor', uri: 'file:///c.mp3', duration: 1, addedAt: 3, year: 2021 },
+    ])
+
+    expect(albums.map((album) => `${album.title}:${album.artist}`)).toEqual(['Harbor:Ada', 'Harbor:Bea'])
+    expect(albums[0]?.id).not.toBe(albums[1]?.id)
+  })
+
+  it('skips songs without an album', () => {
+    const albums = albumsOf([
+      { id: 'a', title: 'Solo', artist: 'Ada', uri: 'file:///a.mp3', duration: 1, addedAt: 4 },
+    ])
+
+    expect(albums).toEqual([])
+  })
+
+  it('uses the newest addedAt', () => {
+    const albums = albumsOf([
+      { id: 'a', title: 'One', artist: 'Ada', album: 'Harbor', uri: 'file:///a.mp3', duration: 1, addedAt: 2 },
+      { id: 'b', title: 'Two', artist: 'Ada', album: 'Harbor', uri: 'file:///b.mp3', duration: 1 },
+      { id: 'c', title: 'Three', artist: 'Ada', album: 'Harbor', uri: 'file:///c.mp3', duration: 1, addedAt: 9 },
+    ])
+
+    expect(albums[0]?.addedAt).toBe(9)
+  })
+
+  it('keeps the first known year', () => {
+    const albums = albumsOf([
+      { id: 'a', title: 'One', artist: 'Ada', album: 'Harbor', uri: 'file:///a.mp3', duration: 1 },
+      { id: 'b', title: 'Two', artist: 'Ada', album: 'Harbor', uri: 'file:///b.mp3', duration: 1, year: 2024 },
+      { id: 'c', title: 'Three', artist: 'Ada', album: 'Harbor', uri: 'file:///c.mp3', duration: 1, year: 1999 },
+    ])
+
+    expect(albums[0]?.year).toBe(2024)
   })
 
   it('finds the songs of an album', () => {
-    expect(songsOfAlbum(demoSongs, 'Harbor Lights').map((song) => song.id)).toEqual(['harbor-lights', 'midnight-drive'])
+    expect(songsOfAlbum(catalogSongs, 'Harbor Lights').map((song) => song.id)).toEqual(['harbor-lights', 'midnight-drive'])
   })
 
   it('finds the songs of an artist', () => {
-    expect(songsOfArtist(demoSongs, 'Low Orbit').map((song) => song.id)).toEqual(['electric-tide', 'signal-fade'])
+    expect(songsOfArtist(catalogSongs, 'Low Orbit').map((song) => song.id)).toEqual(['electric-tide', 'signal-fade'])
   })
 
   it('counts the albums and songs of each artist', () => {
-    const neonHarbor = artistsOf(demoSongs).find((artist) => artist.name === 'Neon Harbor')
+    const neonHarbor = artistsOf(catalogSongs).find((artist) => artist.name === 'Neon Harbor')
 
     expect(neonHarbor).toEqual({ name: 'Neon Harbor', albumCount: 1, songCount: 2, coverSeed: 'Harbor Lights' })
   })
 
   it('lists the artists from A to Z', () => {
-    expect(artistsOf(demoSongs)[0].name).toBe('Aurora Unit')
+    expect(artistsOf(catalogSongs)[0].name).toBe('Aurora Unit')
   })
 
   it('pairs every bookmark with its song', () => {
-    const pads = bookmarkPads(marks, demoSongs, 'chrome-hearts', BookmarkFilter.All)
+    const pads = bookmarkPads(marks, catalogSongs, 'chrome-hearts', BookmarkFilter.All)
 
     expect(pads.map((pad) => pad.track.title)).toEqual(['Midnight Drive', 'Chrome Hearts', 'Signal Fade'])
   })
 
   it('lights the pads of the playing song', () => {
-    const pads = bookmarkPads(marks, demoSongs, 'chrome-hearts', BookmarkFilter.All)
+    const pads = bookmarkPads(marks, catalogSongs, 'chrome-hearts', BookmarkFilter.All)
 
     expect(pads.map((pad) => pad.isLive)).toEqual([false, true, false])
   })
 
   it('keeps only the playing song for now playing', () => {
-    const pads = bookmarkPads(marks, demoSongs, 'chrome-hearts', BookmarkFilter.NowPlaying)
+    const pads = bookmarkPads(marks, catalogSongs, 'chrome-hearts', BookmarkFilter.NowPlaying)
 
     expect(pads.map((pad) => pad.bookmark.id)).toEqual(['chrome-hearts-1'])
   })
 
   it('puts the newest dated bookmarks first for recent', () => {
-    const pads = bookmarkPads(marks, demoSongs, 'chrome-hearts', BookmarkFilter.Recent)
+    const pads = bookmarkPads(marks, catalogSongs, 'chrome-hearts', BookmarkFilter.Recent)
 
     expect(pads.map((pad) => pad.bookmark.id)).toEqual(['chrome-hearts-1', 'midnight-drive-1'])
   })
@@ -206,7 +281,7 @@ describe('libraryService', () => {
 
     loadLibrary()
 
-    expect(libraryState.localSongs[0]).toMatchObject({
+    expect(libraryState.songs[0]).toMatchObject({
       id: drive.path,
       title: drive.title,
       uri: 'document/Album/Midnight.mp3',
@@ -223,7 +298,7 @@ describe('libraryService', () => {
 
     await settle(refreshLibrary())
 
-    expect(libraryState.localSongs[0]).toMatchObject({
+    expect(libraryState.songs[0]).toMatchObject({
       id: 'Ada - Zed.mp3',
       title: 'Zed',
       artist: 'Ada',
@@ -239,7 +314,7 @@ describe('libraryService', () => {
 
     await settle(refreshLibrary())
 
-    expect(libraryState.localSongs).toEqual([])
+    expect(libraryState.songs).toEqual([])
     expect(readLibraryIndex().entries).toEqual([])
   })
 
@@ -248,7 +323,7 @@ describe('libraryService', () => {
 
     await refreshLibrary()
 
-    expect(libraryState.localSongs).toEqual([])
+    expect(libraryState.songs).toEqual([])
   })
 
   it('keeps addedAt for a resized file', async () => {
@@ -260,8 +335,8 @@ describe('libraryService', () => {
 
     await settle(refreshLibrary())
 
-    expect(libraryState.localSongs[0]?.addedAt).toBe(keptAt)
-    expect(libraryState.localSongs[0]?.duration).toBe(drive.duration)
+    expect(libraryState.songs[0]?.addedAt).toBe(keptAt)
+    expect(libraryState.songs[0]?.duration).toBe(drive.duration)
   })
 
   it('does not probe a known file again', async () => {
@@ -272,7 +347,7 @@ describe('libraryService', () => {
     await refreshLibrary()
 
     expect(playerCalls().createdSources).toHaveLength(0)
-    expect(libraryState.localSongs[0]?.duration).toBe(knownSong.duration)
+    expect(libraryState.songs[0]?.duration).toBe(knownSong.duration)
   })
 
   it('does not start a second scan while one runs', async () => {
@@ -300,6 +375,6 @@ describe('libraryService', () => {
 
     expect(libraryState.folderUri).toBe('content://music')
     expect(readLibraryIndex().folderUri).toBe('content://music')
-    expect(libraryState.localSongs[0]?.title).toBe('Song')
+    expect(libraryState.songs[0]?.title).toBe('Song')
   })
 })
