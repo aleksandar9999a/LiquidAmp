@@ -1,7 +1,7 @@
 // React
 import { StyleSheet, View } from 'react-native'
 
-// UI
+// Modules
 import { LcdTextView, PressableView, useTheme } from '@/core'
 
 // Third-Party Libs

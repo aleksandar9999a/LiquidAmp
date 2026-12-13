@@ -1,4 +1,4 @@
-// Types
+// Modules
 import { MatchRange, Track } from '@/core'
 import { Album } from '../album/album'
 import { Artist } from '../artist/artist'

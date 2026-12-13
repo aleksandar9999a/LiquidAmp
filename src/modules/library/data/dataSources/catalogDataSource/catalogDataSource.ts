@@ -1,4 +1,4 @@
-// Types
+// Modules
 import { Track } from '@/core'
 import { Album } from '../../../domain/types/album/album'
 

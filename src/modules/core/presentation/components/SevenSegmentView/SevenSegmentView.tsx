@@ -1,7 +1,7 @@
 // React
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
-// UI
+// Helpers
 import { segmentsFor } from '../../../helpers/segmentsFor/segmentsFor'
 
 // Third-Party Libs

@@ -1,4 +1,4 @@
-// Types
+// Modules
 import { MatchRange } from '@/core'
 
 

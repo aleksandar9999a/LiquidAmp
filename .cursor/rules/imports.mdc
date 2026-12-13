@@ -7,8 +7,10 @@ alwaysApply: true
 
 - Inside a module, relative paths. From `src/app` or from another module, import `@/<moduleName>`. The module root `index.ts` is the only barrel. It re-exports the public API.
 - Each import is one line. Do not wrap it.
-- Order: React, UI, DataSources, Services, Types, Third-Party Libs, Hooks. One blank line between groups.
-- Each group starts with one `//` comment naming that group: `// React`, `// UI`, `// DataSources`, `// Services`, `// Types`, `// Third-Party Libs`, `// Hooks`. Omit an empty group.
+- Order: React, Modules, UI, Helpers, DataSources, Services, Types, Third-Party Libs, Hooks. One blank line between groups.
+- Each group starts with one `//` comment naming that group: `// React`, `// Modules`, `// UI`, `// Helpers`, `// DataSources`, `// Services`, `// Types`, `// Third-Party Libs`, `// Hooks`. Omit an empty group.
+- An import from another module, `@/<moduleName>`, stays on one line. The group is `// Modules`. Do not split that line into UI, helpers, types, or hooks.
+- A relative helper lives under `// Helpers`. `// UI` is presentation inside the module. A data source does not import presentation.
 - A component or a screen does not import a service or a data source. A hook imports the service. A test may still import a filesystem mock and a service.
 - Two blank lines after the last import, before code.
 
@@ -25,7 +27,7 @@ When the Expo project is initialized, Prettier owns formatting and ESLint owns t
 // React
 import { useState } from 'react'
 
-// UI
+// Helpers
 import { formatTime } from './formatTime'
 
 // Types

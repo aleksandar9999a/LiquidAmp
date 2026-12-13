@@ -2,7 +2,7 @@
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { GestureResponderEvent, LayoutChangeEvent, ScrollView, StyleSheet, View } from 'react-native'
 
-// UI
+// Modules
 import { GlassSurfaceView, GripView, LabelView, LcdPanelView, LcdTextView, SpanView, ToolButtonView, useMotion, useTheme } from '@/core'
 import { QueueRow, QueueRowView } from '../QueueRowView/QueueRowView'
 

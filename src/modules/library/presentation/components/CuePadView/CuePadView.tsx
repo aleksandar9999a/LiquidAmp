@@ -1,7 +1,7 @@
 // React
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
-// UI
+// Modules
 import { CircleButtonView, CoverView, GlassSurfaceView, H4View, LcdPanelView, LedView, PressableView, SevenSegmentView, SmallView, useTheme } from '@/core'
 
 // Third-Party Libs

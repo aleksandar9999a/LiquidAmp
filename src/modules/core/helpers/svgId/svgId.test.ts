@@ -1,4 +1,4 @@
-// UI
+// Helpers
 import { svgId } from './svgId'
 
 

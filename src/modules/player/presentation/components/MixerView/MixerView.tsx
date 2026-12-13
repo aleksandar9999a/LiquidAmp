@@ -1,7 +1,7 @@
 // React
 import { StyleSheet, View } from 'react-native'
 
-// UI
+// Modules
 import { LabelView, SliderView, useTheme } from '@/core'
 
 

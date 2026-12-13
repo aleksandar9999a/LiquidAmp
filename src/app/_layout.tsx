@@ -1,4 +1,4 @@
-// DataSources
+// Modules
 import { loadLocalization, loadTheme, useTheme } from '@/core'
 import { loadBookmarks } from '@/player'
 

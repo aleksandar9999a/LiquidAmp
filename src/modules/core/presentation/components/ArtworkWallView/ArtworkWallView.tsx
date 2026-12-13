@@ -4,6 +4,8 @@ import { StyleSheet, View } from 'react-native'
 
 // UI
 import { BlurredCoverView } from '../BlurredCoverView/BlurredCoverView'
+
+// Helpers
 import { svgId } from '../../../helpers/svgId/svgId'
 
 // Third-Party Libs

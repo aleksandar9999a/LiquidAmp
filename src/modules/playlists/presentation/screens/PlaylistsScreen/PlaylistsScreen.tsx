@@ -1,9 +1,11 @@
 // React
 import { ScrollView, StyleSheet, View } from 'react-native'
 
-// UI
+// Modules
 import { BottomScrimView, CircleButtonView, EntranceView, SectionHeaderView, TitleBarView, TopBarView, WallName, WallView, pluralize, useLocalization, useTheme } from '@/core'
 import { MiniPlayerView, PlaybackState, formatTime, padTime, usePlayer, useSpectrum } from '@/player'
+
+// UI
 import { MixtapeTileView } from '../../components/MixtapeTileView/MixtapeTileView'
 import { NewPlaylistTileView } from '../../components/NewPlaylistTileView/NewPlaylistTileView'
 import { PlaylistHeroView } from '../../components/PlaylistHeroView/PlaylistHeroView'

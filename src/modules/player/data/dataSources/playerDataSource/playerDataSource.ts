@@ -1,4 +1,4 @@
-// Types
+// Modules
 import { Track } from '@/core'
 import { Bookmark } from '../../../domain/types/bookmark/bookmark'
 import { PlaybackState } from '../../../domain/types/playbackState/playbackState'

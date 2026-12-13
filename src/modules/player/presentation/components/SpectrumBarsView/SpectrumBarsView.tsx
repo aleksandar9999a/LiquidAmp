@@ -1,7 +1,7 @@
 // React
 import { useId } from 'react'
 
-// UI
+// Modules
 import { svgId, useTheme } from '@/core'
 
 // Third-Party Libs

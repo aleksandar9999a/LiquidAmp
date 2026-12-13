@@ -1,4 +1,4 @@
-// UI
+// Modules
 import { SearchScreen } from '@/library'
 
 

@@ -1,7 +1,7 @@
 // React
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
-// UI
+// Modules
 import { CoverView } from '@/core'
 
 

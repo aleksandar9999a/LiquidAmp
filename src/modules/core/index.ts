@@ -43,6 +43,9 @@ export { ToolButtonView } from './presentation/components/ToolButtonView/ToolBut
 export { TopBarView } from './presentation/components/TopBarView/TopBarView'
 export { TransportButtonView } from './presentation/components/TransportButtonView/TransportButtonView'
 export { WallView } from './presentation/components/WallView/WallView'
+
+// Helpers
+export { appDataFile } from './helpers/appDataFile/appDataFile'
 export { coverSeedOf } from './helpers/coverSeedOf/coverSeedOf'
 export { pluralize } from './helpers/pluralize/pluralize'
 export { svgId } from './helpers/svgId/svgId'

@@ -1,14 +1,14 @@
+// Modules
+import { appDataFile } from '@/core'
+
 // Types
 import { Bookmark } from '../../../domain/types/bookmark/bookmark'
-
-// Third-Party Libs
-import { File, Paths } from 'expo-file-system'
 
 
 const bookmarksFileName = 'bookmarks.json'
 
 function bookmarksFile() {
-  return new File(Paths.document, bookmarksFileName)
+  return appDataFile(bookmarksFileName)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

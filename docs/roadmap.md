@@ -25,7 +25,7 @@ The rules that get broken most often:
 
 - No semicolons. Single quotes. Trailing commas. Two spaces.
 - Two blank lines between the import block and the code. One blank line at the end of every file.
-- Import groups in this order, each with its comment line: `// React`, `// UI`, `// DataSources`, `// Services`, `// Types`, `// Third-Party Libs`, `// Hooks`. Helpers such as `formatTime` go under `// UI`. One import per line, never wrapped.
+- Import groups in this order, each with its comment line: `// React`, `// Modules`, `// UI`, `// Helpers`, `// DataSources`, `// Services`, `// Types`, `// Third-Party Libs`, `// Hooks`. An import from another module stays on one line under `// Modules`. A relative helper such as `formatTime` goes under `// Helpers`. `// UI` is presentation inside the module. One import per line, never wrapped.
 - Never write `import type` or `import { type X }`.
 - No `switch`, no `any`, no `!`, no `void`, no `useMemo`, no `useCallback`.
 - A presence check is `if (value)`. Use `=== undefined` only when `0`, `''`, or `false` is a real value, with `// eslint-disable-next-line no-restricted-syntax -- <reason>` on the line above.
@@ -133,7 +133,7 @@ Depends on: nothing
 
 ## 2. Hide app data from Files
 
-Status: not started
+Status: done
 Branch: `feature/hidden-app-data`
 Depends on: nothing
 
@@ -150,7 +150,7 @@ Depends on: nothing
   - The folder is `new Directory(Paths.document, '.liquidamp')`. When it is missing, create it with `create({ intermediates: true, idempotent: true })`.
   - When `new File(Paths.document, name)` exists and the hidden file does not, move the old file with `moveSync(...)`. This keeps the settings of existing installs.
   - Return `new File(Paths.document, '.liquidamp', name)`.
-  - Export it from `src/modules/core/index.ts` under `// UI`, next to the other helpers.
+  - Export it from `src/modules/core/index.ts` under `// Helpers`, next to the other helpers.
 - Use it in `themeDataSource.ts` and `localizationDataSource.ts` (relative import inside core) and in `bookmarksDataSource.ts` (`@/core`).
 - Update `themeFileMock.ts`, `localizationFileMock.ts`, and `bookmarksFileMock.ts`. They need a `Directory` class with `exists` and `create()`, and `File` needs `moveSync()`. Paths in the mocks join parts with `/`, so stored keys become `document/.liquidamp/<name>`. Update `storedBookmarks()` and `replaceBookmarksFile()`.
 

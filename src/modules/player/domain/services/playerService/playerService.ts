@@ -1,9 +1,11 @@
+// Modules
+import { Track } from '@/core'
+
 // DataSources
 import { readBookmarks, writeBookmarks } from '../../../data/dataSources/bookmarksDataSource/bookmarksDataSource'
 import { bundledSource, playerState } from '../../../data/dataSources/playerDataSource/playerDataSource'
 
 // Types
-import { Track } from '@/core'
 import { Bookmark } from '../../types/bookmark/bookmark'
 import { PlaybackState } from '../../types/playbackState/playbackState'
 import { TrackStep } from '../../types/trackStep/trackStep'

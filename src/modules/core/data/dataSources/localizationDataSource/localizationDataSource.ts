@@ -1,3 +1,6 @@
+// Helpers
+import { appDataFile } from '../../../helpers/appDataFile/appDataFile'
+
 // DataSources
 import { bulgarian } from './bg'
 import { english } from './en'
@@ -7,7 +10,6 @@ import { Language } from '../../../domain/types/language/language'
 import { LocalizationDict } from '../../../domain/types/localization/localization'
 
 // Third-Party Libs
-import { File, Paths } from 'expo-file-system'
 import { proxy } from 'valtio'
 
 
@@ -26,7 +28,7 @@ const dictionaryByLanguage: Record<Language, LocalizationDict> = {
 export const languages = [english, bulgarian]
 
 function localizationFile() {
-  return new File(Paths.document, localizationFileName)
+  return appDataFile(localizationFileName)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

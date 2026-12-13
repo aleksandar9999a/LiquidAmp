@@ -1,8 +1,8 @@
+// Modules
+import { Track } from '@/core'
+
 // Services
 import { addBookmark, next, pause, play, playAt, playerState, playQueue, playShuffled, previous, seek, setVolume, stop, toggleRepeat, toggleShuffle } from '../../../domain/services/playerService/playerService'
-
-// Types
-import { Track } from '@/core'
 
 // Third-Party Libs
 import { useSnapshot } from 'valtio'
