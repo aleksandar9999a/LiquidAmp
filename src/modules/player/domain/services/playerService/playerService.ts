@@ -8,10 +8,11 @@ import { playerState } from '../../../data/dataSources/playerDataSource/playerDa
 // Types
 import { Bookmark } from '../../types/bookmark/bookmark'
 import { PlaybackState } from '../../types/playbackState/playbackState'
+import { PlaylistMove } from '../../types/playlistMove/playlistMove'
 import { TrackStep } from '../../types/trackStep/trackStep'
 
 // Third-Party Libs
-import { AudioSource, createAudioPlayer, setAudioModeAsync } from 'expo-audio'
+import { AudioMetadata, AudioSource, createAudioPlayer, createAudioPlaylist, setAudioModeAsync } from 'expo-audio'
 
 
 export { playerState }
@@ -24,6 +25,7 @@ type PlaybackUpdate = {
   currentTime: number
   didJustFinish: boolean
   duration: number
+  isBuffering?: boolean
   playing: boolean
   timeControlStatus?: string
 }
@@ -32,9 +34,127 @@ const sourceFor = (track: Track): AudioSource => {
   return { uri: track.uri }
 }
 
-const audioPlayer = createAudioPlayer(null, {
+const audioPlaylist = createAudioPlaylist({
+  sources: [],
   updateInterval: statusIntervalMs,
+  loop: 'none',
 })
+
+function metadataOf(track: Track): AudioMetadata {
+  const metadata: AudioMetadata = {
+    title: track.title,
+  }
+
+  if (track.artist) {
+    metadata.artist = track.artist
+  }
+
+  if (track.album) {
+    metadata.albumTitle = track.album
+  }
+
+  if (track.artworkUri) {
+    metadata.artworkUrl = track.artworkUri
+  }
+
+  return metadata
+}
+
+function updateLockScreen(track: Track) {
+  if (!playerState.isLockScreenActive) {
+    return
+  }
+
+  audioPlaylist.updateLockScreenMetadata(metadataOf(track))
+}
+
+function showLockScreen(track: Track) {
+  if (playerState.isLockScreenActive) {
+    return
+  }
+
+  audioPlaylist.setActiveForLockScreen(true, metadataOf(track), {
+    showNextTrack: true,
+    showPreviousTrack: true,
+  })
+  playerState.isLockScreenActive = true
+}
+
+function releaseLockScreen() {
+  if (!playerState.isLockScreenActive) {
+    return
+  }
+
+  audioPlaylist.clearLockScreenControls()
+  playerState.isLockScreenActive = false
+}
+
+function publishTrack(index: number, step: TrackStep) {
+  const track = playerState.queue[index]
+
+  if (!track) {
+    return
+  }
+
+  playerState.queueIndex = index
+  playerState.trackStep = step
+  playerState.isLoadingTrack = true
+  playerState.track = track
+  playerState.position = startPosition
+  playerState.duration = track.duration
+  updateLockScreen(track)
+}
+
+function mirrorQueue(index: number) {
+  const isPlaying = playerState.playbackState === PlaybackState.Playing
+
+  // clear() reports paused. Ignore that while a playing queue is rebuilt.
+  if (isPlaying) {
+    playerState.isLoadingTrack = true
+  }
+
+  audioPlaylist.clear()
+
+  for (const track of playerState.queue) {
+    audioPlaylist.add(sourceFor(track))
+  }
+
+  audioPlaylist.skipTo(index)
+
+  if (isPlaying) {
+    audioPlaylist.play()
+  }
+}
+
+function shuffled(tracks: Track[]) {
+  const order = [...tracks]
+
+  for (let index = order.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(Math.random() * (index + 1))
+    const swapped = order[index]
+
+    order[index] = order[swapIndex]
+    order[swapIndex] = swapped
+  }
+
+  return order
+}
+
+function movePlaylist(kind: PlaylistMove, index: number) {
+  if (kind === PlaylistMove.Next) {
+    audioPlaylist.next()
+
+    return
+  }
+
+  if (kind === PlaylistMove.Previous) {
+    audioPlaylist.previous()
+
+    return
+  }
+
+  audioPlaylist.skipTo(index)
+}
 
 function followingIndex() {
   if (playerState.queueIndex < playerState.queue.length - 1) {
@@ -56,44 +176,17 @@ function stepBetween(fromIndex: number, toIndex: number) {
   return TrackStep.Jump
 }
 
-function loadTrack(index: number, step: TrackStep) {
-  const track = playerState.queue[index]
+async function moveTo(index: number, step: TrackStep, kind: PlaylistMove, shouldPlay: boolean) {
+  publishTrack(index, step)
+  movePlaylist(kind, index)
 
-  playerState.queueIndex = index
-  playerState.trackStep = step
-  playerState.isLoadingTrack = true
-  playerState.track = track
-  playerState.position = startPosition
-  playerState.duration = track.duration
-  audioPlayer.replace(sourceFor(track))
-}
-
-async function moveTo(index: number, step: TrackStep) {
-  const isPlaying = playerState.playbackState === PlaybackState.Playing
-
-  loadTrack(index, step)
-
-  if (isPlaying) {
+  if (shouldPlay) {
     await play()
 
     return
   }
 
-  audioPlayer.pause()
-}
-
-function shuffled(tracks: Track[]) {
-  const order = [...tracks]
-
-  for (let index = order.length - 1; index > 0; index -= 1) {
-    const swapIndex = Math.floor(Math.random() * (index + 1))
-    const swapped = order[index]
-
-    order[index] = order[swapIndex]
-    order[swapIndex] = swapped
-  }
-
-  return order
+  audioPlaylist.pause()
 }
 
 function finishTrack() {
@@ -109,7 +202,8 @@ function finishTrack() {
     return
   }
 
-  loadTrack(index, TrackStep.Forward)
+  publishTrack(index, TrackStep.Forward)
+  audioPlaylist.skipTo(index)
   play().catch(() => {
     return undefined
   })
@@ -139,7 +233,12 @@ function applyStatus(status: PlaybackUpdate) {
     return
   }
 
-  if (status.timeControlStatus !== 'paused') {
+  if (status.isBuffering) {
+    return
+  }
+
+  // Playlist status has no time control field. A phone call reports playing as false.
+  if (status.timeControlStatus && status.timeControlStatus !== 'paused') {
     return
   }
 
@@ -151,27 +250,59 @@ function applyStatus(status: PlaybackUpdate) {
   playerState.playbackState = PlaybackState.Paused
 }
 
-audioPlayer.addListener('playbackStatusUpdate', (status) => {
+function onTrackChanged(event: { previousIndex: number, currentIndex: number }) {
+  const track = playerState.queue[event.currentIndex]
+
+  if (!track) {
+    return
+  }
+
+  // skipTo reports the index already stored, so only the lock screen needs a refresh.
+  if (event.currentIndex === playerState.queueIndex) {
+    updateLockScreen(track)
+
+    return
+  }
+
+  playerState.queueIndex = event.currentIndex
+  playerState.trackStep = stepBetween(event.previousIndex, event.currentIndex)
+  playerState.isLoadingTrack = true
+  playerState.track = track
+  playerState.position = startPosition
+  playerState.duration = track.duration
+  updateLockScreen(track)
+}
+
+audioPlaylist.addListener('playlistStatusUpdate', (status) => {
   applyStatus(status)
 })
 
+audioPlaylist.addListener('trackChanged', (event) => {
+  onTrackChanged(event)
+})
+
 export async function play() {
-  if (!playerState.track || playerState.queue.length === 0) {
+  const track = playerState.track
+
+  if (!track || playerState.queue.length === 0) {
+    releaseLockScreen()
+
     return
   }
 
   try {
-    // Background playback stays off so Expo Go can still open the app.
     await setAudioModeAsync({
       interruptionMode: 'doNotMix',
       playsInSilentMode: true,
+      shouldPlayInBackground: true,
     })
   } catch {
     return
   }
 
-  audioPlayer.play()
+  audioPlaylist.play()
   playerState.playbackState = PlaybackState.Playing
+  showLockScreen(track)
 }
 
 export function pause() {
@@ -179,7 +310,7 @@ export function pause() {
     return
   }
 
-  audioPlayer.pause()
+  audioPlaylist.pause()
   playerState.isLoadingTrack = false
   playerState.playbackState = PlaybackState.Paused
 }
@@ -187,7 +318,7 @@ export function pause() {
 export async function stop() {
   playerState.isLoadingTrack = false
   playerState.playbackState = PlaybackState.Stopped
-  audioPlayer.pause()
+  audioPlaylist.pause()
   await seek(startPosition)
 }
 
@@ -200,7 +331,7 @@ export async function seek(position: number) {
   const target = duration > 0 ? Math.min(duration, Math.max(startPosition, position)) : startPosition
 
   playerState.position = target
-  await audioPlayer.seekTo(target)
+  await audioPlaylist.seekTo(target)
 }
 
 export async function next() {
@@ -211,7 +342,9 @@ export async function next() {
     return
   }
 
-  await moveTo(index, TrackStep.Forward)
+  const isPlaying = playerState.playbackState === PlaybackState.Playing
+
+  await moveTo(index, TrackStep.Forward, PlaylistMove.Next, isPlaying)
 }
 
 export async function previous() {
@@ -221,7 +354,9 @@ export async function previous() {
     return
   }
 
-  await moveTo(playerState.queueIndex - 1, TrackStep.Back)
+  const isPlaying = playerState.playbackState === PlaybackState.Playing
+
+  await moveTo(playerState.queueIndex - 1, TrackStep.Back, PlaylistMove.Previous, isPlaying)
 }
 
 export async function playAt(index: number) {
@@ -229,8 +364,7 @@ export async function playAt(index: number) {
     return
   }
 
-  loadTrack(index, stepBetween(playerState.queueIndex, index))
-  await play()
+  await moveTo(index, stepBetween(playerState.queueIndex, index), PlaylistMove.Skip, true)
 }
 
 export async function playQueue(tracks: Track[], index: number, title: string, position = startPosition, sourceId = title) {
@@ -244,7 +378,8 @@ export async function playQueue(tracks: Track[], index: number, title: string, p
   playerState.queue = playerState.isShuffleOn ? [...tracks.slice(0, index + 1), ...shuffled(upcoming)] : [...tracks]
   playerState.queueTitle = title
   playerState.queueSourceId = sourceId
-  loadTrack(index, TrackStep.Jump)
+  publishTrack(index, TrackStep.Jump)
+  mirrorQueue(index)
 
   if (position > startPosition) {
     await seek(position)
@@ -273,6 +408,7 @@ export function toggleShuffle() {
     playerState.isShuffleOn = false
     playerState.queue = [...playerState.sourceQueue]
     playerState.queueIndex = Math.max(0, playerState.queue.findIndex((track) => track.id === current.id))
+    mirrorQueue(playerState.queueIndex)
 
     return
   }
@@ -282,16 +418,18 @@ export function toggleShuffle() {
 
   playerState.isShuffleOn = true
   playerState.queue = [...played, ...shuffled(upcoming)]
+  mirrorQueue(playerState.queueIndex)
 }
 
 export function toggleRepeat() {
   playerState.isRepeatOn = !playerState.isRepeatOn
+  audioPlaylist.loop = playerState.isRepeatOn ? 'all' : 'none'
 }
 
 export function setVolume(volume: number) {
   const level = Math.min(1, Math.max(0, volume))
 
-  audioPlayer.volume = level
+  audioPlaylist.volume = level
   playerState.volume = level
 }
 

@@ -26,6 +26,10 @@ describe('playerDataSource', () => {
     expect(playerState.isLoadingTrack).toBe(false)
   })
 
+  it('starts with the lock screen off', () => {
+    expect(playerState.isLockScreenActive).toBe(false)
+  })
+
   it('starts at full volume with shuffle, repeat and bookmarks off', () => {
     expect(playerState.volume).toBe(1)
     expect(playerState.isShuffleOn).toBe(false)

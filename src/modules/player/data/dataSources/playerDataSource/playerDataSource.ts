@@ -27,5 +27,6 @@ export const playerState = proxy({
   volume: fullVolume,
   isShuffleOn: false,
   isRepeatOn: false,
+  isLockScreenActive: false,
   bookmarks: [] as Bookmark[],
 })
