@@ -29,11 +29,16 @@ import { Platform } from 'react-native'
 
 export { libraryState }
 
+let libraryWatch: { remove: () => void } | undefined
+let ignoreWatchUntil = 0
+let hasPendingRefresh = false
+
 const recentAlbumCount = 4
 const recentBookmarkCount = 6
 const bitsPerByte = 8
 const bitsPerKilobit = 1000
 const currentTagsVersion = 1
+const ownWriteQuietMs = 500
 
 const byTitle = (first: { title: string }, second: { title: string }) => {
   return first.title.localeCompare(second.title)
@@ -361,11 +366,50 @@ async function entryFromFile(file: AudioFile, existing: LibraryEntry | undefined
   return entry
 }
 
+function stopLibraryWatch() {
+  if (!libraryWatch) {
+    return
+  }
+
+  libraryWatch.remove()
+  libraryWatch = undefined
+}
+
+function onLibraryChanged() {
+  if (Date.now() < ignoreWatchUntil) {
+    return
+  }
+
+  if (libraryState.isScanning) {
+    hasPendingRefresh = true
+
+    return
+  }
+
+  refreshLibrary().catch(() => {
+    return undefined
+  })
+}
+
+function watchLibrary() {
+  stopLibraryWatch()
+  ignoreWatchUntil = 0
+
+  const root = libraryRoot(libraryState.folderUri)
+
+  if (!root) {
+    return
+  }
+
+  libraryWatch = root.watch(onLibraryChanged)
+}
+
 export function loadLibrary() {
   const index = readLibraryIndex()
 
   libraryState.songs = index.entries.map(trackOf)
   libraryState.folderUri = index.folderUri
+  watchLibrary()
 }
 
 export async function refreshLibrary() {
@@ -374,6 +418,7 @@ export async function refreshLibrary() {
   }
 
   libraryState.isScanning = true
+  hasPendingRefresh = false
 
   try {
     const stored = readLibraryIndex()
@@ -410,12 +455,21 @@ export async function refreshLibrary() {
       nextIndex.folderUri = stored.folderUri
     }
 
+    // The index write sits in the watched folder, so its own echo must not scan again.
+    ignoreWatchUntil = Date.now() + ownWriteQuietMs
     writeLibraryIndex(nextIndex)
     libraryState.songs = nextEntries.map(trackOf)
     libraryState.folderUri = stored.folderUri
   } finally {
     libraryState.isScanning = false
   }
+
+  if (!hasPendingRefresh) {
+    return
+  }
+
+  hasPendingRefresh = false
+  await refreshLibrary()
 }
 
 export async function chooseLibraryFolder() {
@@ -433,5 +487,6 @@ export async function chooseLibraryFolder() {
     libraryState.folderUri = folderUri
   }
 
+  watchLibrary()
   await refreshLibrary()
 }

@@ -19,7 +19,7 @@ yarn ios
 
 On the iOS Simulator, copy audio files into the app's Documents folder. Files › On My iPhone › LiquidAmp is that folder. Open Library and the songs appear with their length. The app does not copy them again when they play.
 
-On an Android emulator, run `adb push song.mp3 /sdcard/Music/`, then tap the folder button in Library and pick Music. The song stays after a restart.
+On an Android emulator, run `adb push song.mp3 /sdcard/Music/`, then tap the folder button in Library and pick Music. The song stays after a restart. While the app is open, a song added or removed in that folder shows up without leaving Library.
 
 Supported files are mp3, m4a, aac, wav, aif, aiff, and flac. Title, artist, album, year, and cover come from the file's tags. A file without tags falls back to its name: `Artist - Title.mp3` becomes the artist and the title. Covers show in the library, the mini player, and the player. Full screen opens the cover, and a tap closes it. The deck shows the bitrate and the sample rate.
 
