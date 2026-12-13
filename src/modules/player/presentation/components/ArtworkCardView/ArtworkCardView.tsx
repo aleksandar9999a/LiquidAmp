@@ -2,11 +2,10 @@
 import { StyleSheet, View } from 'react-native'
 
 // Modules
-import { BlurredCoverView, CircleButtonView, CoverView, GlassSurfaceView, LabelView, SwapKind, SwapView, useTheme } from '@/core'
+import { BlurredCoverView, CircleButtonView, CoverView, GlassSurfaceView, LabelView, SwapKind, SwapView, useTheme, SymbolIconView } from '@/core'
 
 // Third-Party Libs
 import { useRouter } from 'expo-router'
-import { SymbolView } from 'expo-symbols'
 
 
 const expandIconSize = 15
@@ -51,7 +50,7 @@ export function ArtworkCardView({ expandLabel, seed, swapKind = SwapKind.Fade, t
         <CircleButtonView
           accessibilityLabel={expandLabel}
           icon={
-            <SymbolView
+            <SymbolIconView
               name="arrow.up.left.and.arrow.down.right"
               size={expandIconSize}
               tintColor={theme.color.text}

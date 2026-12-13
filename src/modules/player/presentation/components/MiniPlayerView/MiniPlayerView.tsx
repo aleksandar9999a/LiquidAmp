@@ -2,7 +2,7 @@
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
 // Modules
-import { CoverView, GlassSurfaceView, H5View, IconButtonView, LcdPanelView, PressableView, SevenSegmentView, SmallView, SwapKind, SwapView, coverSeedOf, useTheme } from '@/core'
+import { CoverView, GlassSurfaceView, H5View, IconButtonView, LcdPanelView, PressableView, SevenSegmentView, SmallView, SwapKind, SwapView, coverSeedOf, useTheme, SymbolIconView } from '@/core'
 
 // UI
 import { SpectrumBarsView } from '../SpectrumBarsView/SpectrumBarsView'
@@ -15,7 +15,6 @@ import { PlaybackState } from '../../../domain/types/playbackState/playbackState
 
 // Third-Party Libs
 import { useRouter } from 'expo-router'
-import { SymbolView } from 'expo-symbols'
 
 // Hooks
 import { usePlayer } from '../../hooks/usePlayer/usePlayer'
@@ -106,7 +105,7 @@ export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, un
         accessibilityLabel={isPlaying ? pauseLabel : playLabel}
         icon={
           <SwapView kind={SwapKind.Pop} swapKey={toggleIcon}>
-            <SymbolView
+            <SymbolIconView
               name={toggleIcon}
               size={buttonIconSize}
               tintColor={theme.color.text}
@@ -121,7 +120,7 @@ export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, un
         accessibilityLabel={nextLabel}
         disabled={!player.isNextEnabled}
         icon={
-          <SymbolView
+          <SymbolIconView
             name="forward.end.fill"
             size={buttonIconSize}
             tintColor={player.isNextEnabled ? theme.color.text : theme.color.textTertiary}

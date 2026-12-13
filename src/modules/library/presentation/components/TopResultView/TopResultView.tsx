@@ -2,10 +2,7 @@
 import { StyleSheet, View } from 'react-native'
 
 // Modules
-import { CircleButtonView, CoverView, GlassSurfaceView, H3View, MatchRange, MatchTextView, SmallView, useTheme } from '@/core'
-
-// Third-Party Libs
-import { SymbolView } from 'expo-symbols'
+import { CircleButtonView, CoverView, GlassSurfaceView, H3View, MatchRange, MatchTextView, SmallView, useTheme, SymbolIconView } from '@/core'
 
 
 const playIconSize = 18
@@ -43,7 +40,7 @@ export function TopResultView({ isRound, meta, onPlay, playLabel, seed, title, t
       <CircleButtonView
         accessibilityLabel={playLabel}
         icon={
-          <SymbolView
+          <SymbolIconView
             name="play.fill"
             size={playIconSize}
             tintColor={theme.color.amber}

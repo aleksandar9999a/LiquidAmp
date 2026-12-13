@@ -41,8 +41,8 @@ export function CoverScreen() {
 
 const styles = StyleSheet.create({
   cover: {
+    ...StyleSheet.absoluteFill,
     borderRadius: 0,
-    flex: 1,
   },
   screen: {
     backgroundColor: '#000000',

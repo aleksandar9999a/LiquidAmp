@@ -15,6 +15,7 @@ import { TrackStep } from '../../types/trackStep/trackStep'
 // Third-Party Libs
 import { AudioMetadata, AudioSource, createAudioPlayer, createAudioPlaylist, setAudioModeAsync } from 'expo-audio'
 import { File } from 'expo-file-system'
+import { PermissionsAndroid, Platform } from 'react-native'
 
 
 export { playerState }
@@ -22,6 +23,7 @@ export { playerState }
 const statusIntervalMs = 200
 const startPosition = 0
 const durationTimeoutMs = 8000
+const notificationPermissionSdk = 33
 const sessionSaveIntervalMs = 10000
 
 type PlaybackUpdate = {
@@ -45,6 +47,7 @@ const audioPlaylist = createAudioPlaylist({
 
 // A queue edit can report a pause or a new index while the same song keeps playing.
 let isAdjustingQueue = false
+let isLoadingQueue = false
 let sessionClock: ReturnType<typeof setInterval> | undefined
 
 function stopSessionClock() {
@@ -209,6 +212,8 @@ function publishTrack(index: number, step: TrackStep) {
 function mirrorQueue(index: number) {
   const isPlaying = playerState.playbackState === PlaybackState.Playing
 
+  isLoadingQueue = true
+
   // clear() reports paused. Ignore that while a playing queue is rebuilt.
   if (isPlaying) {
     playerState.isLoadingTrack = true
@@ -316,12 +321,27 @@ function finishTrack() {
 
 function editPlaylist(change: () => void) {
   isAdjustingQueue = true
+  isLoadingQueue = true
 
   try {
     change()
   } finally {
     isAdjustingQueue = false
   }
+}
+
+async function allowPlaybackNotification() {
+  if (Platform.OS !== 'android' || Platform.Version < notificationPermissionSdk) {
+    return
+  }
+
+  const alreadyGranted = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)
+
+  if (alreadyGranted) {
+    return
+  }
+
+  await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS)
 }
 
 function insertedAt(tracks: Track[], index: number, track: Track) {
@@ -355,6 +375,17 @@ function withoutTrack(tracks: Track[], track: Track) {
 function applyStatus(status: PlaybackUpdate) {
   if (isAdjustingQueue) {
     return
+  }
+
+  // Adding every song reports a finish or a new index before the chosen one is ready.
+  if (isLoadingQueue) {
+    if (status.didJustFinish) {
+      return
+    }
+
+    if (status.playing) {
+      isLoadingQueue = false
+    }
   }
 
   if (status.duration > 0) {
@@ -404,7 +435,7 @@ function applyStatus(status: PlaybackUpdate) {
 }
 
 function onTrackChanged(event: { previousIndex: number, currentIndex: number }) {
-  if (isAdjustingQueue) {
+  if (isAdjustingQueue || isLoadingQueue) {
     return
   }
 
@@ -449,6 +480,7 @@ export async function play() {
   }
 
   try {
+    await allowPlaybackNotification()
     await setAudioModeAsync({
       interruptionMode: 'doNotMix',
       playsInSilentMode: true,
@@ -465,6 +497,8 @@ export async function play() {
 }
 
 export function pause() {
+  isLoadingQueue = false
+
   if (playerState.playbackState !== PlaybackState.Playing) {
     return
   }
@@ -477,6 +511,7 @@ export function pause() {
 }
 
 export async function stop() {
+  isLoadingQueue = false
   stopSessionClock()
   playerState.isLoadingTrack = false
   playerState.playbackState = PlaybackState.Stopped

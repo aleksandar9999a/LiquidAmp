@@ -1,6 +1,6 @@
 // React
 import { ReactNode, useEffect, useState } from 'react'
-import { AccessibilityInfo, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
+import { AccessibilityInfo, Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
 // Types
 import { GlassMode } from '../../../domain/types/glassMode/glassMode'
@@ -91,9 +91,14 @@ function surfaceFill(kind: 'blur' | 'solid', mode: GlassMode, surface: GlassSurf
 
 export function GlassSurfaceView({ children, glassMode, interactive = false, style, surface, testID }: GlassSurfaceViewProps) {
   const theme = useTheme()
-  const [transparency, setTransparency] = useState(Transparency.Unknown)
+  const [transparency, setTransparency] = useState(Platform.OS === 'ios' ? Transparency.Unknown : Transparency.Full)
 
   useEffect(() => {
+    // Android has no liquid glass, and the late read was shifting every header.
+    if (Platform.OS !== 'ios') {
+      return
+    }
+
     let isCurrent = true
 
     async function readTransparency() {
@@ -162,6 +167,15 @@ export function GlassSurfaceView({ children, glassMode, interactive = false, sty
   }
 
   if (kind === 'blur') {
+    // A blur layer on every control is what makes Android feel late. The wall blurs on its own.
+    if (Platform.OS === 'android') {
+      return (
+        <View style={frameStyle} testID={testID}>
+          {children}
+        </View>
+      )
+    }
+
     return (
       <BlurView
         intensity={blurIntensity}

@@ -39,6 +39,7 @@ const bitsPerByte = 8
 const bitsPerKilobit = 1000
 const currentTagsVersion = 1
 const ownWriteQuietMs = 500
+const contentScheme = 'content://'
 
 const byTitle = (first: { title: string }, second: { title: string }) => {
   return first.title.localeCompare(second.title)
@@ -397,11 +398,16 @@ function watchLibrary() {
 
   const root = libraryRoot(libraryState.folderUri)
 
-  if (!root) {
+  // expo-file-system rejects a content URI, and that throw runs at startup.
+  if (!root || root.uri.startsWith(contentScheme)) {
     return
   }
 
-  libraryWatch = root.watch(onLibraryChanged)
+  try {
+    libraryWatch = root.watch(onLibraryChanged)
+  } catch {
+    libraryWatch = undefined
+  }
 }
 
 export function loadLibrary() {

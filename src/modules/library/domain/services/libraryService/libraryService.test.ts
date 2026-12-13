@@ -5,7 +5,7 @@ import { Track } from '@/core'
 import { playerCalls, resetPlayback, setProbeDuration } from '../../../../player/domain/services/playerService/playerServiceMock'
 
 // DataSources
-import { clearLibraryFiles, dropLibraryFile, droppedWatchPaths, emitLibraryWatch, fileOpenCount, seedLibraryBytes, seedLibraryFile, setPickedDirectory, watchedPaths } from '../../../data/dataSources/libraryFolderDataSource/libraryFolderMock'
+import { clearLibraryFiles, dropLibraryFile, emitLibraryWatch, fileOpenCount, seedLibraryBytes, seedLibraryFile, setPickedDirectory, watchedPaths } from '../../../data/dataSources/libraryFolderDataSource/libraryFolderMock'
 import { readLibraryIndex, writeLibraryIndex } from '../../../data/dataSources/libraryIndexDataSource/libraryIndexDataSource'
 
 // Services
@@ -440,19 +440,14 @@ describe('libraryService', () => {
     expect(watchedPaths()).toEqual([])
   })
 
-  it('replaces the watch when the folder changes', async () => {
+  it('does not watch an Android content folder', () => {
     jest.replaceProperty(Platform, 'OS', 'android')
-    setPickedDirectory('content://music')
+    writeLibraryIndex({ entries: [], folderUri: 'content://music' })
 
-    await chooseLibraryFolder()
+    loadLibrary()
 
-    expect(watchedPaths()).toEqual(['content://music'])
-
-    setPickedDirectory('content://other')
-    await chooseLibraryFolder()
-
-    expect(droppedWatchPaths()).toContain('content://music')
-    expect(watchedPaths()).toEqual(['content://other'])
+    expect(watchedPaths()).toEqual([])
+    expect(libraryState.folderUri).toBe('content://music')
   })
 
   it('ignores the watch event from saving the index', async () => {

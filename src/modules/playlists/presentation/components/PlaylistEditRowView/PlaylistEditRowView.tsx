@@ -2,10 +2,7 @@
 import { StyleSheet, View } from 'react-native'
 
 // Modules
-import { IconButtonView, LcdTextView, useTheme } from '@/core'
-
-// Third-Party Libs
-import { SymbolView } from 'expo-symbols'
+import { IconButtonView, LcdTextView, useTheme, SymbolIconView } from '@/core'
 
 
 const iconSize = 16
@@ -56,7 +53,7 @@ export function PlaylistEditRowView({ artist, hasDivider, index, isFirst, isLast
         accessibilityLabel={moveUpLabel}
         disabled={isFirst}
         icon={
-          <SymbolView
+          <SymbolIconView
             name="chevron.up"
             size={iconSize}
             tintColor={moveUpColor}
@@ -69,7 +66,7 @@ export function PlaylistEditRowView({ artist, hasDivider, index, isFirst, isLast
         accessibilityLabel={moveDownLabel}
         disabled={isLast}
         icon={
-          <SymbolView
+          <SymbolIconView
             name="chevron.down"
             size={iconSize}
             tintColor={moveDownColor}
@@ -81,7 +78,7 @@ export function PlaylistEditRowView({ artist, hasDivider, index, isFirst, isLast
       <IconButtonView
         accessibilityLabel={removeLabel}
         icon={
-          <SymbolView
+          <SymbolIconView
             name="xmark"
             size={iconSize}
             tintColor={theme.color.text}

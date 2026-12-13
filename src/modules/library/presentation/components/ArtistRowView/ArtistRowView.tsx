@@ -2,10 +2,7 @@
 import { StyleSheet, View } from 'react-native'
 
 // Modules
-import { CoverView, H5View, MatchRange, MatchTextView, PressableView, SmallView, useTheme } from '@/core'
-
-// Third-Party Libs
-import { SymbolView } from 'expo-symbols'
+import { CoverView, H5View, MatchRange, MatchTextView, PressableView, SmallView, useTheme, SymbolIconView } from '@/core'
 
 
 const playIconSize = 14
@@ -47,7 +44,7 @@ export function ArtistRowView({ coverSeed, hasDivider, meta, name, nameRanges = 
         <SmallView numberOfLines={1} style={{ color: theme.color.textSecondary }}>{meta}</SmallView>
       </View>
 
-      <SymbolView
+      <SymbolIconView
         name="play.fill"
         size={playIconSize}
         tintColor={theme.color.amber}

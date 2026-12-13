@@ -10,7 +10,7 @@ Each module has `data/`, `domain/`, and `presentation/`. `index.ts` at the modul
 | --- | --- |
 | `core` | Theme, glass, type roles, motion, generated covers, walls, and the English and Bulgarian dictionaries |
 | `player` | Playback, the queue, bookmarks, the player screen, the mini player, and the tab bar |
-| `library` | The local song index, the folder scan, tags and cached covers, search, and the library and search screens. Albums and artists are built from the songs. While the app is open, the library watches the music folder |
+| `library` | The local song index, the folder scan, tags and cached covers, search, and the library and search screens. Albums and artists are built from the songs. While the app is open, iOS watches the documents folder. An Android content folder is not watched, because that call throws. Library refreshes when its tab gains focus |
 | `playlists` | Playlists and the playlist screens |
 
 A type that more than one module needs lives in `core/domain/types/`. `Track` is one of them.

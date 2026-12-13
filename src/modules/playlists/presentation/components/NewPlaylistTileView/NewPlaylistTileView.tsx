@@ -2,10 +2,7 @@
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
 // Modules
-import { GlassSurfaceView, H5View, PressableView, SmallView, useTheme } from '@/core'
-
-// Third-Party Libs
-import { SymbolView } from 'expo-symbols'
+import { GlassSurfaceView, H5View, PressableView, SmallView, useTheme, SymbolIconView } from '@/core'
 
 
 const plusIconSize = 22
@@ -28,7 +25,7 @@ export function NewPlaylistTileView({ onPress, style, subtitle, title }: NewPlay
     >
       <GlassSurfaceView style={styles.tile}>
         <View style={[styles.plus, { borderColor: theme.color.amberGlow }]}>
-          <SymbolView
+          <SymbolIconView
             name="plus"
             size={plusIconSize}
             tintColor={theme.color.amber}

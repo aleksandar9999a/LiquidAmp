@@ -2,10 +2,7 @@
 import { StyleSheet, View } from 'react-native'
 
 // Modules
-import { LcdTextView, MatchRange, MatchTextView, PressableView, useTheme } from '@/core'
-
-// Third-Party Libs
-import { SymbolView } from 'expo-symbols'
+import { LcdTextView, MatchRange, MatchTextView, PressableView, useTheme, SymbolIconView } from '@/core'
 
 
 const currentIconSize = 11
@@ -64,7 +61,7 @@ export function SongRowView({ artist, artistRanges = [], durationText, hasDivide
       <View style={styles.number}>
         {isCurrent
           ? (
-            <SymbolView
+            <SymbolIconView
               name="play.fill"
               size={currentIconSize}
               tintColor={currentColor}

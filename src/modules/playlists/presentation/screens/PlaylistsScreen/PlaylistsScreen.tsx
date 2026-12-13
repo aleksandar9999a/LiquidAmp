@@ -2,7 +2,7 @@
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 // Modules
-import { BottomScrimView, CircleButtonView, EntranceView, PView, SectionHeaderView, TitleBarView, TopBarView, WallName, WallView, pluralize, useLocalization, useTheme } from '@/core'
+import { BottomScrimView, CircleButtonView, EntranceView, PView, SectionHeaderView, TitleBarView, TopBarView, WallName, WallView, pluralize, useLocalization, useTheme, SymbolIconView } from '@/core'
 import { MiniPlayerView, PlaybackState, formatTime, padTime, usePlayer, useSpectrum } from '@/player'
 
 // UI
@@ -15,7 +15,6 @@ import { PlaylistSort } from '../../../domain/types/playlistSort/playlistSort'
 
 // Third-Party Libs
 import { useIsFocused, useRouter } from 'expo-router'
-import { SymbolView } from 'expo-symbols'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 // Hooks
@@ -83,7 +82,7 @@ export function PlaylistsScreen() {
             <CircleButtonView
               accessibilityLabel={dict.newPlaylist}
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="plus"
                   size={circleIconSize}
                   tintColor={theme.color.text}

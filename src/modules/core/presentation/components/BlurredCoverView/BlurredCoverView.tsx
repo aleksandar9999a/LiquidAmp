@@ -1,4 +1,5 @@
 // React
+import { ComponentRef, useRef } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 // UI
@@ -9,13 +10,14 @@ import { SwapView } from '../SwapView/SwapView'
 import { GlassMode } from '../../../domain/types/glassMode/glassMode'
 
 // Third-Party Libs
-import { BlurView } from 'expo-blur'
+import { BlurTargetView, BlurView } from 'expo-blur'
 
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
 
 const blurIntensity = 90
+const blurReductionFactor = 1
 
 type BlurredCoverViewProps = {
   seed: string
@@ -24,6 +26,7 @@ type BlurredCoverViewProps = {
 
 export function BlurredCoverView({ seed, uri }: BlurredCoverViewProps) {
   const theme = useTheme()
+  const blurTarget = useRef<ComponentRef<typeof View>>(null)
 
   // Reduce Transparency keeps the opaque look, so the blurred art drops out.
   if (theme.glassMode === GlassMode.Solid) {
@@ -32,15 +35,20 @@ export function BlurredCoverView({ seed, uri }: BlurredCoverViewProps) {
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <SwapView swapKey={uri ?? seed} style={StyleSheet.absoluteFill}>
-        <CoverView
-          seed={seed}
-          style={styles.art}
-          uri={uri}
-        />
-      </SwapView>
+      <BlurTargetView ref={blurTarget} style={StyleSheet.absoluteFill}>
+        <SwapView swapKey={uri ?? seed} style={StyleSheet.absoluteFill}>
+          <CoverView
+            seed={seed}
+            style={styles.art}
+            uri={uri}
+          />
+        </SwapView>
+      </BlurTargetView>
 
       <BlurView
+        blurMethod="dimezisBlurView"
+        blurReductionFactor={blurReductionFactor}
+        blurTarget={blurTarget}
         intensity={blurIntensity}
         style={StyleSheet.absoluteFill}
         tint="dark"

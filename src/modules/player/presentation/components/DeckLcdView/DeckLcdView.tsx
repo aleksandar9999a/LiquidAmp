@@ -2,13 +2,12 @@
 import { StyleSheet, View } from 'react-native'
 
 // Modules
-import { LcdPanelView, LcdTextView, MarqueeView, PressableView, SevenSegmentView, useTheme } from '@/core'
+import { LcdPanelView, LcdTextView, MarqueeView, PressableView, SevenSegmentView, SymbolIconView, useTheme } from '@/core'
 
 // UI
 import { SpectrumBarsView } from '../SpectrumBarsView/SpectrumBarsView'
 
 // Third-Party Libs
-import { SymbolView } from 'expo-symbols'
 import { SharedValue } from 'react-native-reanimated'
 
 
@@ -53,7 +52,7 @@ export function DeckLcdView({ bitrateText, bookmarkText, isScrolling, isStereo, 
           style={styles.time}
         >
           <View style={[styles.stateIcon, { shadowColor: theme.color.lcd }]}>
-            <SymbolView
+            <SymbolIconView
               name={stateIcon}
               size={stateIconSize}
               tintColor={theme.color.lcd}

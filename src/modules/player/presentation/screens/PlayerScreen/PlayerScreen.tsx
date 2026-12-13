@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Alert, StyleSheet, View } from 'react-native'
 
 // Modules
-import { ArtworkWallView, BottomScrimView, ChipView, CircleButtonView, EntranceView, GlassSurfaceView, SwapKind, TitleBarView, TopBarView, TransportButtonView, coverSeedOf, useLocalization, useTheme } from '@/core'
+import { ArtworkWallView, BottomScrimView, ChipView, CircleButtonView, EntranceView, GlassSurfaceView, SwapKind, SymbolIconView, SymbolName, TitleBarView, TopBarView, TransportButtonView, coverSeedOf, useLocalization, useTheme } from '@/core'
 
 // UI
 import { ArtworkCardView } from '../../components/ArtworkCardView/ArtworkCardView'
@@ -24,7 +24,6 @@ import { TrackStep } from '../../../domain/types/trackStep/trackStep'
 
 // Third-Party Libs
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
-import { SFSymbol, SymbolView } from 'expo-symbols'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -204,9 +203,9 @@ export function PlayerScreen() {
     ])
   }
 
-  function transportIcon(name: SFSymbol) {
+  function transportIcon(name: SymbolName) {
     return (
-      <SymbolView
+      <SymbolIconView
         name={name}
         size={transportIconSize}
         tintColor={theme.color.text}
@@ -247,7 +246,7 @@ export function PlayerScreen() {
             <TopBarView>
               <TitleBarView
                 icon={
-                  <SymbolView
+                  <SymbolIconView
                     name="bolt.fill"
                     size={brandIconSize}
                     tintColor={theme.color.amber}
@@ -259,7 +258,7 @@ export function PlayerScreen() {
               <CircleButtonView
                 accessibilityLabel={localization.dict.more}
                 icon={
-                  <SymbolView
+                  <SymbolIconView
                     name="ellipsis"
                     size={circleIconSize}
                     tintColor={theme.color.text}
@@ -298,10 +297,10 @@ export function PlayerScreen() {
                     isScrolling={isPlaying}
                     isStereo={(track?.channels ?? 2) > 1}
                     levels={spectrum.levels}
+                    peaks={spectrum.peaks}
                     marqueeText={marqueeLine}
                     monoLabel={localization.dict.mono}
                     onTimePress={handleTimePress}
-                    peaks={spectrum.peaks}
                     sampleRateText={track?.sampleRate ? `${Math.round(track.sampleRate / kilohertz)}` : unknownValue}
                     stateIcon={stateIconByPlayback[player.playbackState]}
                     stereoLabel={localization.dict.stereo}
@@ -378,7 +377,7 @@ export function PlayerScreen() {
                     <ChipView
                       disabled={!hasTrack}
                       icon={
-                        <SymbolView
+                        <SymbolIconView
                           name="bookmark.fill"
                           size={markIconSize}
                           tintColor={theme.color.amber}

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useSharedValue } from 'react-native-reanimated'
 
 
-const frameMs = 66
+const frameMs = 32
 const millisecondsPerSecond = 1000
 const levelFall = 0.06
 const peakFall = 0.012
