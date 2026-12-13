@@ -13,4 +13,11 @@ describe('app config', () => {
     expect(icon.backgroundColor).toBe('#14151F')
     expect('backgroundImage' in icon).toBe(false)
   })
+
+  it('shares the documents folder in Files', () => {
+    const infoPlist = app.expo.ios.infoPlist
+
+    expect(infoPlist.UIFileSharingEnabled).toBe(true)
+    expect(infoPlist.LSSupportsOpeningDocumentsInPlace).toBe(true)
+  })
 })

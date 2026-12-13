@@ -3,8 +3,8 @@ import { clearBookmarkFiles, replaceBookmarksFile, storedBookmarks } from '../..
 import { bundledSource, bundledTracks } from '../../../data/dataSources/playerDataSource/playerDataSource'
 
 // Services
-import { emitPlaybackStatus, playerCalls, resetPlayback } from './playerServiceMock'
-import { addBookmark, loadBookmarks, next, pause, play, playAt, playerState, playQueue, playShuffled, previous, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
+import { emitPlaybackStatus, playerCalls, resetPlayback, setProbeDuration } from './playerServiceMock'
+import { addBookmark, durationOf, loadBookmarks, next, pause, play, playAt, playerState, playQueue, playShuffled, previous, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
 
 // Types
 import { PlaybackState } from '../../types/playbackState/playbackState'
@@ -19,6 +19,9 @@ const thirdId = 'signal-fade'
 const lastIndex = 2
 const markTime = 1_765_000_000_000
 const libraryTitle = 'Library'
+const durationTimeoutMs = 8000
+const probeDuration = 12
+const probeUri = 'file:///song.mp3'
 
 jest.mock('expo-audio', () => {
   const mock = jest.requireActual('./playerServiceMock')
@@ -61,6 +64,7 @@ describe('playerService', () => {
   })
 
   afterEach(() => {
+    jest.useRealTimers()
     jest.restoreAllMocks()
   })
 
@@ -596,5 +600,52 @@ describe('playerService', () => {
     loadBookmarks()
 
     expect(playerState.bookmarks).toEqual([drop])
+  })
+
+  it('reads the duration of a file', async () => {
+    jest.useFakeTimers()
+    setProbeDuration(probeUri, probeDuration)
+    const pending = durationOf(probeUri)
+
+    await jest.advanceTimersByTimeAsync(durationTimeoutMs)
+
+    await expect(pending).resolves.toBe(probeDuration)
+  })
+
+  it('returns undefined after the timeout', async () => {
+    jest.useFakeTimers()
+    const pending = durationOf('file:///missing.mp3')
+
+    await jest.advanceTimersByTimeAsync(durationTimeoutMs)
+
+    await expect(pending).resolves.toBeUndefined()
+  })
+
+  it('removes the probe player', async () => {
+    jest.useFakeTimers()
+    setProbeDuration(probeUri, probeDuration)
+    const pending = durationOf(probeUri)
+
+    await jest.advanceTimersByTimeAsync(durationTimeoutMs)
+    await pending
+
+    expect(playerCalls().removeCount).toBe(1)
+  })
+
+  it('leaves playerState alone', async () => {
+    jest.useFakeTimers()
+    const trackId = playerState.track.id
+    const position = playerState.position
+    const playbackState = playerState.playbackState
+
+    setProbeDuration(probeUri, probeDuration)
+    const pending = durationOf(probeUri)
+
+    await jest.advanceTimersByTimeAsync(durationTimeoutMs)
+    await pending
+
+    expect(playerState.track.id).toBe(trackId)
+    expect(playerState.position).toBe(position)
+    expect(playerState.playbackState).toBe(playbackState)
   })
 })

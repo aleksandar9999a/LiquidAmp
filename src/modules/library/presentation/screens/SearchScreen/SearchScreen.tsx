@@ -84,7 +84,7 @@ export function SearchScreen() {
       ranges: topResult.hit.titleRanges,
       seed: coverSeedOf(song),
       isRound: false,
-      meta: `${dict.song} · ${song.artist}`,
+      meta: `${dict.song} · ${song.artist ? song.artist : dict.unknownArtist}`,
     }
   }
 
@@ -199,7 +199,7 @@ export function SearchScreen() {
             {results.songs.map((hit, index) => (
               <ReflowView key={hit.song.id}>
                 <SongRowView
-                  artist={hit.song.artist}
+                  artist={hit.song.artist ? hit.song.artist : dict.unknownArtist}
                   artistRanges={hit.artistRanges}
                   durationText={formatTime(hit.song.duration)}
                   hasDivider={index > 0}
@@ -300,7 +300,7 @@ export function SearchScreen() {
                   onPress={handleMarkPress}
                   progress={hit.pad.track.duration > 0 ? hit.pad.bookmark.position / hit.pad.track.duration : 0}
                   seed={coverSeedOf(hit.pad.track)}
-                  subtitle={`${hit.pad.track.title} · ${hit.pad.track.artist}`}
+                  subtitle={`${hit.pad.track.title} · ${hit.pad.track.artist ? hit.pad.track.artist : dict.unknownArtist}`}
                   timeText={formatTime(hit.pad.bookmark.position)}
                 />
               </ReflowView>
@@ -426,6 +426,7 @@ export function SearchScreen() {
           pauseLabel={dict.pause}
           playLabel={dict.play}
           style={styles.miniPlayer}
+          unknownArtistLabel={dict.unknownArtist}
         />
       </SafeAreaView>
     </View>

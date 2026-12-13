@@ -1,5 +1,5 @@
 // Services
-import { albumsAtoZ, artistsOf, bookmarkPads, libraryState, recentAlbums, searchLibrary, songsAtoZ, songsOfAlbum, songsOfArtist } from '../../../domain/services/libraryService/libraryService'
+import { albumsAtoZ, artistsOf, bookmarkPads, chooseLibraryFolder, libraryState, recentAlbums, refreshLibrary, searchLibrary, songsAtoZ, songsOfAlbum, songsOfArtist } from '../../../domain/services/libraryService/libraryService'
 
 // Third-Party Libs
 import { useSnapshot } from 'valtio'
@@ -16,8 +16,24 @@ export function useLibrary() {
     return songsOfArtist(snap.songs, artist)
   }
 
+  function handleRefresh() {
+    refreshLibrary().catch(() => {
+      return undefined
+    })
+  }
+
+  function handleChooseFolder() {
+    chooseLibraryFolder().catch(() => {
+      return undefined
+    })
+  }
+
   return {
-    songs: songsAtoZ(snap.songs),
+    songs: songsAtoZ([...snap.songs, ...snap.localSongs]),
+    hasLocalSongs: snap.localSongs.length > 0,
+    isScanning: snap.isScanning,
+    refresh: handleRefresh,
+    chooseFolder: handleChooseFolder,
     albums: albumsAtoZ(snap.albums),
     recentAlbums: recentAlbums(snap.albums),
     artists: artistsOf(snap.songs),

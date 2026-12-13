@@ -1,6 +1,6 @@
 // React
-import { ReactNode, useState } from 'react'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { ReactNode, useEffect, useState } from 'react'
+import { Platform, ScrollView, StyleSheet, View } from 'react-native'
 
 // Modules
 import { BottomScrimView, CircleButtonView, EntranceView, GlassPillView, GlassSurfaceView, H6View, LcdPanelView, PressableView, PView, SectionHeaderView, SegmentButtonView, SegmentIndicatorView, TitleBarView, TopBarView, WallName, WallView, coverSeedOf, pluralize, useLocalization, useTheme } from '@/core'
@@ -43,6 +43,8 @@ export function LibraryScreen() {
   const [segment, setSegment] = useState(LibrarySegment.Songs)
   const [filter, setFilter] = useState(BookmarkFilter.All)
   const dict = localization.dict
+  const addMusicHint = Platform.OS === 'android' ? dict.addMusicHintAndroid : dict.addMusicHintIos
+  const songsTitle = library.isScanning ? dict.scanning : `${dict.songs} · ${library.songs.length}`
   const pads = library.bookmarkPads(player.allBookmarks, library.songs, player.track.id, filter)
   const allPadCount = library.bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.All).length
   const livePadCount = library.bookmarkPads(player.allBookmarks, library.songs, player.track.id, BookmarkFilter.NowPlaying).length
@@ -74,6 +76,19 @@ export function LibraryScreen() {
   function handleRecentFilter() {
     setFilter(BookmarkFilter.Recent)
   }
+
+  function handleAddFiles() {
+    library.chooseFolder()
+  }
+
+  useEffect(() => {
+    if (!isFocused) {
+      return
+    }
+
+    library.refresh()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh is a new function every render, and depending on it would scan again on each pass.
+  }, [isFocused])
 
   function handleSongPress(index: number) {
     player.playQueue(library.songs, index, dict.library)
@@ -117,13 +132,13 @@ export function LibraryScreen() {
         </EntranceView>
 
         <EntranceView index={1} isShown={isFocused}>
-          <SectionHeaderView link={dict.aToZ} title={`${dict.songs} · ${library.songs.length}`} />
+          <SectionHeaderView link={dict.aToZ} title={songsTitle} />
 
           <LcdPanelView style={styles.songList}>
             {library.songs.map((song, index) => (
               <SongRowView
                 key={song.id}
-                artist={song.artist}
+                artist={song.artist ? song.artist : dict.unknownArtist}
                 durationText={formatTime(song.duration)}
                 hasDivider={index > 0}
                 index={index}
@@ -134,6 +149,13 @@ export function LibraryScreen() {
               />
             ))}
           </LcdPanelView>
+
+          {library.hasLocalSongs
+            ? null
+            : (
+              <PView style={[styles.empty, { color: theme.color.textSecondary }]}>{addMusicHint}</PView>
+            )
+          }
         </EntranceView>
       </View>
     )
@@ -237,7 +259,7 @@ export function LibraryScreen() {
                     onPress={handlePadPress}
                     progress={pad.track.duration > 0 ? pad.bookmark.position / pad.track.duration : 0}
                     seed={coverSeedOf(pad.track)}
-                    subtitle={`${pad.track.title} · ${pad.track.artist}`}
+                    subtitle={`${pad.track.title} · ${pad.track.artist ? pad.track.artist : dict.unknownArtist}`}
                     timeText={formatTime(pad.bookmark.position)}
                   />
                 </EntranceView>
@@ -275,6 +297,7 @@ export function LibraryScreen() {
                     tintColor={theme.color.text}
                   />
                 }
+                onPress={handleAddFiles}
               />
             </TopBarView>
 
@@ -330,6 +353,7 @@ export function LibraryScreen() {
           pauseLabel={dict.pause}
           playLabel={dict.play}
           style={styles.miniPlayer}
+          unknownArtistLabel={dict.unknownArtist}
         />
       </SafeAreaView>
     </View>

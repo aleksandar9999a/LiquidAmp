@@ -174,7 +174,7 @@ The existing data source tests pass after the mock update.
 
 ## 3. Local library
 
-Status: not started
+Status: done
 Branch: `feature/local-library`
 Depends on: task 2
 
