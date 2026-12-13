@@ -12,6 +12,7 @@
       "icon": "./assets/images/icon.png"
     },
     "android": {
+      "package": "com.alexandertodorov.liquidamp",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -21,6 +22,7 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
+      "expo-dev-client",
       "expo-router",
       [
         "expo-splash-screen",

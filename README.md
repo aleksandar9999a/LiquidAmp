@@ -6,14 +6,14 @@ The library and the playlists are a demo catalog. Playback uses three bundled to
 
 ## Run
 
-Install dependencies with Yarn, then start Expo. Open the result in Expo Go, or in an iOS or Android simulator.
+Install dependencies with Yarn. `yarn ios` and `yarn android` build the committed native projects, install LiquidAmp, and start Metro. Later JavaScript changes reload through Metro in that installed app.
 
 ```sh
 yarn
-yarn start
+yarn ios
 ```
 
-`yarn ios` and `yarn android` start the same server and open a simulator.
+`yarn android` does the same for an Android emulator. `yarn start` opens Metro for a development build that is already installed.
 
 ## Checks
 
