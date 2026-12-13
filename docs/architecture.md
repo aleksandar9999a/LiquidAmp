@@ -10,7 +10,7 @@ Each module has `data/`, `domain/`, and `presentation/`. `index.ts` at the modul
 | --- | --- |
 | `core` | Theme, glass, type roles, motion, generated covers, walls, and the English and Bulgarian dictionaries |
 | `player` | Playback, the queue, bookmarks, the player screen, the mini player, and the tab bar |
-| `library` | The local song index, the folder scan, tags and cached covers, search, and the library and search screens. Albums and artists are built from the songs |
+| `library` | The local song index, the folder scan, tags and cached covers, search, and the library and search screens. Albums and artists are built from the songs. While the app is open, the library watches the music folder |
 | `playlists` | Playlists and the playlist screens |
 
 A type that more than one module needs lives in `core/domain/types/`. `Track` is one of them.
@@ -79,7 +79,7 @@ These files live in `Documents/.liquidamp/`:
 - `theme.json` stores the glass mode.
 - `localization.json` stores the chosen language.
 - `bookmarks.json` stores bookmarks. Deleting a bookmark from the library writes the file again.
-- `library.json` stores the local song index. On Android it also stores the picked folder URI. Each entry keeps the tags version and, when the file has a cover, the artwork file name.
+- `library.json` stores the local song index. On Android it also stores the picked folder URI. Each entry keeps the tags version and, when the file has a cover, the artwork file name. While the app is open, a change in the music folder refreshes the index. The save of that index does not start another scan.
 - `playlists.json` stores each playlist as a name and a list of song ids. The app resolves those ids against the library when it shows the playlist, and skips a song whose file is gone.
 - `session.json` stores the playing queue, the unshuffled queue, the index, the position, the volume, shuffle, and repeat. Launch restores them paused. Song ids are stored without a file URI, and the URI is rebuilt on load. A missing file is skipped.
 

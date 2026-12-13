@@ -5,7 +5,7 @@ import { Track } from '@/core'
 import { playerCalls, resetPlayback, setProbeDuration } from '../../../../player/domain/services/playerService/playerServiceMock'
 
 // DataSources
-import { clearLibraryFiles, dropLibraryFile, fileOpenCount, seedLibraryBytes, seedLibraryFile, setPickedDirectory } from '../../../data/dataSources/libraryFolderDataSource/libraryFolderMock'
+import { clearLibraryFiles, dropLibraryFile, droppedWatchPaths, emitLibraryWatch, fileOpenCount, seedLibraryBytes, seedLibraryFile, setPickedDirectory, watchedPaths } from '../../../data/dataSources/libraryFolderDataSource/libraryFolderMock'
 import { readLibraryIndex, writeLibraryIndex } from '../../../data/dataSources/libraryIndexDataSource/libraryIndexDataSource'
 
 // Services
@@ -418,6 +418,69 @@ describe('libraryService', () => {
 
     expect(playerCalls().createdSources).toHaveLength(0)
     expect(libraryState.songs[0]?.duration).toBe(knownSong.duration)
+  })
+
+  it('refreshes when the folder changes', async () => {
+    jest.useFakeTimers()
+    loadLibrary()
+    seedLibraryFile(songUri, songSize)
+    setProbeDuration(songUri, drive.duration)
+
+    emitLibraryWatch('document')
+    await jest.advanceTimersByTimeAsync(durationTimeoutMs)
+
+    expect(libraryState.songs[0]?.id).toBe(songPath)
+  })
+
+  it('does not watch on Android before a folder is picked', () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+
+    loadLibrary()
+
+    expect(watchedPaths()).toEqual([])
+  })
+
+  it('replaces the watch when the folder changes', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+    setPickedDirectory('content://music')
+
+    await chooseLibraryFolder()
+
+    expect(watchedPaths()).toEqual(['content://music'])
+
+    setPickedDirectory('content://other')
+    await chooseLibraryFolder()
+
+    expect(droppedWatchPaths()).toContain('content://music')
+    expect(watchedPaths()).toEqual(['content://other'])
+  })
+
+  it('ignores the watch event from saving the index', async () => {
+    loadLibrary()
+    writeLibraryIndex({ entries: [knownSong] })
+    seedLibraryFile(songUri, songSize)
+
+    await refreshLibrary()
+    seedLibraryFile('document/Ada - Extra.mp3', songSize)
+    setProbeDuration('document/Ada - Extra.mp3', drive.duration)
+    emitLibraryWatch('document')
+
+    expect(playerCalls().createdSources).toHaveLength(0)
+  })
+
+  it('refreshes once more when a change arrives during a scan', async () => {
+    jest.useFakeTimers()
+    seedLibraryFile(songUri, songSize)
+    setProbeDuration(songUri, drive.duration)
+    loadLibrary()
+    const pending = refreshLibrary()
+
+    seedLibraryFile('document/Ada - Later.mp3', songSize)
+    setProbeDuration('document/Ada - Later.mp3', drive.duration)
+    emitLibraryWatch('document')
+    await settle(pending)
+
+    expect(libraryState.songs.map((song) => song.id).sort()).toEqual(['Ada - Later.mp3', songPath])
   })
 
   it('does not start a second scan while one runs', async () => {

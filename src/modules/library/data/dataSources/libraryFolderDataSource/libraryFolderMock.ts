@@ -10,6 +10,11 @@ const entries = new Map<string, StoredEntry>()
 let pickedUri = ''
 let openedHandles = 0
 
+type WatchCallback = () => void
+
+const watchers = new Map<string, Set<WatchCallback>>()
+const removedWatchPaths: string[] = []
+
 function joinPath(parts: unknown[]) {
   return parts.map((part) => String(part)).join('/')
 }
@@ -174,6 +179,25 @@ class MockDirectory {
     entries.set(this.path, { isDirectory: true, size: 0, contents: '' })
   }
 
+  watch(callback: WatchCallback) {
+    const path = this.path
+    const current = watchers.get(path) ?? new Set<WatchCallback>()
+
+    current.add(callback)
+    watchers.set(path, current)
+
+    return {
+      remove: () => {
+        current.delete(callback)
+        removedWatchPaths.push(path)
+
+        if (current.size === 0) {
+          watchers.delete(path)
+        }
+      },
+    }
+  }
+
   list() {
     const prefix = `${this.path}/`
     const names = new Set<string>()
@@ -225,8 +249,30 @@ export function libraryFolderModule() {
 
 export function clearLibraryFiles() {
   entries.clear()
+  watchers.clear()
+  removedWatchPaths.length = 0
   pickedUri = ''
   openedHandles = 0
+}
+
+export function emitLibraryWatch(path: string) {
+  const current = watchers.get(path)
+
+  if (!current) {
+    return
+  }
+
+  for (const callback of current) {
+    callback()
+  }
+}
+
+export function watchedPaths() {
+  return [...watchers.keys()]
+}
+
+export function droppedWatchPaths() {
+  return [...removedWatchPaths]
 }
 
 export function fileOpenCount() {
