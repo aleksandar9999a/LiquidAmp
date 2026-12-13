@@ -51,6 +51,7 @@ export const bulgarian: Localization = {
     moveUp: 'Нагоре',
     newPlaylist: 'Нов плейлист',
     newPlaylistHint: 'От файлове или библиотеката',
+    newest: 'Най-нови',
     next: 'Напред',
     noAlbums: 'Албумите се появяват, когато песните имат тагове за албум',
     noArtists: 'Изпълнителите се появяват, когато песните имат тагове за изпълнител',

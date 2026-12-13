@@ -5,7 +5,7 @@ import { Track } from '@/core'
 import { libraryState } from '../../../domain/services/libraryService/libraryService'
 
 // Third-Party Libs
-import { renderHook } from '@testing-library/react-native'
+import { act, renderHook } from '@testing-library/react-native'
 
 // Hooks
 import { useLibrary } from './useLibrary'
@@ -64,6 +64,31 @@ describe('useLibrary', () => {
     libraryState.songs = [bravo, alpha]
     const { result } = await renderHook(() => useLibrary())
 
+    expect(result.current.songs.map((song) => song.title)).toEqual(['Alpha', 'Bravo'])
+  })
+
+  it('puts the newest song first after the order changes', async () => {
+    libraryState.songs = [bravo, alpha]
+    const { result } = await renderHook(() => useLibrary())
+
+    await act(async () => {
+      result.current.toggleSongOrder()
+    })
+
+    expect(result.current.isNewest).toBe(true)
+    expect(result.current.songs.map((song) => song.id)).toEqual(['alpha', 'bravo'])
+  })
+
+  it('returns to A to Z when the order changes again', async () => {
+    libraryState.songs = [bravo, alpha]
+    const { result } = await renderHook(() => useLibrary())
+
+    await act(async () => {
+      result.current.toggleSongOrder()
+      result.current.toggleSongOrder()
+    })
+
+    expect(result.current.isNewest).toBe(false)
     expect(result.current.songs.map((song) => song.title)).toEqual(['Alpha', 'Bravo'])
   })
 

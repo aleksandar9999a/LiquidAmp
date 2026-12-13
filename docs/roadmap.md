@@ -557,7 +557,7 @@ Rewrite the playerService tests that assert `replace` on the old player. Add:
 
 ## 7. Playlist management
 
-Status: in progress
+Status: done
 Branch: `cursor/playlist-management-2a57`
 Depends on: task 4
 
@@ -706,7 +706,7 @@ New dictionary keys:
 
 ## 9. Library and search actions
 
-Status: not started
+Status: done
 Branch: `feature/library-actions`
 Depends on: task 4. Uses `done` from task 7. If task 7 is not done, add that key here.
 

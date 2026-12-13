@@ -9,7 +9,7 @@ import { clearLibraryFiles, dropLibraryFile, fileOpenCount, seedLibraryBytes, se
 import { readLibraryIndex, writeLibraryIndex } from '../../../data/dataSources/libraryIndexDataSource/libraryIndexDataSource'
 
 // Services
-import { albumsAtoZ, albumsOf, artistsOf, bookmarkPads, chooseLibraryFolder, libraryState, loadLibrary, recentAlbums, refreshLibrary, searchLibrary, songsAtoZ, songsOfAlbum, songsOfArtist } from './libraryService'
+import { albumsAtoZ, albumsOf, artistsOf, bookmarkPads, chooseLibraryFolder, libraryState, loadLibrary, recentAlbums, refreshLibrary, searchLibrary, songsAtoZ, songsNewest, songsOfAlbum, songsOfArtist } from './libraryService'
 
 // Types
 import { Album } from '../../types/album/album'
@@ -185,6 +185,24 @@ describe('libraryService', () => {
     const titles = songsAtoZ([...catalogSongs].reverse()).map((song) => song.title)
 
     expect(titles.slice(0, 3)).toEqual(['Afterglow', 'Cassette Summer', 'Chrome Hearts'])
+  })
+
+  it('puts the newest song first', () => {
+    const songs = songsNewest([
+      { id: 'old', title: 'Old', artist: '', uri: 'file:///old.mp3', duration: 1, addedAt: 1 },
+      { id: 'new', title: 'New', artist: '', uri: 'file:///new.mp3', duration: 1, addedAt: 5 },
+    ])
+
+    expect(songs.map((song) => song.id)).toEqual(['new', 'old'])
+  })
+
+  it('puts songs without a date last', () => {
+    const songs = songsNewest([
+      { id: 'undated', title: 'Undated', artist: '', uri: 'file:///undated.mp3', duration: 1 },
+      { id: 'dated', title: 'Dated', artist: '', uri: 'file:///dated.mp3', duration: 1, addedAt: 2 },
+    ])
+
+    expect(songs.map((song) => song.id)).toEqual(['dated', 'undated'])
   })
 
   it('sorts the albums from A to Z', () => {

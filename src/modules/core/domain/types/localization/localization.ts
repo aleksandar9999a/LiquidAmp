@@ -47,6 +47,7 @@ export type LocalizationDict = {
   readonly moveUp: string
   readonly newPlaylist: string
   readonly newPlaylistHint: string
+  readonly newest: string
   readonly next: string
   readonly noAlbums: string
   readonly noArtists: string

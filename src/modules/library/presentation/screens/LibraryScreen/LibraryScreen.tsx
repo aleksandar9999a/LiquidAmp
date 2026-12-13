@@ -42,6 +42,7 @@ export function LibraryScreen() {
   const player = usePlayer()
   const [segment, setSegment] = useState(LibrarySegment.Songs)
   const [filter, setFilter] = useState(BookmarkFilter.All)
+  const [isEditingMarks, setIsEditingMarks] = useState(false)
   const dict = localization.dict
   const addMusicHint = Platform.OS === 'android' ? dict.addMusicHintAndroid : dict.addMusicHintIos
   const songsTitle = library.isScanning ? dict.scanning : `${dict.songs} · ${library.songs.length}`
@@ -80,6 +81,18 @@ export function LibraryScreen() {
 
   function handleAddFiles() {
     library.chooseFolder()
+  }
+
+  function handleSeeAlbums() {
+    setSegment(LibrarySegment.Albums)
+  }
+
+  function handleToggleSongOrder() {
+    library.toggleSongOrder()
+  }
+
+  function handleToggleMarks() {
+    setIsEditingMarks((current) => !current)
   }
 
   useEffect(() => {
@@ -129,6 +142,16 @@ export function LibraryScreen() {
 
   function handlePadPress(index: number) {
     const pad = pads[index]
+
+    if (!pad) {
+      return
+    }
+
+    if (isEditingMarks) {
+      player.removeBookmark(pad.bookmark.id)
+      return
+    }
+
     const songIndex = library.songs.findIndex((song) => song.id === pad.track.id)
 
     player.playQueue(library.songs, songIndex, dict.library, pad.bookmark.position)
@@ -138,7 +161,11 @@ export function LibraryScreen() {
     return (
       <View>
         <EntranceView isShown={isFocused}>
-          <SectionHeaderView link={dict.seeAll} title={dict.recentlyAdded} />
+          <SectionHeaderView
+            link={dict.seeAll}
+            onLinkPress={handleSeeAlbums}
+            title={dict.recentlyAdded}
+          />
 
           <ScrollView
             contentContainerStyle={styles.rail}
@@ -158,7 +185,11 @@ export function LibraryScreen() {
         </EntranceView>
 
         <EntranceView index={1} isShown={isFocused}>
-          <SectionHeaderView link={dict.aToZ} title={songsTitle} />
+          <SectionHeaderView
+            link={library.isNewest ? dict.newest : dict.aToZ}
+            onLinkPress={handleToggleSongOrder}
+            title={songsTitle}
+          />
 
           <LcdPanelView style={styles.songList}>
             {library.songs.map((song, index) => (
@@ -278,8 +309,12 @@ export function LibraryScreen() {
             size="filter"
           />
 
-          <PressableView accessibilityLabel={dict.edit} style={styles.edit}>
-            <H6View style={{ color: theme.color.amber }}>{dict.edit}</H6View>
+          <PressableView
+            accessibilityLabel={isEditingMarks ? dict.done : dict.edit}
+            onPress={handleToggleMarks}
+            style={styles.edit}
+          >
+            <H6View style={{ color: theme.color.amber }}>{isEditingMarks ? dict.done : dict.edit}</H6View>
           </PressableView>
         </ScrollView>
 
@@ -298,8 +333,9 @@ export function LibraryScreen() {
                 >
                   <CuePadView
                     index={index}
+                    isEditing={isEditingMarks}
                     isLive={pad.isLive}
-                    jumpLabel={dict.jump}
+                    jumpLabel={isEditingMarks ? dict.remove : dict.jump}
                     name={`${dict.mark} ${pad.bookmark.number}`}
                     onPress={handlePadPress}
                     progress={pad.track.duration > 0 ? pad.bookmark.position / pad.track.duration : 0}
