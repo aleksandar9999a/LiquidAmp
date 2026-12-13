@@ -11,21 +11,26 @@ import { Href, Link } from 'expo-router'
 
 const digitHeight = 13
 
+type MosaicCover = {
+  seed: string
+  uri?: string
+}
+
 type MixtapeTileViewProps = {
+  covers: readonly MosaicCover[]
   href: Href
   meta: string
   name: string
-  seeds: readonly string[]
   timeText: string
 }
 
-export function MixtapeTileView({ href, meta, name, seeds, timeText }: MixtapeTileViewProps) {
+export function MixtapeTileView({ covers, href, meta, name, timeText }: MixtapeTileViewProps) {
   const theme = useTheme()
 
   return (
     <Link asChild href={href}>
       <PressableView accessibilityLabel={`${name}, ${meta}`} style={styles.tile}>
-        <MosaicView seeds={seeds} style={styles.mosaic} />
+        <MosaicView covers={covers} style={styles.mosaic} />
 
         <LcdPanelView style={styles.time}>
           <SevenSegmentView height={digitHeight} text={timeText} />

@@ -9,12 +9,13 @@ type AlbumTileViewProps = {
   artist: string
   onPress: (title: string) => void
   title: string
+  uri?: string
   artistRanges?: readonly MatchRange[]
   titleRanges?: readonly MatchRange[]
   style?: StyleProp<ViewStyle>
 }
 
-export function AlbumTileView({ artist, artistRanges = [], onPress, style, title, titleRanges = [] }: AlbumTileViewProps) {
+export function AlbumTileView({ artist, artistRanges = [], onPress, style, title, titleRanges = [], uri }: AlbumTileViewProps) {
   const theme = useTheme()
 
   function handlePress() {
@@ -27,7 +28,11 @@ export function AlbumTileView({ artist, artistRanges = [], onPress, style, title
       onPress={handlePress}
       style={[styles.tile, style]}
     >
-      <CoverView seed={title} style={styles.cover} />
+      <CoverView
+        seed={title}
+        style={styles.cover}
+        uri={uri}
+      />
 
       <H6View numberOfLines={1} style={styles.title}>
         <MatchTextView ranges={titleRanges} text={title} />

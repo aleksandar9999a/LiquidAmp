@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native'
 import { BlurredCoverView, CircleButtonView, CoverView, GlassSurfaceView, LabelView, SwapKind, SwapView, useTheme } from '@/core'
 
 // Third-Party Libs
+import { useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 
 
@@ -15,22 +16,32 @@ type ArtworkCardViewProps = {
   seed: string
   tag: string
   swapKind?: SwapKind
+  uri?: string
 }
 
-export function ArtworkCardView({ expandLabel, seed, swapKind = SwapKind.Fade, tag }: ArtworkCardViewProps) {
+export function ArtworkCardView({ expandLabel, seed, swapKind = SwapKind.Fade, tag, uri }: ArtworkCardViewProps) {
   const theme = useTheme()
+  const router = useRouter()
+
+  function handleExpand() {
+    router.push('/cover')
+  }
 
   return (
     <GlassSurfaceView style={styles.card}>
       <View style={styles.media}>
-        <BlurredCoverView seed={seed} />
+        <BlurredCoverView seed={seed} uri={uri} />
 
         <SwapView
           kind={swapKind}
           style={styles.artShadow}
-          swapKey={seed}
+          swapKey={uri ?? seed}
         >
-          <CoverView seed={seed} style={styles.art} />
+          <CoverView
+            seed={seed}
+            style={styles.art}
+            uri={uri}
+          />
         </SwapView>
 
         <GlassSurfaceView style={styles.tag}>
@@ -46,6 +57,7 @@ export function ArtworkCardView({ expandLabel, seed, swapKind = SwapKind.Fade, t
               tintColor={theme.color.text}
             />
           }
+          onPress={handleExpand}
           size="media"
           style={styles.expand}
         />

@@ -2,14 +2,50 @@ type StoredEntry = {
   isDirectory: boolean
   size: number
   contents: string
+  bytes?: Uint8Array<ArrayBufferLike>
 }
 
 const entries = new Map<string, StoredEntry>()
 
 let pickedUri = ''
+let openedHandles = 0
 
 function joinPath(parts: unknown[]) {
   return parts.map((part) => String(part)).join('/')
+}
+
+class MockHandle {
+  offset: number | null = 0
+  private isClosed = false
+
+  constructor(private readonly bytes: Uint8Array) {}
+
+  get size() {
+    if (this.isClosed) {
+      return null
+    }
+
+    return this.bytes.byteLength
+  }
+
+  async readBytes(length: number) {
+    if (this.isClosed || this.offset === null) {
+      throw new Error('closed')
+    }
+
+    const start = this.offset
+    const end = Math.min(this.bytes.byteLength, start + length)
+    const slice = this.bytes.slice(start, Math.max(start, end))
+
+    this.offset = end
+
+    return slice
+  }
+
+  close() {
+    this.isClosed = true
+    this.offset = null
+  }
 }
 
 class MockFile {
@@ -62,7 +98,24 @@ class MockFile {
     }
   }
 
-  writeSync(contents: string) {
+  open() {
+    openedHandles += 1
+
+    return new MockHandle(entries.get(this.path)?.bytes ?? new Uint8Array())
+  }
+
+  writeSync(contents: string | Uint8Array) {
+    if (contents instanceof Uint8Array) {
+      entries.set(this.path, {
+        isDirectory: false,
+        size: contents.byteLength,
+        contents: '',
+        bytes: contents,
+      })
+
+      return
+    }
+
     const current = entries.get(this.path)
 
     entries.set(this.path, {
@@ -160,7 +213,11 @@ export function libraryFolderModule() {
   return {
     Directory: MockDirectory,
     File: MockFile,
+    FileMode: {
+      ReadOnly: 'r',
+    },
     Paths: {
+      cache: 'cache',
       document: 'document',
     },
   }
@@ -169,10 +226,23 @@ export function libraryFolderModule() {
 export function clearLibraryFiles() {
   entries.clear()
   pickedUri = ''
+  openedHandles = 0
+}
+
+export function fileOpenCount() {
+  return openedHandles
+}
+
+export function dropLibraryFile(path: string) {
+  entries.delete(path)
 }
 
 export function seedLibraryFile(path: string, size: number) {
   entries.set(path, { isDirectory: false, size, contents: '' })
+}
+
+export function seedLibraryBytes(path: string, bytes: Uint8Array, size = bytes.byteLength) {
+  entries.set(path, { isDirectory: false, size, contents: '', bytes })
 }
 
 export function setPickedDirectory(uri: string) {

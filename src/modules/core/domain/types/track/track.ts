@@ -10,4 +10,5 @@ export type Track = {
   bitrate?: number
   sampleRate?: number
   channels?: number
+  artworkUri?: string
 }

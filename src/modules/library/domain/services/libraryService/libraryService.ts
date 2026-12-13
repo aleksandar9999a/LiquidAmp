@@ -8,11 +8,13 @@ import { titleFromFileName } from '../../../helpers/titleFromFileName/titleFromF
 
 // DataSources
 import { libraryState } from '../../../data/dataSources/catalogDataSource/catalogDataSource'
-import { libraryRoot, listAudioFiles, pickLibraryFolder, uriFor } from '../../../data/dataSources/libraryFolderDataSource/libraryFolderDataSource'
+import { artworkFileUri, artworkNameFor, cacheArtwork, hasCachedArtwork, libraryRoot, listAudioFiles, pickLibraryFolder, uriFor } from '../../../data/dataSources/libraryFolderDataSource/libraryFolderDataSource'
 import { readLibraryIndex, writeLibraryIndex } from '../../../data/dataSources/libraryIndexDataSource/libraryIndexDataSource'
+import { readTrackTags } from '../../../data/dataSources/trackTagsDataSource/trackTagsDataSource'
 
 // Types
 import { Album } from '../../types/album/album'
+import { AudioFile } from '../../types/audioFile/audioFile'
 import { Artist } from '../../types/artist/artist'
 import { BookmarkFilter } from '../../types/bookmarkFilter/bookmarkFilter'
 import { BookmarkPad } from '../../types/bookmarkPad/bookmarkPad'
@@ -29,6 +31,9 @@ export { libraryState }
 
 const recentAlbumCount = 4
 const recentBookmarkCount = 6
+const bitsPerByte = 8
+const bitsPerKilobit = 1000
+const currentTagsVersion = 1
 
 const byTitle = (first: { title: string }, second: { title: string }) => {
   return first.title.localeCompare(second.title)
@@ -76,6 +81,10 @@ export function albumsOf(songs: readonly Track[]): Album[] {
         album.year = song.year
       }
 
+      if (song.artworkUri) {
+        album.artworkUri = song.artworkUri
+      }
+
       albums.push(album)
 
       return
@@ -88,6 +97,10 @@ export function albumsOf(songs: readonly Track[]): Album[] {
     // eslint-disable-next-line no-restricted-syntax -- Year 0 would still be a year.
     if (existing.year === undefined && song.year !== undefined) {
       existing.year = song.year
+    }
+
+    if (!existing.artworkUri && song.artworkUri) {
+      existing.artworkUri = song.artworkUri
     }
   })
 
@@ -120,13 +133,19 @@ export function artistsOf(songs: readonly Track[]): Artist[] {
   return names.map((name) => {
     const artistSongs = songsOfArtist(songs, name)
     const albumTitles = new Set(artistSongs.map((song) => song.album ?? song.title))
-
-    return {
+    const coverSong = artistSongs.find((song) => song.artworkUri)
+    const artist: Artist = {
       name,
       albumCount: albumTitles.size,
       songCount: artistSongs.length,
       coverSeed: artistSongs[0].album ?? artistSongs[0].id,
     }
+
+    if (coverSong?.artworkUri) {
+      artist.artworkUri = coverSong.artworkUri
+    }
+
+    return artist
   })
 }
 
@@ -233,7 +252,109 @@ function trackOf(entry: LibraryEntry): Track {
     track.year = entry.year
   }
 
+  if (entry.bitrate) {
+    track.bitrate = entry.bitrate
+  }
+
+  if (entry.sampleRate) {
+    track.sampleRate = entry.sampleRate
+  }
+
+  if (entry.channels) {
+    track.channels = entry.channels
+  }
+
+  if (entry.artworkName) {
+    track.artworkUri = artworkFileUri(entry.artworkName)
+  }
+
   return track
+}
+
+function bitrateOf(size: number, duration: number) {
+  return Math.round((size * bitsPerByte) / duration / bitsPerKilobit)
+}
+
+function textOr(tag: string | undefined, fallback: string) {
+  if (tag) {
+    return tag
+  }
+
+  return fallback
+}
+
+function canKeep(existing: LibraryEntry | undefined, size: number): existing is LibraryEntry {
+  if (!existing || existing.size !== size) {
+    return false
+  }
+
+  // A missing tags version is older than this reader. Zero would still be a saved version.
+  const version = existing.tagsVersion ?? 0
+
+  if (version < currentTagsVersion) {
+    return false
+  }
+
+  if (existing.artworkName && !hasCachedArtwork(existing.artworkName)) {
+    return false
+  }
+
+  return true
+}
+
+async function entryFromFile(file: AudioFile, existing: LibraryEntry | undefined) {
+  let duration = 0
+
+  if (existing && existing.size === file.size) {
+    duration = existing.duration
+  } else {
+    const probed = await durationOf(uriFor(file.path))
+
+    if (!probed) {
+      return undefined
+    }
+
+    duration = probed
+  }
+
+  const tags = await readTrackTags(uriFor(file.path))
+  const names = titleFromFileName(file.name)
+  const entry: LibraryEntry = {
+    path: file.path,
+    title: textOr(tags.title, names.title),
+    artist: textOr(tags.artist, names.artist),
+    duration,
+    size: file.size,
+    addedAt: existing ? existing.addedAt : Date.now(),
+    bitrate: bitrateOf(file.size, duration),
+    tagsVersion: currentTagsVersion,
+  }
+
+  if (tags.album) {
+    entry.album = tags.album
+  }
+
+  // eslint-disable-next-line no-restricted-syntax -- Year 0 would still be a year.
+  if (tags.year !== undefined) {
+    entry.year = tags.year
+  }
+
+  if (tags.sampleRate) {
+    entry.sampleRate = tags.sampleRate
+  }
+
+  if (tags.channels) {
+    entry.channels = tags.channels
+  }
+
+  if (tags.artwork) {
+    const name = artworkNameFor(file.path, tags.artwork.mimeType)
+
+    cacheArtwork(name, tags.artwork.bytes)
+    entry.artworkName = name
+  }
+
+  return entry
 }
 
 export function loadLibrary() {
@@ -264,29 +385,17 @@ export async function refreshLibrary() {
     for (const file of listAudioFiles(root)) {
       const existing = previousByPath.get(file.path)
 
-      if (existing && existing.size === file.size) {
+      if (canKeep(existing, file.size)) {
         nextEntries.push(existing)
 
         continue
       }
 
-      const duration = await durationOf(uriFor(file.path))
+      const entry = await entryFromFile(file, existing)
 
-      if (!duration) {
-        continue
+      if (entry) {
+        nextEntries.push(entry)
       }
-
-      const names = titleFromFileName(file.name)
-      const entry: LibraryEntry = {
-        path: file.path,
-        title: names.title,
-        artist: names.artist,
-        duration,
-        size: file.size,
-        addedAt: existing ? existing.addedAt : Date.now(),
-      }
-
-      nextEntries.push(entry)
     }
 
     const nextIndex: LibraryIndex = {

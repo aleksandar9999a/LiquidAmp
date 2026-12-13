@@ -7,4 +7,9 @@ export type LibraryEntry = {
   addedAt: number
   album?: string
   year?: number
+  sampleRate?: number
+  channels?: number
+  bitrate?: number
+  artworkName?: string
+  tagsVersion?: number
 }

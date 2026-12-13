@@ -27,14 +27,15 @@ const glowRadiusY = 40
 
 type ArtworkWallViewProps = {
   seed: string
+  uri?: string
 }
 
-export function ArtworkWallView({ seed }: ArtworkWallViewProps) {
+export function ArtworkWallView({ seed, uri }: ArtworkWallViewProps) {
   const glowId = svgId(useId(), 'glow')
 
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: wallBase }]}>
-      <BlurredCoverView seed={seed} />
+      <BlurredCoverView seed={seed} uri={uri} />
 
       <LinearGradient
         colors={shadeColors}

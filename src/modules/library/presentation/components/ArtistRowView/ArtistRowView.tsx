@@ -17,9 +17,10 @@ type ArtistRowViewProps = {
   name: string
   onPress: (name: string) => void
   nameRanges?: readonly MatchRange[]
+  uri?: string
 }
 
-export function ArtistRowView({ coverSeed, hasDivider, meta, name, nameRanges = [], onPress }: ArtistRowViewProps) {
+export function ArtistRowView({ coverSeed, hasDivider, meta, name, nameRanges = [], onPress, uri }: ArtistRowViewProps) {
   const theme = useTheme()
 
   function handlePress() {
@@ -32,7 +33,11 @@ export function ArtistRowView({ coverSeed, hasDivider, meta, name, nameRanges = 
       onPress={handlePress}
       style={[styles.row, hasDivider ? styles.divider : undefined]}
     >
-      <CoverView seed={coverSeed} style={styles.avatar} />
+      <CoverView
+        seed={coverSeed}
+        style={styles.avatar}
+        uri={uri}
+      />
 
       <View style={styles.info}>
         <H5View numberOfLines={1}>

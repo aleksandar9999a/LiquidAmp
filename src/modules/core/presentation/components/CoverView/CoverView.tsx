@@ -1,11 +1,12 @@
 // React
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
 // Helpers
 import { svgId } from '../../../helpers/svgId/svgId'
 
 // Third-Party Libs
+import { Image } from 'expo-image'
 import { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop, Svg } from 'react-native-svg'
 
 // Hooks
@@ -18,6 +19,7 @@ const halfTurnDegrees = 180
 type CoverViewProps = {
   seed: string
   style?: StyleProp<ViewStyle>
+  uri?: string
 }
 
 const gradientLine = (angle: number) => {
@@ -33,11 +35,31 @@ const gradientLine = (angle: number) => {
   }
 }
 
-export function CoverView({ seed, style }: CoverViewProps) {
+export function CoverView({ seed, style, uri }: CoverViewProps) {
   const reactId = useId()
   const art = useCoverArt(seed)
+  const [failedUri, setFailedUri] = useState('')
   const line = gradientLine(art.angle)
   const baseId = svgId(reactId, 'base')
+
+  function handleImageError() {
+    if (uri) {
+      setFailedUri(uri)
+    }
+  }
+
+  if (uri && uri !== failedUri) {
+    return (
+      <View style={[styles.cover, style]}>
+        <Image
+          contentFit="cover"
+          onError={handleImageError}
+          source={uri}
+          style={styles.image}
+        />
+      </View>
+    )
+  }
 
   return (
     <View style={[styles.cover, style]}>
@@ -116,5 +138,9 @@ const styles = StyleSheet.create({
   cover: {
     borderRadius: 14,
     overflow: 'hidden',
+  },
+  image: {
+    height: '100%',
+    width: '100%',
   },
 })

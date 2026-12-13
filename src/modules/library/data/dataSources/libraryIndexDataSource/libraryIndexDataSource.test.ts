@@ -54,6 +54,21 @@ describe('libraryIndexDataSource', () => {
     expect(readLibraryIndex().entries).toEqual([drive])
   })
 
+  it('keeps tag fields on an entry', () => {
+    const tagged: LibraryEntry = {
+      ...drive,
+      sampleRate: 44100,
+      channels: 2,
+      bitrate: 320,
+      artworkName: 'abc.jpg',
+      tagsVersion: 1,
+    }
+
+    writeLibraryIndex({ entries: [tagged] })
+
+    expect(readLibraryIndex().entries).toEqual([tagged])
+  })
+
   it('keeps the folder URI', () => {
     writeLibraryIndex({ entries: [], folderUri: 'content://music' })
 

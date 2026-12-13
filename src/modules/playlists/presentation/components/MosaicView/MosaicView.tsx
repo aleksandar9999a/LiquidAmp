@@ -5,16 +5,26 @@ import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import { CoverView } from '@/core'
 
 
+type MosaicCover = {
+  seed: string
+  uri?: string
+}
+
 type MosaicViewProps = {
-  seeds: readonly string[]
+  covers: readonly MosaicCover[]
   style?: StyleProp<ViewStyle>
 }
 
-export function MosaicView({ seeds, style }: MosaicViewProps) {
+export function MosaicView({ covers, style }: MosaicViewProps) {
   return (
     <View style={[styles.mosaic, style]}>
-      {seeds.map((seed, index) => (
-        <CoverView key={`${seed}-${index}`} seed={seed} style={styles.cell} />
+      {covers.map((cover, index) => (
+        <CoverView
+          key={`${cover.seed}-${index}`}
+          seed={cover.seed}
+          style={styles.cell}
+          uri={cover.uri}
+        />
       ))}
     </View>
   )

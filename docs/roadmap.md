@@ -410,7 +410,7 @@ New dictionary keys:
 
 ## 5. Tags and artwork
 
-Status: not started
+Status: in progress
 Branch: `feature/track-tags`
 Depends on: task 4
 

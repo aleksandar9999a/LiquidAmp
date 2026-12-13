@@ -1,6 +1,6 @@
 // DataSources
 import { clearLibraryFiles, seedLibraryFile } from './libraryFolderMock'
-import { libraryRoot, listAudioFiles, uriFor } from './libraryFolderDataSource'
+import { artworkFileUri, artworkNameFor, cacheArtwork, hasCachedArtwork, libraryRoot, listAudioFiles, uriFor } from './libraryFolderDataSource'
 
 // Third-Party Libs
 import { Platform } from 'react-native'
@@ -78,6 +78,26 @@ describe('libraryFolderDataSource', () => {
     jest.replaceProperty(Platform, 'OS', 'android')
 
     expect(uriFor('content://music/song.mp3')).toBe('content://music/song.mp3')
+  })
+
+  it('keeps one artwork name for one path', () => {
+    expect(artworkNameFor('Album/Song.mp3', 'image/jpeg')).toBe(artworkNameFor('Album/Song.mp3', 'image/jpeg'))
+  })
+
+  it('uses a png extension for a png cover', () => {
+    expect(artworkNameFor('Album/Song.mp3', 'image/png').endsWith('.png')).toBe(true)
+  })
+
+  it('writes a cover into the cache', () => {
+    const name = artworkNameFor('Album/Song.mp3', 'image/jpeg')
+    const bytes = Uint8Array.of(0xff, 0xd8)
+
+    expect(hasCachedArtwork(name)).toBe(false)
+
+    cacheArtwork(name, bytes)
+
+    expect(hasCachedArtwork(name)).toBe(true)
+    expect(artworkFileUri(name)).toBe(`cache/artwork/${name}`)
   })
 
   it('has no root on Android before a pick', () => {

@@ -165,7 +165,7 @@ export function PlayerScreen() {
 
   return (
     <View style={styles.screen}>
-      <ArtworkWallView seed={coverSeed} />
+      <ArtworkWallView seed={coverSeed} uri={track?.artworkUri} />
 
       <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
         <QueueSheetView
@@ -223,6 +223,7 @@ export function PlayerScreen() {
                   seed={coverSeed}
                   swapKind={swapByStep[player.trackStep]}
                   tag={cardTag}
+                  uri={track?.artworkUri}
                 />
               </EntranceView>
             </Animated.View>
