@@ -2,10 +2,7 @@
 import { StyleSheet, View } from 'react-native'
 
 // Modules
-import { LcdTextView, PressableView, useTheme } from '@/core'
-
-// Third-Party Libs
-import { SymbolView } from 'expo-symbols'
+import { LcdTextView, PressableView, useTheme, SymbolIconView } from '@/core'
 
 
 const currentIconSize = 11
@@ -57,7 +54,7 @@ export function QueueRowView({ disabled, hasDivider = false, index, onPress, row
       <View style={styles.number}>
         {row.isCurrent
           ? (
-            <SymbolView
+            <SymbolIconView
               name="play.fill"
               size={currentIconSize}
               tintColor={currentColor}
@@ -85,7 +82,7 @@ export function QueueRowView({ disabled, hasDivider = false, index, onPress, row
 
       {row.isSelected
         ? (
-          <SymbolView
+          <SymbolIconView
             name="checkmark"
             size={checkIconSize}
             tintColor={theme.color.amber}

@@ -3,7 +3,7 @@ import { ReactNode, useEffect, useState } from 'react'
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native'
 
 // Modules
-import { BottomScrimView, CircleButtonView, EntranceView, GlassPillView, GlassSurfaceView, H6View, LcdPanelView, PressableView, PView, SectionHeaderView, SegmentButtonView, SegmentIndicatorView, TitleBarView, TopBarView, WallName, WallView, coverSeedOf, pluralize, useLocalization, useTheme } from '@/core'
+import { BottomScrimView, CircleButtonView, EntranceView, GlassPillView, GlassSurfaceView, H6View, LcdPanelView, PressableView, PView, SectionHeaderView, SegmentButtonView, SegmentIndicatorView, TitleBarView, TopBarView, WallName, WallView, coverSeedOf, pluralize, useLocalization, useTheme, SymbolIconView } from '@/core'
 import { MiniPlayerView, formatTime, usePlayer } from '@/player'
 
 // UI
@@ -18,7 +18,6 @@ import { LibrarySegment } from '../../../domain/types/librarySegment/librarySegm
 
 // Third-Party Libs
 import { useIsFocused } from 'expo-router'
-import { SymbolView } from 'expo-symbols'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 // Hooks
@@ -373,7 +372,7 @@ export function LibraryScreen() {
               <CircleButtonView
                 accessibilityLabel={dict.addFiles}
                 icon={
-                  <SymbolView
+                  <SymbolIconView
                     name="folder.badge.plus"
                     size={circleIconSize}
                     tintColor={theme.color.text}

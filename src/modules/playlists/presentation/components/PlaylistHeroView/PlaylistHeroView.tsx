@@ -2,12 +2,11 @@
 import { StyleSheet, View } from 'react-native'
 
 // Modules
-import { CircleButtonView, GlassSurfaceView, H2View, LabelView, LcdPanelView, LcdTextView, LedView, PrimaryButtonView, SmallView, primaryLabelColor, useTheme } from '@/core'
+import { CircleButtonView, GlassSurfaceView, H2View, LabelView, LcdPanelView, LcdTextView, LedView, PrimaryButtonView, SmallView, primaryLabelColor, useTheme, SymbolIconView } from '@/core'
 import { SpectrumBarsView } from '@/player'
 import { MosaicView } from '../MosaicView/MosaicView'
 
 // Third-Party Libs
-import { SymbolView } from 'expo-symbols'
 import { SharedValue } from 'react-native-reanimated'
 
 
@@ -63,7 +62,7 @@ export function PlaylistHeroView({ counterText, covers, eyebrow, isPlaying, leve
           <View style={styles.actions}>
             <PrimaryButtonView
               icon={
-                <SymbolView
+                <SymbolIconView
                   name={isPlaying ? 'pause.fill' : 'play.fill'}
                   size={primaryIconSize}
                   tintColor={primaryLabelColor}
@@ -76,7 +75,7 @@ export function PlaylistHeroView({ counterText, covers, eyebrow, isPlaying, leve
             <CircleButtonView
               accessibilityLabel={shuffleLabel}
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="shuffle"
                   size={shuffleIconSize}
                   tintColor={theme.color.text}

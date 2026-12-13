@@ -2,11 +2,10 @@
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
 // Modules
-import { CircleButtonView, CoverView, GlassSurfaceView, H4View, LcdPanelView, LedView, PressableView, SevenSegmentView, SmallView, useTheme } from '@/core'
+import { CircleButtonView, CoverView, GlassSurfaceView, H4View, LcdPanelView, LedView, PressableView, SevenSegmentView, SmallView, useTheme, SymbolIconView } from '@/core'
 
 // Third-Party Libs
 import { LinearGradient } from 'expo-linear-gradient'
-import { SymbolView } from 'expo-symbols'
 
 
 const digitHeight = 16
@@ -73,7 +72,7 @@ export function CuePadView({ index, isEditing, isLive, jumpLabel, name, onPress,
         <CircleButtonView
           accessibilityLabel={jumpLabel}
           icon={
-            <SymbolView
+            <SymbolIconView
               name={isEditing ? 'xmark.circle.fill' : 'play.fill'}
               size={jumpIconSize}
               tintColor={theme.color.amber}

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Alert, ScrollView, StyleSheet, View } from 'react-native'
 
 // Modules
-import { ArtworkWallView, BottomScrimView, CircleButtonView, EntranceView, GlassPillView, H1View, LcdPanelView, LcdTextView, PrimaryButtonView, SmallView, TitleBarView, TopBarView, pluralize, primaryLabelColor, useLocalization, useTheme } from '@/core'
+import { ArtworkWallView, BottomScrimView, CircleButtonView, EntranceView, GlassPillView, H1View, LcdPanelView, LcdTextView, PrimaryButtonView, SmallView, TitleBarView, TopBarView, pluralize, primaryLabelColor, useLocalization, useTheme, SymbolIconView } from '@/core'
 import { MiniPlayerView, PlaybackState, QueueRowView, formatTime, usePlayer } from '@/player'
 
 // UI
@@ -12,7 +12,6 @@ import { PlaylistEditRowView } from '../../components/PlaylistEditRowView/Playli
 
 // Third-Party Libs
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
-import { SymbolView } from 'expo-symbols'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 // Hooks
@@ -166,7 +165,7 @@ export function PlaylistDetailScreen() {
             <CircleButtonView
               accessibilityLabel={dict.back}
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="chevron.left"
                   size={circleIconSize}
                   tintColor={theme.color.text}
@@ -180,7 +179,7 @@ export function PlaylistDetailScreen() {
             <CircleButtonView
               accessibilityLabel={dict.more}
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="ellipsis"
                   size={circleIconSize}
                   tintColor={theme.color.text}
@@ -218,7 +217,7 @@ export function PlaylistDetailScreen() {
                   <View style={styles.actions}>
                     <PrimaryButtonView
                       icon={
-                        <SymbolView
+                        <SymbolIconView
                           name={isLivePlaying ? 'pause.fill' : 'play.fill'}
                           size={primaryIconSize}
                           tintColor={primaryLabelColor}
@@ -232,7 +231,7 @@ export function PlaylistDetailScreen() {
 
                     <GlassPillView
                       icon={
-                        <SymbolView
+                        <SymbolIconView
                           name="shuffle"
                           size={primaryIconSize}
                           tintColor={theme.color.text}
@@ -248,7 +247,7 @@ export function PlaylistDetailScreen() {
                   <View style={styles.actions}>
                     <GlassPillView
                       icon={
-                        <SymbolView
+                        <SymbolIconView
                           name="plus"
                           size={primaryIconSize}
                           tintColor={theme.color.text}
@@ -262,7 +261,7 @@ export function PlaylistDetailScreen() {
 
                     <GlassPillView
                       icon={
-                        <SymbolView
+                        <SymbolIconView
                           name={isEditing ? 'checkmark' : 'pencil'}
                           size={primaryIconSize}
                           tintColor={theme.color.text}

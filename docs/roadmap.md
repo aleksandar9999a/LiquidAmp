@@ -744,7 +744,7 @@ Each item is its own branch. Start one only when the user asks for it.
 - **10a. Real spectrum (`feature/real-spectrum`).** `expo-audio` gives audio samples only on `AudioPlayer`, through `setAudioSamplingEnabled` and `audioSampleUpdate`. `AudioPlaylist` has neither in version 58. Check whether a newer `expo-audio` adds sampling to playlists. If not, keep the simulated spectrum and tell the user.
 - **10b. Balance.** `expo-audio` has no pan. Ask the user whether to remove the Balance slider and its `balance` key, or keep it disabled as decoration.
 - **10c. Restore the session (`feature/restore-session`).** Status: done. Save the queue tracks, the index, the position, the volume, shuffle, and repeat to `appDataFile('session.json')`. Save on pause, on track change, and every 10 seconds while playing. At launch, restore paused, never playing, and skip tracks whose file is gone. Store full `Track` objects, because `player` cannot read the library.
-- **10d. Watch the folder (`feature/watch-library`).** Status: in progress. `Directory.watch` in `expo-file-system` can trigger `refreshLibrary()` while the app is open.
+- **10d. Watch the folder (`feature/watch-library`).** Status: in progress. `Directory.watch` works for the iOS documents folder and triggers `refreshLibrary()` while the app is open. On Android the picked folder is a `content://` URI, and `Directory.watch` throws for those. Do not call it there. Library still refreshes when its tab gains focus.
 
 ## 11. Release prep
 

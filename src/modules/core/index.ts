@@ -33,6 +33,8 @@ export { SegmentButtonView } from './presentation/components/SegmentButtonView/S
 export { SegmentIndicatorView } from './presentation/components/SegmentIndicatorView/SegmentIndicatorView'
 export { SevenSegmentView } from './presentation/components/SevenSegmentView/SevenSegmentView'
 export { SliderView } from './presentation/components/SliderView/SliderView'
+export { SymbolIconView } from './presentation/components/SymbolIconView/SymbolIconView'
+export type { SymbolName } from './presentation/components/SymbolIconView/SymbolIconView'
 export { SmallView } from './presentation/components/SmallView/SmallView'
 export { SpanView } from './presentation/components/SpanView/SpanView'
 export { SwapView } from './presentation/components/SwapView/SwapView'

@@ -748,6 +748,26 @@ describe('playerService', () => {
     expect(playerCalls().skipped).toEqual([1])
   })
 
+  it('stays on the chosen song while the playlist reports the other tracks', async () => {
+    await playQueue([fixtureTracks[0], fixtureTracks[1], fixtureTracks[2]], 1, libraryTitle)
+
+    emitTrackChanged(0, 0)
+    emitTrackChanged(0, 2)
+
+    expect(playerState.queueIndex).toBe(1)
+    expect(playerState.track?.id).toBe(fixtureTracks[1].id)
+
+    emitPlaylistStatus({
+      currentTime: 1,
+      didJustFinish: false,
+      duration: fixtureTracks[1].duration,
+      playing: true,
+    })
+    emitTrackChanged(1, 2)
+
+    expect(playerState.queueIndex).toBe(2)
+  })
+
   it('asks the playlist for the next track', async () => {
     await next()
 

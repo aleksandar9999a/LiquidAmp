@@ -34,6 +34,7 @@ import { TabButtonView } from '../../components/TabButtonView/TabButtonView'
 import { TitleBarView } from '../../components/TitleBarView/TitleBarView'
 import { ToolButtonView } from '../../components/ToolButtonView/ToolButtonView'
 import { TopBarView } from '../../components/TopBarView/TopBarView'
+import { SymbolIconView } from '../../components/SymbolIconView/SymbolIconView'
 import { TransportButtonView } from '../../components/TransportButtonView/TransportButtonView'
 import { WallView } from '../../components/WallView/WallView'
 
@@ -43,7 +44,6 @@ import { GlassMode } from '../../../domain/types/glassMode/glassMode'
 import { WallName } from '../../../domain/types/wallName/wallName'
 
 // Third-Party Libs
-import { SymbolView } from 'expo-symbols'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 // Hooks
@@ -250,7 +250,7 @@ export function ThemeGalleryScreen() {
           <PrimaryButtonView
             fillColor={theme.color.amber}
             icon={
-              <SymbolView
+              <SymbolIconView
                 name="pause"
                 size={primaryIconSize}
                 tintColor={primaryLabelColor}
@@ -266,7 +266,7 @@ export function ThemeGalleryScreen() {
               color={theme.color.textSecondary}
               glassMode={theme.glassMode}
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="shuffle"
                   size={primaryIconSize}
                   tintColor={theme.color.text}
@@ -296,7 +296,7 @@ export function ThemeGalleryScreen() {
               accessibilityLabel="More"
               glassMode={theme.glassMode}
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="ellipsis"
                   size={circleIconSize}
                   tintColor={theme.color.text}
@@ -310,7 +310,7 @@ export function ThemeGalleryScreen() {
             <IconButtonView
               accessibilityLabel="Next"
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="forward.fill"
                   size={bareIconSize}
                   tintColor={theme.color.text}
@@ -323,7 +323,7 @@ export function ThemeGalleryScreen() {
             <IconButtonView
               accessibilityLabel="Clear"
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="xmark"
                   size={bareIconSize}
                   tintColor={theme.color.textTertiary}
@@ -343,7 +343,7 @@ export function ThemeGalleryScreen() {
             <TransportButtonView
               accessibilityLabel="Previous"
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="backward.fill"
                   size={transportIconSize}
                   tintColor={theme.color.text}
@@ -355,7 +355,7 @@ export function ThemeGalleryScreen() {
             <TransportButtonView
               accessibilityLabel={localization.dict.play}
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="play.fill"
                   size={transportIconSize}
                   tintColor={theme.color.text}
@@ -384,7 +384,7 @@ export function ThemeGalleryScreen() {
               color={theme.color.textSecondary}
               glassMode={theme.glassMode}
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="bookmark"
                   size={markIconSize}
                   tintColor={theme.color.amber}
@@ -445,7 +445,7 @@ export function ThemeGalleryScreen() {
             <TabButtonView
               color={theme.color.textSecondary}
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="music.note"
                   size={tabIconSize}
                   tintColor={tab === libraryTab ? theme.color.amber : theme.color.textSecondary}
@@ -460,7 +460,7 @@ export function ThemeGalleryScreen() {
             <TabButtonView
               color={theme.color.textSecondary}
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="list.bullet"
                   size={tabIconSize}
                   tintColor={tab === playlistsTab ? theme.color.amber : theme.color.textSecondary}
@@ -482,7 +482,7 @@ export function ThemeGalleryScreen() {
           <TopBarView>
             <TitleBarView
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="bolt.fill"
                   size={brandIconSize}
                   tintColor={theme.color.amber}

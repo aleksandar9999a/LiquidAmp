@@ -6,6 +6,7 @@ import { loadPlaylists } from '@/playlists'
 
 // Third-Party Libs
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router'
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context'
 
 
 // Saved preferences have to be on the proxies before a screen reads them.
@@ -33,14 +34,16 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider value={navigationTheme}>
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="(tabs)" />
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <ThemeProvider value={navigationTheme}>
+        <Stack screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="(tabs)" />
 
-        <Stack.Screen name="gallery" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="gallery" options={{ presentation: 'modal' }} />
 
-        <Stack.Screen name="cover" options={{ presentation: 'fullScreenModal' }} />
-      </Stack>
-    </ThemeProvider>
+          <Stack.Screen name="cover" options={{ presentation: 'fullScreenModal' }} />
+        </Stack>
+      </ThemeProvider>
+    </SafeAreaProvider>
   )
 }

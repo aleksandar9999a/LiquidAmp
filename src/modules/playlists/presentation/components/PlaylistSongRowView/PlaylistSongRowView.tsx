@@ -2,10 +2,7 @@
 import { StyleSheet, View } from 'react-native'
 
 // Modules
-import { LcdTextView, PressableView, useTheme } from '@/core'
-
-// Third-Party Libs
-import { SymbolView } from 'expo-symbols'
+import { LcdTextView, PressableView, useTheme, SymbolIconView } from '@/core'
 
 
 const checkIconSize = 16
@@ -47,7 +44,7 @@ export function PlaylistSongRowView({ artist, hasDivider, index, onPress, select
 
       {selected
         ? (
-          <SymbolView
+          <SymbolIconView
             name="checkmark"
             size={checkIconSize}
             tintColor={theme.color.amber}

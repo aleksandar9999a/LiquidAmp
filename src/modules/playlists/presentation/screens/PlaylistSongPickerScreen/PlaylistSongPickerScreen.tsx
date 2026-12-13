@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
 // Modules
-import { CircleButtonView, GlassPillView, LcdPanelView, PView, TitleBarView, TopBarView, useLocalization, useTheme } from '@/core'
+import { CircleButtonView, GlassPillView, LcdPanelView, PView, TitleBarView, TopBarView, useLocalization, useTheme, SymbolIconView } from '@/core'
 import { useLibrary } from '@/library'
 
 // UI
@@ -11,7 +11,6 @@ import { PlaylistSongRowView } from '../../components/PlaylistSongRowView/Playli
 
 // Third-Party Libs
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { SymbolView } from 'expo-symbols'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 // Hooks
@@ -67,7 +66,7 @@ export function PlaylistSongPickerScreen() {
             <CircleButtonView
               accessibilityLabel={dict.back}
               icon={
-                <SymbolView
+                <SymbolIconView
                   name="chevron.left"
                   size={circleIconSize}
                   tintColor={theme.color.text}
