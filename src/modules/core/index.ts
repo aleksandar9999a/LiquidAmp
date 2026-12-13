@@ -48,7 +48,6 @@ export { WallView } from './presentation/components/WallView/WallView'
 export { appDataFile } from './helpers/appDataFile/appDataFile'
 export { coverSeedOf } from './helpers/coverSeedOf/coverSeedOf'
 export { pluralize } from './helpers/pluralize/pluralize'
-export { svgId } from './helpers/svgId/svgId'
 
 // Services
 export { loadLocalization } from './domain/services/localizationService/localizationService'

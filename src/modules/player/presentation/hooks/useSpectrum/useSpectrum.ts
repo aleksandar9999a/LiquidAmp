@@ -1,6 +1,9 @@
 // React
 import { useEffect, useState } from 'react'
 
+// Third-Party Libs
+import { useSharedValue } from 'react-native-reanimated'
+
 
 const frameMs = 66
 const millisecondsPerSecond = 1000
@@ -51,37 +54,36 @@ const isSilent = (spectrum: Spectrum) => {
 
 export function useSpectrum(barCount: number, isActive: boolean) {
   const [seeds] = useState(() => seedBars(barCount))
-  const [spectrum, setSpectrum] = useState<Spectrum>(() => {
-    return { levels: silence(barCount), peaks: silence(barCount) }
-  })
+  const levels = useSharedValue(silence(barCount))
+  const peaks = useSharedValue(silence(barCount))
 
   useEffect(() => {
     const timer = setInterval(() => {
       const seconds = Date.now() / millisecondsPerSecond
+      const current = { levels: levels.value, peaks: peaks.value }
 
-      setSpectrum((current) => {
-        if (!isActive && isSilent(current)) {
-          return current
-        }
+      if (!isActive && isSilent(current)) {
+        return
+      }
 
-        const levels = current.levels.map((level, index) => {
-          const position = barCount > 1 ? index / (barCount - 1) : 0
-          const target = isActive ? Math.min(1, energyAt(seeds[index], position, seconds)) : 0
+      const nextLevels = current.levels.map((level, index) => {
+        const position = barCount > 1 ? index / (barCount - 1) : 0
+        const target = isActive ? Math.min(1, energyAt(seeds[index], position, seconds)) : 0
 
-          return target > level ? target : Math.max(target, level - levelFall)
-        })
-        const peaks = current.peaks.map((peak, index) => {
-          return Math.max(levels[index], peak - peakFall, 0)
-        })
-
-        return { levels, peaks }
+        return target > level ? target : Math.max(target, level - levelFall)
       })
+      const nextPeaks = current.peaks.map((peak, index) => {
+        return Math.max(nextLevels[index], peak - peakFall, 0)
+      })
+
+      levels.value = nextLevels
+      peaks.value = nextPeaks
     }, frameMs)
 
     return () => {
       clearInterval(timer)
     }
-  }, [barCount, isActive, seeds])
+  }, [barCount, isActive, levels, peaks, seeds])
 
-  return spectrum
+  return { levels, peaks }
 }

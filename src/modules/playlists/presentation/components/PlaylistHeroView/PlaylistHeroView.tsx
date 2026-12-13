@@ -8,6 +8,7 @@ import { MosaicView } from '../MosaicView/MosaicView'
 
 // Third-Party Libs
 import { SymbolView } from 'expo-symbols'
+import { SharedValue } from 'react-native-reanimated'
 
 
 const primaryIconSize = 15
@@ -25,13 +26,13 @@ type PlaylistHeroViewProps = {
   counterText: string
   eyebrow: string
   isPlaying: boolean
-  levels: number[]
+  levels: SharedValue<number[]>
   meta: string
   name: string
   onShuffle: () => void
   onToggle: () => void
   pauseLabel: string
-  peaks: number[]
+  peaks: SharedValue<number[]>
   playLabel: string
   covers: readonly MosaicCover[]
   progress: number

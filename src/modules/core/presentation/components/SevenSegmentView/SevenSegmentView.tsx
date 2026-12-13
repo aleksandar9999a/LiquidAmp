@@ -4,9 +4,6 @@ import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 // Helpers
 import { segmentsFor } from '../../../helpers/segmentsFor/segmentsFor'
 
-// Third-Party Libs
-import { G, Rect, Svg } from 'react-native-svg'
-
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
@@ -22,7 +19,7 @@ const shortInsetRatio = 0.8
 const lowerInsetRatio = 0.6
 const segmentCornerDivisor = 2.4
 const colonCornerDivisor = 3
-const skewDegrees = -6
+const skewDegrees = '-6deg'
 const segmentNames = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
 
 type SegmentRect = {
@@ -115,31 +112,33 @@ export function SevenSegmentView({ color, ghostColor, height, style, text }: Sev
   const layout = layoutSegments(text, height)
 
   return (
-    <View style={[styles.glow, { shadowColor: litColor }, style]}>
-      <Svg
-        height={height}
-        viewBox={`0 0 ${layout.width} ${height}`}
-        width={layout.width}
-      >
-        <G transform={`skewX(${skewDegrees})`}>
-          {layout.rects.map((rect) => (
-            <Rect
-              key={rect.key}
-              fill={rect.isLit ? litColor : unlitColor}
-              height={rect.height}
-              rx={rect.radius}
-              width={rect.width}
-              x={rect.x}
-              y={rect.y}
-            />
-          ))}
-        </G>
-      </Svg>
+    <View style={[styles.glow, { height, shadowColor: litColor, width: layout.width }, style]}>
+      <View style={[styles.digits, { height, width: layout.width }]}>
+        {layout.rects.map((rect) => (
+          <View
+            key={rect.key}
+            style={[
+              styles.segment,
+              {
+                backgroundColor: rect.isLit ? litColor : unlitColor,
+                borderRadius: rect.radius,
+                height: rect.height,
+                left: rect.x,
+                top: rect.y,
+                width: rect.width,
+              },
+            ]}
+          />
+        ))}
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
+  digits: {
+    transform: [{ skewX: skewDegrees }],
+  },
   glow: {
     shadowOffset: {
       height: 0,
@@ -147,5 +146,8 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.55,
     shadowRadius: 3,
+  },
+  segment: {
+    position: 'absolute',
   },
 })
