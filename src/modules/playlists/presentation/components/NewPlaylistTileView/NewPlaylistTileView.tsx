@@ -11,16 +11,21 @@ import { SymbolView } from 'expo-symbols'
 const plusIconSize = 22
 
 type NewPlaylistTileViewProps = {
+  onPress: () => void
   subtitle: string
   title: string
   style?: StyleProp<ViewStyle>
 }
 
-export function NewPlaylistTileView({ style, subtitle, title }: NewPlaylistTileViewProps) {
+export function NewPlaylistTileView({ onPress, style, subtitle, title }: NewPlaylistTileViewProps) {
   const theme = useTheme()
 
   return (
-    <PressableView accessibilityLabel={title} style={[styles.hit, style]}>
+    <PressableView
+      accessibilityLabel={title}
+      onPress={onPress}
+      style={[styles.hit, style]}
+    >
       <GlassSurfaceView style={styles.tile}>
         <View style={[styles.plus, { borderColor: theme.color.amberGlow }]}>
           <SymbolView

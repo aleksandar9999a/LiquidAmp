@@ -24,7 +24,8 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 
 ## Dependencies
 
-- `library` and `playlists` may call `player` and `core`. `player` may call `core`. `core` imports no other module. `player` imports neither `library` nor `playlists`.
+- `library` may call `player` and `core`. `playlists` may call `library`, `player`, and `core`. `library` never calls `playlists`.
+- `player` may call `core`. `core` imports no other module. `player` imports neither `library` nor `playlists`.
 - A screen passes translated strings into components. A core presentation component does not import localization.
 - A component or a screen calls a service through a hook. Screens do not import `expo-audio`.
 

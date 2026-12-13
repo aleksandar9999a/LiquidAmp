@@ -17,7 +17,7 @@ A type that more than one module needs lives in `core/domain/types/`. `Track` is
 
 ## Dependencies
 
-- `library` and `playlists` may use `player` and `core`.
+- `library` may use `player` and `core`. `playlists` may use `library`, `player`, and `core`. `library` does not use `playlists`.
 - `player` may use `core`.
 - `core` stands alone.
 - `player` stays clear of `library` and `playlists`.
@@ -42,7 +42,7 @@ Valtio is `2.3.2` or newer. Older 2.x breaks on Hermes.
 
 ## Routes
 
-A route file default-exports one screen and has no other code. These are the only default exports in the project. `src/app/_layout.tsx` loads the saved theme, language, bookmarks, and library index, then renders the stack. It also starts a library refresh.
+A route file default-exports one screen and has no other code. These are the only default exports in the project. `src/app/_layout.tsx` loads the saved theme, language, bookmarks, library index, and playlists, then renders the stack. It also starts a library refresh.
 
 | Route | Screen |
 | --- | --- |
@@ -51,6 +51,8 @@ A route file default-exports one screen and has no other code. These are the onl
 | `(tabs)/search` | Search, the system search tab |
 | `(tabs)/playlists` | Playlist list |
 | `(tabs)/playlists/[id]` | Playlist detail |
+| `(tabs)/playlists/name` | Playlist name sheet, for a new playlist or a rename |
+| `(tabs)/playlists/add` | Song picker for a playlist |
 | `gallery` | Theme gallery, presented as a modal |
 | `cover` | Full-screen cover, presented as a modal |
 
@@ -78,10 +80,11 @@ These files live in `Documents/.liquidamp/`:
 - `localization.json` stores the chosen language.
 - `bookmarks.json` stores bookmarks.
 - `library.json` stores the local song index. On Android it also stores the picked folder URI. Each entry keeps the tags version and, when the file has a cover, the artwork file name.
+- `playlists.json` stores each playlist as a name and a list of song ids. The app resolves those ids against the library when it shows the playlist, and skips a song whose file is gone.
 
 Covers are written once into the cache folder `artwork/`. The index stores the file name, and the app rebuilds the cache URI when it loads. If the cache is purged, the next refresh extracts the cover again.
 
-On iOS a song id is the path relative to `Documents/`, for example `Album/Song.mp3`. The app rebuilds the file URI from that path. On Android the id is the `content://` URI. The app plays the file where it is and does not copy it. Playlists start empty. The app has no account.
+On iOS a song id is the path relative to `Documents/`, for example `Album/Song.mp3`. The app rebuilds the file URI from that path. On Android the id is the `content://` URI. The app plays the file where it is and does not copy it. Playlists start empty and are saved on the device. The app has no account.
 
 ## Localization
 

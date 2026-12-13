@@ -47,7 +47,7 @@ yarn typecheck
 yarn test
 ```
 
-In a sandbox where Watchman cannot start, run `yarn test --no-watchman`. A missing script is not a pass. The baseline on `dev` is 35 suites and 258 tests, all green.
+In a sandbox where Watchman cannot start, run `yarn test --no-watchman`. A missing script is not a pass. The baseline on `dev` is 41 suites and 349 tests, all green.
 
 ### Manual testing
 
@@ -493,7 +493,7 @@ Depends on: task 4
 
 ## 6. Background playback and lock screen
 
-Status: in progress
+Status: done
 Branch: `feature/background-playback`
 Depends on: task 4. Uses covers from task 5 when present.
 
@@ -557,8 +557,8 @@ Rewrite the playerService tests that assert `replace` on the old player. Add:
 
 ## 7. Playlist management
 
-Status: not started
-Branch: `feature/playlist-management`
+Status: in progress
+Branch: `cursor/playlist-management-2a57`
 Depends on: task 4
 
 **Rule change to confirm in the plan.** `playlists` may import `@/library`. `library` never imports `playlists`. Adding songs needs the library's song list, and saved playlists keep track ids that resolve against the library. After the user approves, update Dependencies in `.cursor/rules/architecture.mdc` and in `docs/architecture.md` in this task. Export `useLibrary` from `src/modules/library/index.ts` under `// Hooks`.

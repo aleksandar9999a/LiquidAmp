@@ -40,7 +40,7 @@ The tabs are Player, Library, Playlists, and Search. Search is the system search
 - Player is the deck: the LCD, transport, seek, volume, balance, and a queue sheet you drag open.
 - Library lists songs, albums, artists, and bookmark pads, with a mini player.
 - Search filters by scope, shows a top result, and highlights matches.
-- Playlists shows mixtape tiles. A tile opens the playlist.
+- Playlists shows mixtape tiles. A tile opens the playlist. The plus button and the new playlist tile create a playlist. Sort switches between recent and name. Inside a playlist you can add songs, reorder them, rename the playlist, or delete it. Deleting a playlist leaves the songs in the library.
 - The theme gallery opens from the More button on the player. It switches Glass, Blur, Solid, and Bulgarian.
 
 Routes live in `src/app/`. The visual reference is [`design/mockup.html`](design/mockup.html).
