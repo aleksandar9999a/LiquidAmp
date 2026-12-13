@@ -5,7 +5,7 @@ import { Track } from '@/core'
 import { playerCalls, resetPlayback, setProbeDuration } from '../../../../player/domain/services/playerService/playerServiceMock'
 
 // DataSources
-import { clearLibraryFiles, seedLibraryFile, setPickedDirectory } from '../../../data/dataSources/libraryFolderDataSource/libraryFolderMock'
+import { clearLibraryFiles, dropLibraryFile, fileOpenCount, seedLibraryBytes, seedLibraryFile, setPickedDirectory } from '../../../data/dataSources/libraryFolderDataSource/libraryFolderMock'
 import { readLibraryIndex, writeLibraryIndex } from '../../../data/dataSources/libraryIndexDataSource/libraryIndexDataSource'
 
 // Services
@@ -107,6 +107,58 @@ const knownSong: LibraryEntry = {
 async function settle(pending: Promise<void>) {
   await jest.advanceTimersByTimeAsync(durationTimeoutMs)
   await pending
+}
+
+function concat(parts: Uint8Array[]) {
+  const length = parts.reduce((sum, part) => sum + part.byteLength, 0)
+  const out = new Uint8Array(length)
+  let offset = 0
+
+  parts.forEach((part) => {
+    out.set(part, offset)
+    offset += part.byteLength
+  })
+
+  return out
+}
+
+function ascii(text: string) {
+  const bytes = new Uint8Array(text.length)
+
+  for (let index = 0; index < text.length; index += 1) {
+    bytes[index] = text.charCodeAt(index)
+  }
+
+  return bytes
+}
+
+function u32(value: number) {
+  return Uint8Array.of((value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff)
+}
+
+function syncsafe(value: number) {
+  return Uint8Array.of((value >> 21) & 0x7f, (value >> 14) & 0x7f, (value >> 7) & 0x7f, value & 0x7f)
+}
+
+function textFrame(id: string, text: string) {
+  const body = concat([Uint8Array.of(3), ascii(text)])
+
+  return concat([ascii(id), u32(body.byteLength), Uint8Array.of(0, 0), body])
+}
+
+function id3(frames: Uint8Array) {
+  return concat([ascii('ID3'), Uint8Array.of(3, 0, 0), syncsafe(frames.byteLength), frames])
+}
+
+function id3Title(title: string, artist: string, album: string) {
+  return id3(concat([textFrame('TIT2', title), textFrame('TPE1', artist), textFrame('TALB', album)]))
+}
+
+function id3Cover(image: Uint8Array) {
+  const body = concat([Uint8Array.of(0), ascii('image/jpeg'), Uint8Array.of(0, 3, 0), image])
+  const frame = concat([ascii('APIC'), u32(body.byteLength), Uint8Array.of(0, 0), body])
+
+  return id3(frame)
 }
 
 function searchFor(query: string) {
@@ -361,6 +413,84 @@ describe('libraryService', () => {
     await second
 
     expect(playerCalls().createdSources).toHaveLength(1)
+  })
+
+  it('lets tags win over the file name', async () => {
+    jest.useFakeTimers()
+    const path = 'document/Ada - Zed.mp3'
+    seedLibraryBytes(path, id3Title('Real Title', 'Real Artist', 'Real Album'))
+    setProbeDuration(path, drive.duration)
+
+    await settle(refreshLibrary())
+
+    expect(libraryState.songs[0]).toMatchObject({
+      title: 'Real Title',
+      artist: 'Real Artist',
+      album: 'Real Album',
+    })
+  })
+
+  it('computes bitrate from size and duration', async () => {
+    jest.useFakeTimers()
+    const fileSize = 100000
+    const seconds = 10
+    seedLibraryFile(songUri, fileSize)
+    setProbeDuration(songUri, seconds)
+
+    await settle(refreshLibrary())
+
+    expect(libraryState.songs[0]?.bitrate).toBe(80)
+  })
+
+  it('reads an entry from before tags once', async () => {
+    writeLibraryIndex({ entries: [knownSong] })
+    seedLibraryBytes(songUri, id3Title('Tagged', 'Ada', 'Harbor'), songSize)
+
+    await refreshLibrary()
+
+    expect(libraryState.songs[0]?.title).toBe('Tagged')
+    const opens = fileOpenCount()
+
+    await refreshLibrary()
+
+    expect(fileOpenCount()).toBe(opens)
+  })
+
+  it('extracts a cover again when the cache file is gone', async () => {
+    jest.useFakeTimers()
+    const image = Uint8Array.of(0xff, 0xd8, 0xff, 0xd9)
+    seedLibraryBytes(songUri, id3Cover(image))
+    setProbeDuration(songUri, drive.duration)
+
+    await settle(refreshLibrary())
+
+    const artworkUri = libraryState.songs[0]?.artworkUri ?? ''
+
+    expect(artworkUri.startsWith('cache/artwork/')).toBe(true)
+    dropLibraryFile(artworkUri)
+    const opens = fileOpenCount()
+
+    await refreshLibrary()
+
+    expect(fileOpenCount()).toBeGreaterThan(opens)
+    expect(libraryState.songs[0]?.artworkUri).toBe(artworkUri)
+  })
+
+  it('gives an album the first song cover', () => {
+    const albums = albumsOf([
+      { id: 'a', title: 'One', artist: 'Ada', album: 'Harbor', uri: 'file:///a.mp3', duration: 1, addedAt: 1 },
+      { id: 'b', title: 'Two', artist: 'Ada', album: 'Harbor', uri: 'file:///b.mp3', duration: 1, addedAt: 2, artworkUri: 'file:///cover.jpg' },
+    ])
+
+    expect(albums[0]?.artworkUri).toBe('file:///cover.jpg')
+  })
+
+  it('gives an artist the first song cover', () => {
+    const artists = artistsOf([
+      { id: 'a', title: 'One', artist: 'Ada', album: 'Harbor', uri: 'file:///a.mp3', duration: 1, artworkUri: 'file:///cover.jpg' },
+    ])
+
+    expect(artists[0]?.artworkUri).toBe('file:///cover.jpg')
   })
 
   it('saves the picked folder on Android', async () => {

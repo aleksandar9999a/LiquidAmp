@@ -7,6 +7,14 @@ import { Platform } from 'react-native'
 
 
 const audioExtensions = ['mp3', 'm4a', 'aac', 'wav', 'aif', 'aiff', 'flac']
+const artworkFolderName = 'artwork'
+const hashSeed = 5381
+const hashMultiplier = 33
+const fnvOffset = 2166136261
+const fnvPrime = 16777619
+const pngMimeType = 'image/png'
+const pngExtension = 'png'
+const jpegExtension = 'jpg'
 
 function extensionOf(file: File) {
   const extension = file.extension
@@ -91,6 +99,51 @@ export function uriFor(path: string) {
   }
 
   return new File(Paths.document, path).uri
+}
+
+function hashPath(path: string) {
+  let first = hashSeed
+  let second = fnvOffset
+
+  for (let index = 0; index < path.length; index += 1) {
+    const code = path.charCodeAt(index)
+
+    first = Math.imul(first, hashMultiplier) + code
+    second = Math.imul(second ^ code, fnvPrime)
+  }
+
+  return `${(first >>> 0).toString(16)}${(second >>> 0).toString(16)}`
+}
+
+function artworkFile(name: string) {
+  return new File(Paths.cache, artworkFolderName, name)
+}
+
+export function artworkNameFor(path: string, mimeType: string) {
+  const extension = mimeType === pngMimeType ? pngExtension : jpegExtension
+
+  return `${hashPath(path)}.${extension}`
+}
+
+export function cacheArtwork(name: string, bytes: Uint8Array) {
+  const folder = new Directory(Paths.cache, artworkFolderName)
+
+  if (!folder.exists) {
+    folder.create({ intermediates: true, idempotent: true })
+  }
+
+  const file = artworkFile(name)
+
+  file.create({ overwrite: true })
+  file.writeSync(bytes)
+}
+
+export function hasCachedArtwork(name: string) {
+  return artworkFile(name).exists
+}
+
+export function artworkFileUri(name: string) {
+  return artworkFile(name).uri
 }
 
 export async function pickLibraryFolder() {

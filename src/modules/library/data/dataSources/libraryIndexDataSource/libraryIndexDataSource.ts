@@ -20,6 +20,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
+function isOptionalNumber(value: unknown) {
+  // eslint-disable-next-line no-restricted-syntax -- Zero is a real number, and a missing field is allowed.
+  if (value === undefined) {
+    return true
+  }
+
+  return typeof value === 'number'
+}
+
+function isOptionalString(value: unknown) {
+  // eslint-disable-next-line no-restricted-syntax -- An empty string is a real value, and a missing field is allowed.
+  if (value === undefined) {
+    return true
+  }
+
+  return typeof value === 'string'
+}
+
 function isLibraryEntry(value: unknown): value is LibraryEntry {
   if (!isRecord(value)) {
     return false
@@ -33,13 +51,15 @@ function isLibraryEntry(value: unknown): value is LibraryEntry {
     return false
   }
 
-  // eslint-disable-next-line no-restricted-syntax -- A missing album is allowed. An empty title is a real album name.
-  if (value.album !== undefined && typeof value.album !== 'string') {
+  if (!isOptionalString(value.album) || !isOptionalString(value.artworkName)) {
     return false
   }
 
-  // eslint-disable-next-line no-restricted-syntax -- A missing year is allowed. Year 0 would still be a number.
-  if (value.year !== undefined && typeof value.year !== 'number') {
+  if (!isOptionalNumber(value.year) || !isOptionalNumber(value.sampleRate) || !isOptionalNumber(value.channels)) {
+    return false
+  }
+
+  if (!isOptionalNumber(value.bitrate) || !isOptionalNumber(value.tagsVersion)) {
     return false
   }
 

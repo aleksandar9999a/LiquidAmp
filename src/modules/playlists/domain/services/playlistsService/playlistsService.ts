@@ -1,6 +1,3 @@
-// Modules
-import { Track } from '@/core'
-
 // DataSources
 import { playlistsState } from '../../../data/dataSources/playlistsDataSource/playlistsDataSource'
 
@@ -13,8 +10,9 @@ export { playlistsState }
 
 const mosaicSize = 4
 
-const seedOf = (track: Track) => {
-  return track.album ?? track.id
+type MosaicCover = {
+  seed: string
+  uri?: string
 }
 
 export function playlistLength(playlist: Playlist) {
@@ -22,13 +20,34 @@ export function playlistLength(playlist: Playlist) {
 }
 
 export function mosaicSeeds(playlist: Playlist) {
-  const seeds = [...new Set(playlist.tracks.map(seedOf))]
+  const covers: MosaicCover[] = []
 
-  if (seeds.length === 0) {
+  playlist.tracks.forEach((track) => {
+    const seed = track.album ?? track.id
+    const existing = covers.find((cover) => cover.seed === seed)
+
+    if (!existing) {
+      const cover: MosaicCover = { seed }
+
+      if (track.artworkUri) {
+        cover.uri = track.artworkUri
+      }
+
+      covers.push(cover)
+
+      return
+    }
+
+    if (!existing.uri && track.artworkUri) {
+      existing.uri = track.artworkUri
+    }
+  })
+
+  if (covers.length === 0) {
     return []
   }
 
-  return Array.from({ length: mosaicSize }, (_, index) => seeds[index % seeds.length])
+  return Array.from({ length: mosaicSize }, (_, index) => covers[index % covers.length])
 }
 
 export function playlistById(playlists: readonly Playlist[], id: string) {

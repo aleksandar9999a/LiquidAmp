@@ -33,6 +33,8 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" />
 
         <Stack.Screen name="gallery" options={{ presentation: 'modal' }} />
+
+        <Stack.Screen name="cover" options={{ presentation: 'fullScreenModal' }} />
       </Stack>
     </ThemeProvider>
   )

@@ -16,6 +16,11 @@ const spectrumWidth = 54
 const spectrumHeight = 16
 const percent = 100
 
+type MosaicCover = {
+  seed: string
+  uri?: string
+}
+
 type PlaylistHeroViewProps = {
   counterText: string
   eyebrow: string
@@ -28,20 +33,20 @@ type PlaylistHeroViewProps = {
   pauseLabel: string
   peaks: number[]
   playLabel: string
+  covers: readonly MosaicCover[]
   progress: number
-  seeds: readonly string[]
   shuffleLabel: string
   timeText: string
 }
 
-export function PlaylistHeroView({ counterText, eyebrow, isPlaying, levels, meta, name, onShuffle, onToggle, pauseLabel, peaks, playLabel, progress, seeds, shuffleLabel, timeText }: PlaylistHeroViewProps) {
+export function PlaylistHeroView({ counterText, covers, eyebrow, isPlaying, levels, meta, name, onShuffle, onToggle, pauseLabel, peaks, playLabel, progress, shuffleLabel, timeText }: PlaylistHeroViewProps) {
   const theme = useTheme()
   const progressWidth = `${Math.min(1, Math.max(0, progress)) * percent}%` as const
 
   return (
     <GlassSurfaceView style={styles.hero}>
       <View style={styles.top}>
-        <MosaicView seeds={seeds} style={styles.mosaic} />
+        <MosaicView covers={covers} style={styles.mosaic} />
 
         <View style={styles.info}>
           <View style={styles.eyebrow}>

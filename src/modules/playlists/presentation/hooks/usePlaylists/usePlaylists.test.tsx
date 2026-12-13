@@ -91,7 +91,12 @@ describe('usePlaylists', () => {
       throw new Error('Focus Loops is missing')
     }
 
-    expect(result.current.mosaicSeeds(playlist)).toEqual(['Polar Night', 'Low Orbit', 'Tape Hiss', 'Velvet Rooms'])
+    expect(result.current.mosaicSeeds(playlist)).toEqual([
+      { seed: 'Polar Night' },
+      { seed: 'Low Orbit' },
+      { seed: 'Tape Hiss' },
+      { seed: 'Velvet Rooms' },
+    ])
   })
 
   it('counts progress through the current track of Focus Loops', async () => {

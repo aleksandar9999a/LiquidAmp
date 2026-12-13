@@ -73,8 +73,12 @@ export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, un
         onPress={handleOpen}
         style={styles.open}
       >
-        <SwapView style={styles.cover} swapKey={coverSeed}>
-          <CoverView seed={coverSeed} style={styles.coverArt} />
+        <SwapView style={styles.cover} swapKey={track.artworkUri ?? coverSeed}>
+          <CoverView
+            seed={coverSeed}
+            style={styles.coverArt}
+            uri={track.artworkUri}
+          />
         </SwapView>
 
         <View style={styles.info}>

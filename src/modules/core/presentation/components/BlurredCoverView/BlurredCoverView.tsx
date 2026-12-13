@@ -19,9 +19,10 @@ const blurIntensity = 90
 
 type BlurredCoverViewProps = {
   seed: string
+  uri?: string
 }
 
-export function BlurredCoverView({ seed }: BlurredCoverViewProps) {
+export function BlurredCoverView({ seed, uri }: BlurredCoverViewProps) {
   const theme = useTheme()
 
   // Reduce Transparency keeps the opaque look, so the blurred art drops out.
@@ -31,8 +32,12 @@ export function BlurredCoverView({ seed }: BlurredCoverViewProps) {
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <SwapView swapKey={seed} style={StyleSheet.absoluteFill}>
-        <CoverView seed={seed} style={styles.art} />
+      <SwapView swapKey={uri ?? seed} style={StyleSheet.absoluteFill}>
+        <CoverView
+          seed={seed}
+          style={styles.art}
+          uri={uri}
+        />
       </SwapView>
 
       <BlurView

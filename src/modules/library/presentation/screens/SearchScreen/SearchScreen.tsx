@@ -61,6 +61,7 @@ export function SearchScreen() {
         title: artist.name,
         ranges: topResult.hit.nameRanges,
         seed: artist.coverSeed,
+        uri: artist.artworkUri,
         isRound: true,
         meta: `${dict.artist} · ${pluralize(artist.albumCount, dict.albumOne, dict.albumMany)} · ${pluralize(artist.songCount, dict.songOne, dict.songMany)}`,
       }
@@ -73,6 +74,7 @@ export function SearchScreen() {
         title: album.title,
         ranges: topResult.hit.titleRanges,
         seed: album.title,
+        uri: album.artworkUri,
         isRound: false,
         meta: album.year ? `${dict.album} · ${album.artist} · ${album.year}` : `${dict.album} · ${album.artist}`,
       }
@@ -84,6 +86,7 @@ export function SearchScreen() {
       title: song.title,
       ranges: topResult.hit.titleRanges,
       seed: coverSeedOf(song),
+      uri: song.artworkUri,
       isRound: false,
       meta: `${dict.song} · ${song.artist ? song.artist : dict.unknownArtist}`,
     }
@@ -179,6 +182,7 @@ export function SearchScreen() {
               seed={top.seed}
               title={top.title}
               titleRanges={top.ranges}
+              uri={top.uri}
             />
           </SwapView>
         </EntranceView>
@@ -242,6 +246,7 @@ export function SearchScreen() {
                   onPress={handleAlbumPress}
                   title={hit.album.title}
                   titleRanges={hit.titleRanges}
+                  uri={hit.album.artworkUri}
                 />
               </ReflowView>
             ))}
@@ -271,6 +276,7 @@ export function SearchScreen() {
                   name={hit.artist.name}
                   nameRanges={hit.nameRanges}
                   onPress={handleArtistPress}
+                  uri={hit.artist.artworkUri}
                 />
               </ReflowView>
             ))}
@@ -302,6 +308,7 @@ export function SearchScreen() {
                   progress={hit.pad.track.duration > 0 ? hit.pad.bookmark.position / hit.pad.track.duration : 0}
                   seed={coverSeedOf(hit.pad.track)}
                   subtitle={`${hit.pad.track.title} · ${hit.pad.track.artist ? hit.pad.track.artist : dict.unknownArtist}`}
+                  uri={hit.pad.track.artworkUri}
                   timeText={formatTime(hit.pad.bookmark.position)}
                 />
               </ReflowView>

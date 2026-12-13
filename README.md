@@ -21,7 +21,7 @@ On the iOS Simulator, copy audio files into the app's Documents folder. Files â€
 
 On an Android emulator, run `adb push song.mp3 /sdcard/Music/`, then tap the folder button in Library and pick Music. The song stays after a restart.
 
-Supported files are mp3, m4a, aac, wav, aif, aiff, and flac. A title is taken from the file name until tags are read. `Artist - Title.mp3` becomes the artist and the title.
+Supported files are mp3, m4a, aac, wav, aif, aiff, and flac. Title, artist, album, year, and cover come from the file's tags. A file without tags falls back to its name: `Artist - Title.mp3` becomes the artist and the title. Covers show in the library, the mini player, and the player. Full screen opens the cover, and a tap closes it. The deck shows the bitrate and the sample rate.
 
 ## Checks
 

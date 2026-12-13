@@ -18,14 +18,19 @@ type TopResultViewProps = {
   seed: string
   title: string
   titleRanges: readonly MatchRange[]
+  uri?: string
 }
 
-export function TopResultView({ isRound, meta, onPlay, playLabel, seed, title, titleRanges }: TopResultViewProps) {
+export function TopResultView({ isRound, meta, onPlay, playLabel, seed, title, titleRanges, uri }: TopResultViewProps) {
   const theme = useTheme()
 
   return (
     <GlassSurfaceView style={styles.card}>
-      <CoverView seed={seed} style={[styles.avatar, isRound ? styles.round : undefined]} />
+      <CoverView
+        seed={seed}
+        style={[styles.avatar, isRound ? styles.round : undefined]}
+        uri={uri}
+      />
 
       <View style={styles.info}>
         <H3View numberOfLines={1}>

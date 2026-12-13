@@ -66,13 +66,32 @@ describe('playlistsService', () => {
   })
 
   it('builds the mosaic from four different album covers', () => {
-    expect(mosaicSeeds(nightDrive)).toEqual(['Velvet Rooms', 'Overdrive', 'Harbor Lights', 'Ultraviolet'])
+    expect(mosaicSeeds(nightDrive)).toEqual([
+      { seed: 'Velvet Rooms' },
+      { seed: 'Overdrive' },
+      { seed: 'Harbor Lights' },
+      { seed: 'Ultraviolet' },
+    ])
   })
 
   it('repeats covers when a playlist has fewer than four albums', () => {
     const tinyList = { ...nightDrive, tracks: nightDrive.tracks.slice(0, 2) }
 
-    expect(mosaicSeeds(tinyList)).toEqual(['Velvet Rooms', 'Overdrive', 'Velvet Rooms', 'Overdrive'])
+    expect(mosaicSeeds(tinyList)).toEqual([
+      { seed: 'Velvet Rooms' },
+      { seed: 'Overdrive' },
+      { seed: 'Velvet Rooms' },
+      { seed: 'Overdrive' },
+    ])
+  })
+
+  it('uses a song cover on the mosaic', () => {
+    const playlist = {
+      ...nightDrive,
+      tracks: [{ ...nightDrive.tracks[0], artworkUri: 'file:///cover.jpg' }],
+    }
+
+    expect(mosaicSeeds(playlist)[0]).toEqual({ seed: 'Velvet Rooms', uri: 'file:///cover.jpg' })
   })
 
   it('leaves the mosaic empty for an empty playlist', () => {

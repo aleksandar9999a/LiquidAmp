@@ -38,7 +38,8 @@ export function PlaylistDetailScreen() {
   const isLive = playlist ? player.queueSourceId === playlist.id : false
   const isPlaying = player.playbackState === PlaybackState.Playing
   const isLivePlaying = isLive && isPlaying
-  const seeds = playlist ? playlists.mosaicSeeds(playlist) : []
+  const covers = playlist ? playlists.mosaicSeeds(playlist) : []
+  const wallSeed = covers[0]?.seed ?? params.id
 
   function handleBack() {
     router.back()
@@ -82,7 +83,7 @@ export function PlaylistDetailScreen() {
 
   return (
     <View style={styles.screen}>
-      <ArtworkWallView seed={seeds[0] ?? params.id} />
+      <ArtworkWallView seed={wallSeed} uri={covers[0]?.uri} />
 
       <SafeAreaView edges={['top']} style={styles.safe}>
         <View style={styles.header}>
@@ -123,7 +124,10 @@ export function PlaylistDetailScreen() {
             >
               <View style={styles.head}>
                 <View style={styles.mosaicShadow}>
-                  <MosaicView seeds={seeds} style={styles.mosaic} />
+                  <MosaicView
+                    covers={covers}
+                    style={styles.mosaic}
+                  />
                 </View>
 
                 <H1View style={styles.name}>{playlist.name}</H1View>

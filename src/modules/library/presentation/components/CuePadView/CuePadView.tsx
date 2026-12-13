@@ -28,9 +28,10 @@ type CuePadViewProps = {
   subtitle: string
   timeText: string
   style?: StyleProp<ViewStyle>
+  uri?: string
 }
 
-export function CuePadView({ index, isLive, jumpLabel, name, onPress, progress, seed, style, subtitle, timeText }: CuePadViewProps) {
+export function CuePadView({ index, isLive, jumpLabel, name, onPress, progress, seed, style, subtitle, timeText, uri }: CuePadViewProps) {
   const theme = useTheme()
   const progressWidth = `${Math.min(1, Math.max(0, progress)) * percent}%` as const
 
@@ -45,7 +46,11 @@ export function CuePadView({ index, isLive, jumpLabel, name, onPress, progress, 
       style={[styles.glow, isLive ? { shadowColor: theme.color.amber, shadowOpacity: 0.45 } : undefined, style]}
     >
       <View style={[styles.pad, isLive ? { borderColor: theme.color.amber, borderWidth: 1.5 } : undefined]}>
-        <CoverView seed={seed} style={styles.art} />
+        <CoverView
+          seed={seed}
+          style={styles.art}
+          uri={uri}
+        />
 
         <LinearGradient
           colors={shadeColors}

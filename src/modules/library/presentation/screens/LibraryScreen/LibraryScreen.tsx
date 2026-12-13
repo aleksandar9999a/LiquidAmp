@@ -127,6 +127,7 @@ export function LibraryScreen() {
                 artist={album.artist}
                 onPress={handleAlbumPress}
                 title={album.title}
+                uri={album.artworkUri}
               />
             ))}
           </ScrollView>
@@ -187,6 +188,7 @@ export function LibraryScreen() {
               onPress={handleAlbumPress}
               style={styles.fullWidth}
               title={album.title}
+              uri={album.artworkUri}
             />
           </EntranceView>
         ))}
@@ -212,6 +214,7 @@ export function LibraryScreen() {
               meta={`${pluralize(artist.albumCount, dict.albumOne, dict.albumMany)} · ${pluralize(artist.songCount, dict.songOne, dict.songMany)}`}
               name={artist.name}
               onPress={handleArtistPress}
+              uri={artist.artworkUri}
             />
           ))}
         </GlassSurfaceView>
@@ -277,6 +280,7 @@ export function LibraryScreen() {
                     progress={pad.track.duration > 0 ? pad.bookmark.position / pad.track.duration : 0}
                     seed={coverSeedOf(pad.track)}
                     subtitle={`${pad.track.title} · ${pad.track.artist ? pad.track.artist : dict.unknownArtist}`}
+                    uri={pad.track.artworkUri}
                     timeText={formatTime(pad.bookmark.position)}
                   />
                 </EntranceView>

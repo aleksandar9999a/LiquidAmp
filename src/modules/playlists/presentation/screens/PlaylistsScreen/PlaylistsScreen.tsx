@@ -103,7 +103,7 @@ export function PlaylistsScreen() {
                   peaks={spectrum.peaks}
                   playLabel={dict.play}
                   progress={progress.total > 0 ? progress.elapsed / progress.total : 0}
-                  seeds={playlists.mosaicSeeds(livePlaylist)}
+                  covers={playlists.mosaicSeeds(livePlaylist)}
                   shuffleLabel={dict.shuffle}
                   timeText={`${padTime(progress.elapsed)}/${padTime(progress.total)}`}
                 />
@@ -134,7 +134,7 @@ export function PlaylistsScreen() {
                   href={`/playlists/${playlist.id}`}
                   meta={pluralize(playlist.tracks.length, dict.songOne, dict.songMany)}
                   name={playlist.name}
-                  seeds={playlists.mosaicSeeds(playlist)}
+                  covers={playlists.mosaicSeeds(playlist)}
                   timeText={formatTime(playlists.playlistLength(playlist))}
                 />
               </EntranceView>

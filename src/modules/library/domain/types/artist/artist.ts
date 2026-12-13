@@ -3,4 +3,5 @@ export type Artist = {
   albumCount: number
   songCount: number
   coverSeed: string
+  artworkUri?: string
 }
