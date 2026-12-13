@@ -1,6 +1,6 @@
 // React
 import { useState } from 'react'
-import { NativeSyntheticEvent, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, NativeSyntheticEvent, ScrollView, StyleSheet, View } from 'react-native'
 
 // Modules
 import { BottomScrimView, EntranceView, GlassPillView, GlassSurfaceView, LcdPanelView, PView, ReflowView, SectionHeaderView, SwapView, TitleBarView, TopBarView, WallName, WallView, coverSeedOf, pluralize, useLocalization, useTheme } from '@/core'
@@ -124,6 +124,30 @@ export function SearchScreen() {
     player.playQueue(foundSongs, index, dict.search)
   }
 
+  function handleSongLongPress(index: number) {
+    const song = foundSongs[index]
+
+    if (!song) {
+      return
+    }
+
+    function handlePlayNext() {
+      player.playNext(song)
+    }
+
+    function handleAddToQueue() {
+      player.addToQueue(song)
+    }
+
+    const artist = song.artist ? song.artist : dict.unknownArtist
+
+    Alert.alert(song.title, artist, [
+      { text: dict.playNext, onPress: handlePlayNext },
+      { text: dict.addToQueue, onPress: handleAddToQueue },
+      { text: dict.cancel, style: 'cancel' },
+    ])
+  }
+
   function handleAlbumPress(title: string) {
     player.playQueue(library.songsOfAlbum(title), 0, title)
   }
@@ -211,6 +235,7 @@ export function SearchScreen() {
                   index={index}
                   isCurrent={hit.song.id === currentTrackId}
                   number={rowNumber(index)}
+                  onLongPress={handleSongLongPress}
                   onPress={handleSongPress}
                   title={hit.song.title}
                   titleRanges={hit.titleRanges}

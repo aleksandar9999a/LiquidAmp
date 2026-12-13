@@ -260,6 +260,36 @@ describe('usePlayer', () => {
     expect(result.current.queueSourceId).toBe('night-drive')
   })
 
+  it('exposes play next, add, remove, and clear', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      result.current.playNext(fixtureTracks[2])
+    })
+
+    expect(result.current.queue.map((track) => track.id)).toEqual([firstId, thirdId, secondId, thirdId])
+
+    await act(async () => {
+      result.current.addToQueue(fixtureTracks[1])
+    })
+
+    expect(result.current.queue.map((track) => track.id)).toEqual([firstId, thirdId, secondId, thirdId, secondId])
+
+    await act(async () => {
+      result.current.removeFromQueue([2])
+    })
+
+    expect(result.current.queue.map((track) => track.id)).toEqual([firstId, thirdId, thirdId, secondId])
+    expect(result.current.queueIndex).toBe(0)
+
+    await act(async () => {
+      result.current.clearQueue()
+    })
+
+    expect(result.current.queue.map((track) => track.id)).toEqual([firstId])
+    expect(result.current.track?.id).toBe(firstId)
+  })
+
   it('shows a new mark at the current position', async () => {
     playerState.position = 3
     const { result } = await renderHook(() => usePlayer())

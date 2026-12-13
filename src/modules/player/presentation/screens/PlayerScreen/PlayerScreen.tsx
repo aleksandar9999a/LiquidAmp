@@ -1,6 +1,6 @@
 // React
 import { useEffect, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Alert, StyleSheet, View } from 'react-native'
 
 // Modules
 import { ArtworkWallView, BottomScrimView, ChipView, CircleButtonView, EntranceView, GlassSurfaceView, SwapKind, TitleBarView, TopBarView, TransportButtonView, coverSeedOf, useLocalization, useTheme } from '@/core'
@@ -76,6 +76,8 @@ export function PlayerScreen() {
   const params = useLocalSearchParams<{ from?: string }>()
   const player = usePlayer()
   const [isRemainingShown, setIsRemainingShown] = useState(false)
+  const [isSelecting, setIsSelecting] = useState(false)
+  const [selectedIndices, setSelectedIndices] = useState<number[]>([])
   const isOpenedFromMini = params.from === miniPlayerSource
   const entranceVariant = isOpenedFromMini ? 'expand' : 'rise'
   const [isSheetOpen, setIsSheetOpen] = useState(false)
@@ -114,6 +116,7 @@ export function PlayerScreen() {
       artist: artistLabel(queued.artist),
       durationText: formatTime(durationOf(index, queued.duration)),
       isCurrent: index === player.queueIndex,
+      isSelected: selectedIndices.includes(index),
     }
   })
   const fadeStyle = useAnimatedStyle(() => {
@@ -150,7 +153,55 @@ export function PlayerScreen() {
       return
     }
 
+    if (isSelecting) {
+      setSelectedIndices((current) => {
+        if (current.includes(index)) {
+          return current.filter((item) => item !== index)
+        }
+
+        return [...current, index]
+      })
+
+      return
+    }
+
     player.playAt(index)
+  }
+
+  function handleLeaveSelection() {
+    setIsSelecting(false)
+    setSelectedIndices([])
+  }
+
+  function handleSelect() {
+    if (isSelecting) {
+      handleLeaveSelection()
+
+      return
+    }
+
+    setIsSelecting(true)
+  }
+
+  function handleRemoveSelected() {
+    player.removeFromQueue(selectedIndices)
+    handleLeaveSelection()
+  }
+
+  function handleAddSongs() {
+    router.navigate('/library')
+  }
+
+  function handleClearQueue() {
+    player.clearQueue()
+    handleLeaveSelection()
+  }
+
+  function handleMisc() {
+    Alert.alert(localization.dict.clearQueue, undefined, [
+      { text: localization.dict.clearQueue, onPress: handleClearQueue },
+      { text: localization.dict.cancel, style: 'cancel' },
+    ])
   }
 
   function transportIcon(name: SFSymbol) {
@@ -173,9 +224,15 @@ export function PlayerScreen() {
           areRowsDisabled={!hasTrack}
           counterText={queueCounter}
           isOpen={isSheetOpen}
+          isRemoveDisabled={selectedIndices.length === 0}
+          isSelecting={isSelecting}
           miscLabel={localization.dict.misc}
+          onAdd={handleAddSongs}
+          onMisc={handleMisc}
           onOpenChange={handleSheetOpenChange}
+          onRemove={handleRemoveSelected}
           onRowPress={handleRowPress}
+          onSelect={handleSelect}
           openTop={sheetOpenTop}
           progress={sheetProgress}
           removeLabel={localization.dict.remove}

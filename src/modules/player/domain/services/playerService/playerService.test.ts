@@ -6,7 +6,7 @@ import { clearBookmarkFiles, replaceBookmarksFile, storedBookmarks } from '../..
 
 // Services
 import { emitPlaybackStatus, emitPlaylistStatus, emitTrackChanged, playerCalls, resetPlayback, setProbeDuration } from './playerServiceMock'
-import { addBookmark, durationOf, loadBookmarks, next, pause, play, playAt, playerState, playQueue, playShuffled, previous, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
+import { addBookmark, addToQueue, clearQueue, durationOf, loadBookmarks, next, pause, play, playAt, playNext, playerState, playQueue, playShuffled, previous, removeFromQueue, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
 
 // Types
 import { PlaybackState } from '../../types/playbackState/playbackState'
@@ -93,6 +93,10 @@ function moveToLastTone() {
 
 function queueIds() {
   return playerState.queue.map((track) => track.id)
+}
+
+function sourceIds() {
+  return playerState.sourceQueue.map((track) => track.id)
 }
 
 describe('playerService', () => {
@@ -856,6 +860,111 @@ describe('playerService', () => {
     })
 
     expect(playerState.playbackState).toBe(PlaybackState.Paused)
+  })
+
+  it('inserts the next song after the current one', () => {
+    playerState.position = tappedPosition
+
+    playNext(fixtureTracks[2])
+
+    expect(queueIds()).toEqual([firstId, thirdId, secondId, thirdId])
+    expect(sourceIds()).toEqual([firstId, thirdId, secondId, thirdId])
+    expect(playerState.queueIndex).toBe(0)
+    expect(playerState.track?.id).toBe(firstId)
+    expect(playerState.position).toBe(tappedPosition)
+  })
+
+  it('starts playing when the next song is chosen for an empty queue', async () => {
+    resetPlayback()
+
+    playNext(fixtureTracks[1])
+    await flushPromises()
+
+    expect(queueIds()).toEqual([secondId])
+    expect(playerState.track?.id).toBe(secondId)
+    expect(playerState.queueTitle).toBe(fixtureTracks[1].title)
+    expect(playerState.queueSourceId).toBe(secondId)
+    expect(playerState.playbackState).toBe(PlaybackState.Playing)
+  })
+
+  it('appends a song to the queue', () => {
+    addToQueue(fixtureTracks[0])
+
+    expect(queueIds()).toEqual([firstId, secondId, thirdId, firstId])
+    expect(sourceIds()).toEqual([firstId, secondId, thirdId, firstId])
+    expect(playerState.queueIndex).toBe(0)
+    expect(playerState.track?.id).toBe(firstId)
+  })
+
+  it('keeps an appended song paused when the queue is empty', () => {
+    resetPlayback()
+
+    addToQueue(fixtureTracks[1])
+
+    expect(queueIds()).toEqual([secondId])
+    expect(playerState.track?.id).toBe(secondId)
+    expect(playerState.playbackState).toBe(PlaybackState.Stopped)
+    expect(playerCalls().playCount).toBe(0)
+  })
+
+  it('keeps the current song when other rows are removed', () => {
+    playerState.position = tappedPosition
+
+    removeFromQueue([1, 0])
+
+    expect(queueIds()).toEqual([firstId, thirdId])
+    expect(sourceIds()).toEqual([firstId, thirdId])
+    expect(playerState.queueIndex).toBe(0)
+    expect(playerState.track?.id).toBe(firstId)
+    expect(playerState.position).toBe(tappedPosition)
+  })
+
+  it('keeps the index on the current song when earlier rows go', () => {
+    moveToLastTone()
+
+    removeFromQueue([0])
+
+    expect(queueIds()).toEqual([secondId, thirdId])
+    expect(sourceIds()).toEqual([secondId, thirdId])
+    expect(playerState.queueIndex).toBe(1)
+    expect(playerState.track?.id).toBe(thirdId)
+  })
+
+  it('keeps only the current song when the queue is cleared', () => {
+    playerState.queueIndex = 1
+    playerState.track = fixtureTracks[1]
+    playerState.position = tappedPosition
+
+    clearQueue()
+
+    expect(queueIds()).toEqual([secondId])
+    expect(sourceIds()).toEqual([secondId])
+    expect(playerState.queueIndex).toBe(0)
+    expect(playerState.track?.id).toBe(secondId)
+    expect(playerState.position).toBe(tappedPosition)
+  })
+
+  it('keeps a song played next when shuffle turns off', () => {
+    playerState.queueIndex = 1
+    playerState.track = fixtureTracks[1]
+    toggleShuffle()
+
+    playNext(fixtureTracks[0])
+    toggleShuffle()
+
+    expect(queueIds()).toEqual([firstId, secondId, firstId, thirdId])
+    expect(playerState.queue[playerState.queueIndex].id).toBe(secondId)
+  })
+
+  it('sends each queue edit to the playlist', () => {
+    playNext(fixtureTracks[1])
+    addToQueue(fixtureTracks[2])
+    removeFromQueue([2])
+    clearQueue()
+
+    expect(playerCalls().inserted).toEqual([{ source: { uri: fixtureTracks[1].uri }, index: 1 }])
+    expect(playerCalls().added).toEqual([{ uri: fixtureTracks[2].uri }])
+    expect(playerCalls().removed).toEqual([2, 3, 2, 1])
   })
 
   it('keeps playing while the playlist is buffering', () => {

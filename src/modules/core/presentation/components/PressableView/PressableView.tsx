@@ -24,13 +24,14 @@ const springConfig = {
 type PressableViewProps = {
   accessibilityLabel?: string
   children?: ReactNode
+  onLongPress?: () => void
   onPress?: () => void
   disabled?: boolean
   selected?: boolean
   style?: StyleProp<ViewStyle>
 }
 
-export function PressableView({ accessibilityLabel = '', children, disabled, selected, onPress, style }: PressableViewProps) {
+export function PressableView({ accessibilityLabel = '', children, disabled, onLongPress, selected, onPress, style }: PressableViewProps) {
   const pressed = useSharedValue(0)
   const animatedStyle = useAnimatedStyle(() => {
     return {
@@ -62,6 +63,7 @@ export function PressableView({ accessibilityLabel = '', children, disabled, sel
           : { disabled, selected }
       }
       disabled={disabled}
+      onLongPress={onLongPress}
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}

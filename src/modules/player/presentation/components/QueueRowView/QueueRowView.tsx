@@ -9,6 +9,7 @@ import { SymbolView } from 'expo-symbols'
 
 
 const currentIconSize = 11
+const checkIconSize = 16
 const idleNumberColor = 'rgba(60, 255, 107, 0.45)'
 const idleArtistColor = 'rgba(60, 255, 107, 0.5)'
 const idleDurationColor = 'rgba(60, 255, 107, 0.75)'
@@ -22,6 +23,7 @@ export type QueueRow = {
   artist: string
   durationText: string
   isCurrent: boolean
+  isSelected?: boolean
 }
 
 type QueueRowViewProps = {
@@ -80,6 +82,19 @@ export function QueueRowView({ disabled, hasDivider = false, index, onPress, row
       <LcdTextView style={[plainText, { color: row.isCurrent ? currentColor : idleDurationColor }]}>
         {row.durationText}
       </LcdTextView>
+
+      {row.isSelected
+        ? (
+          <SymbolView
+            name="checkmark"
+            size={checkIconSize}
+            tintColor={theme.color.amber}
+          />
+        )
+        : (
+          <View style={styles.mark} />
+        )
+      }
     </PressableView>
   )
 }
@@ -88,6 +103,9 @@ const styles = StyleSheet.create({
   divider: {
     borderTopColor: 'rgba(60, 255, 107, 0.06)',
     borderTopWidth: 1,
+  },
+  mark: {
+    width: 16,
   },
   number: {
     width: 18,
