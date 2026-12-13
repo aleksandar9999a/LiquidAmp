@@ -23,6 +23,8 @@ On an Android emulator, run `adb push song.mp3 /sdcard/Music/`, then tap the fol
 
 Supported files are mp3, m4a, aac, wav, aif, aiff, and flac. Title, artist, album, year, and cover come from the file's tags. A file without tags falls back to its name: `Artist - Title.mp3` becomes the artist and the title. Covers show in the library, the mini player, and the player. Full screen opens the cover, and a tap closes it. The deck shows the bitrate and the sample rate.
 
+Playback continues in the background. The lock screen and the Android media notification show the title, the artist, the album, and the cover, and they can play, pause, seek, and skip.
+
 ## Checks
 
 ```sh

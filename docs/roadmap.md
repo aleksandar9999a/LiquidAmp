@@ -410,7 +410,7 @@ New dictionary keys:
 
 ## 5. Tags and artwork
 
-Status: in progress
+Status: done
 Branch: `feature/track-tags`
 Depends on: task 4
 
@@ -493,7 +493,7 @@ Depends on: task 4
 
 ## 6. Background playback and lock screen
 
-Status: not started
+Status: in progress
 Branch: `feature/background-playback`
 Depends on: task 4. Uses covers from task 5 when present.
 

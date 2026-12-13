@@ -56,9 +56,11 @@ A route file default-exports one screen and has no other code. These are the onl
 
 ## Audio
 
-Playback uses `expo-audio`, including background playback and lock screen controls. `src/modules/player/domain/services/playerService/` is the only folder that imports `expo-audio`. The player instance and the queue live in module scope inside the player service. The service writes playback state. The UI reads that state from the service.
+Playback uses `expo-audio`. `src/modules/player/domain/services/playerService/` is the only folder that imports it. The service owns an `AudioPlaylist` for the queue and a short-lived `AudioPlayer` inside `durationOf`. `playerState` stays the source of truth for the queue, and the service mirrors that queue into the playlist.
 
-The opening queue is empty. A local file is played from its own URI. `durationOf` opens a second, short-lived player to read that file's length, then removes it. It does not touch the main player.
+Playback continues in the background. The first play shows the song on the lock screen and the Android media notification, with play, pause, seek, next, and previous. Skipping there updates the queue in the app. An empty queue clears the lock screen. The opening queue is empty.
+
+A local file is played from its own URI. `durationOf` reads that file's length, then removes its player. It does not touch the playlist.
 
 A refresh reads tags from the file itself: ID3 on MP3, atoms on MP4 and M4A, and Vorbis comments on FLAC. Title, artist, album, and year from the tags replace the guess from the file name. Sample rate and channel count come from the audio header. Bitrate is computed from the file size and the duration. The reader uses `FileHandle` and does not add a tag package.
 

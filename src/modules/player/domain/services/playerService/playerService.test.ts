@@ -5,7 +5,7 @@ import { Track } from '@/core'
 import { clearBookmarkFiles, replaceBookmarksFile, storedBookmarks } from '../../../data/dataSources/bookmarksDataSource/bookmarksFileMock'
 
 // Services
-import { emitPlaybackStatus, playerCalls, resetPlayback, setProbeDuration } from './playerServiceMock'
+import { emitPlaybackStatus, emitPlaylistStatus, emitTrackChanged, playerCalls, resetPlayback, setProbeDuration } from './playerServiceMock'
 import { addBookmark, durationOf, loadBookmarks, next, pause, play, playAt, playerState, playQueue, playShuffled, previous, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
 
 // Types
@@ -127,13 +127,14 @@ describe('playerService', () => {
     expect(storedBookmarks()).toBe('')
   })
 
-  it('plays the tone in the foreground', async () => {
+  it('plays in the background', async () => {
     await play()
 
     expect(playerCalls().audioModes).toEqual([
       {
         interruptionMode: 'doNotMix',
         playsInSilentMode: true,
+        shouldPlayInBackground: true,
       },
     ])
     expect(playerCalls().playCount).toBe(1)
@@ -294,7 +295,7 @@ describe('playerService', () => {
     expect(playerState.queueIndex).toBe(1)
     expect(playerState.track?.id).toBe(secondId)
     expect(playerState.position).toBe(0)
-    expect(playerCalls().replacedSources).toEqual([{ uri: fixtureTracks[1].uri }])
+    expect(playerCalls().nextCount).toBe(1)
     expect(playerCalls().playCount).toBe(1)
   })
 
@@ -312,7 +313,7 @@ describe('playerService', () => {
     await next()
 
     expect(playerState.queueIndex).toBe(lastIndex)
-    expect(playerCalls().replacedSources).toEqual([])
+    expect(playerCalls().nextCount).toBe(0)
   })
 
   it('wraps to the first tone on next with repeat', async () => {
@@ -331,7 +332,7 @@ describe('playerService', () => {
     await previous()
 
     expect(playerState.track?.id).toBe(firstId)
-    expect(playerCalls().replacedSources).toEqual([{ uri: fixtureTracks[0].uri }])
+    expect(playerCalls().previousCount).toBe(1)
   })
 
   it('steps forward on next', async () => {
@@ -387,7 +388,8 @@ describe('playerService', () => {
 
     expect(playerState.track?.id).toBe(firstId)
     expect(playerState.position).toBe(0)
-    expect(playerCalls().replacedSources).toEqual([])
+    expect(playerCalls().previousCount).toBe(0)
+    expect(playerCalls().seekPositions).toEqual([0])
   })
 
   it('plays the next tone when one finishes', async () => {
@@ -463,7 +465,7 @@ describe('playerService', () => {
     await playAt(5)
 
     expect(playerState.track?.id).toBe(firstId)
-    expect(playerCalls().replacedSources).toEqual([])
+    expect(playerCalls().skipped).toEqual([])
   })
 
   it('plays a list from the tapped song', async () => {
@@ -706,5 +708,167 @@ describe('playerService', () => {
     expect(playerState.track?.id).toBe(trackId)
     expect(playerState.position).toBe(position)
     expect(playerState.playbackState).toBe(playbackState)
+  })
+
+  it('loads every queued track and skips to the index', async () => {
+    await playQueue([fixtureTracks[2], fixtureTracks[0]], 1, libraryTitle)
+
+    expect(playerCalls().added).toEqual([{ uri: fixtureTracks[2].uri }, { uri: fixtureTracks[0].uri }])
+    expect(playerCalls().skipped).toEqual([1])
+  })
+
+  it('asks the playlist for the next track', async () => {
+    await next()
+
+    expect(playerCalls().nextCount).toBe(1)
+  })
+
+  it('follows a track change from the lock screen', () => {
+    emitTrackChanged(0, 1)
+
+    expect(playerState.queueIndex).toBe(1)
+    expect(playerState.track?.id).toBe(secondId)
+    expect(playerState.position).toBe(0)
+    expect(playerState.duration).toBe(fixtureTracks[1].duration)
+    expect(playerState.trackStep).toBe(TrackStep.Forward)
+  })
+
+  it('refreshes the lock screen without moving when the playlist reports the current index', async () => {
+    await play()
+    playerState.position = tappedPosition
+
+    emitTrackChanged(0, 0)
+
+    expect(playerState.queueIndex).toBe(0)
+    expect(playerState.position).toBe(tappedPosition)
+    expect(playerCalls().metadataUpdates).toEqual([
+      {
+        title: fixtureTracks[0].title,
+        artist: fixtureTracks[0].artist,
+        albumTitle: fixtureTracks[0].album,
+      },
+    ])
+  })
+
+  it('sets the playlist loop to all when repeat is on', () => {
+    toggleRepeat()
+
+    expect(playerCalls().loop).toBe('all')
+
+    toggleRepeat()
+
+    expect(playerCalls().loop).toBe('none')
+  })
+
+  it('reloads the playlist in the shuffled order', () => {
+    playerState.queueIndex = 1
+    playerState.track = fixtureTracks[1]
+
+    toggleShuffle()
+
+    expect(playerCalls().added).toEqual(playerState.queue.map((track) => ({ uri: track.uri })))
+    expect(playerCalls().skipped).toEqual([playerState.queueIndex])
+  })
+
+  it('activates the lock screen with next and previous', async () => {
+    playerState.track = { ...fixtureTracks[0], artworkUri: 'file:///cover.jpg' }
+
+    await play()
+
+    expect(playerCalls().lockScreens).toEqual([
+      {
+        active: true,
+        metadata: {
+          title: 'Midnight Drive',
+          artist: 'Neon Harbor',
+          albumTitle: 'Harbor Lights',
+          artworkUrl: 'file:///cover.jpg',
+        },
+        options: {
+          showNextTrack: true,
+          showPreviousTrack: true,
+        },
+      },
+    ])
+  })
+
+  it('updates the lock screen when the track changes', async () => {
+    await play()
+
+    emitTrackChanged(0, 1)
+
+    expect(playerCalls().metadataUpdates).toEqual([
+      {
+        title: fixtureTracks[1].title,
+        artist: fixtureTracks[1].artist,
+        albumTitle: fixtureTracks[1].album,
+      },
+    ])
+  })
+
+  it('leaves an empty artist out of the lock screen', async () => {
+    playerState.track = { ...fixtureTracks[0], artist: '' }
+
+    await play()
+
+    expect(playerCalls().lockScreens[0]?.metadata).toEqual({
+      title: 'Midnight Drive',
+      albumTitle: 'Harbor Lights',
+    })
+  })
+
+  it('stops playback at the end of the queue when repeat is off', () => {
+    moveToLastTone()
+    playerState.playbackState = PlaybackState.Playing
+
+    emitPlaylistStatus({
+      currentTime: 10,
+      didJustFinish: true,
+      duration: 10,
+      playing: false,
+    })
+
+    expect(playerState.playbackState).toBe(PlaybackState.Stopped)
+    expect(playerState.position).toBe(0)
+    expect(playerCalls().nextCount).toBe(0)
+    expect(playerCalls().seekPositions).toEqual([0])
+  })
+
+  it('clears the lock screen when the queue is empty', async () => {
+    await play()
+    playerState.queue = []
+    playerState.track = undefined
+
+    await play()
+
+    expect(playerCalls().clearLockScreenCount).toBe(1)
+    expect(playerState.isLockScreenActive).toBe(false)
+  })
+
+  it('marks paused when playback stops for an interruption', () => {
+    playerState.playbackState = PlaybackState.Playing
+
+    emitPlaylistStatus({
+      currentTime: 1,
+      didJustFinish: false,
+      duration: firstLength,
+      playing: false,
+    })
+
+    expect(playerState.playbackState).toBe(PlaybackState.Paused)
+  })
+
+  it('keeps playing while the playlist is buffering', () => {
+    playerState.playbackState = PlaybackState.Playing
+
+    emitPlaylistStatus({
+      currentTime: 1,
+      didJustFinish: false,
+      duration: firstLength,
+      isBuffering: true,
+      playing: false,
+    })
+
+    expect(playerState.playbackState).toBe(PlaybackState.Playing)
   })
 })
