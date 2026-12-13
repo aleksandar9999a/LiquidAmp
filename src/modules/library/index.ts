@@ -5,3 +5,6 @@ export { SearchStackScreen } from './presentation/screens/SearchStackScreen/Sear
 
 // Services
 export { loadLibrary, refreshLibrary } from './domain/services/libraryService/libraryService'
+
+// Hooks
+export { useLibrary } from './presentation/hooks/useLibrary/useLibrary'

@@ -2,17 +2,32 @@
 import { Track } from '@/core'
 
 // Services
+import { libraryState } from '../../../../library/domain/services/libraryService/libraryService'
 import { playlistsState } from '../../../domain/services/playlistsService/playlistsService'
 
 // Types
 import { Playlist } from '../../../domain/types/playlist/playlist'
+import { PlaylistSort } from '../../../domain/types/playlistSort/playlistSort'
+import { StoredPlaylist } from '../../../domain/types/storedPlaylist/storedPlaylist'
 
 // Third-Party Libs
-import { renderHook } from '@testing-library/react-native'
+import { act, renderHook } from '@testing-library/react-native'
 
 // Hooks
 import { usePlaylists } from './usePlaylists'
 
+
+jest.mock('expo-audio', () => {
+  const mock = jest.requireActual('../../../../player/domain/services/playerService/playerServiceMock')
+
+  return mock.expoAudioModule()
+})
+
+jest.mock('react-native-reanimated', () => {
+  const mock = jest.requireActual('../../../../player/data/dataSources/bookmarksDataSource/reanimatedMock')
+
+  return mock.reanimatedModule()
+})
 
 const tone = (id: string, title: string, artist: string, album: string, duration: number): Track => {
   return {
@@ -38,19 +53,29 @@ const focusLoops: Playlist = {
   ],
 }
 
-const stored: Playlist[] = [
-  { id: 'night-drive', name: 'Night Drive', tracks: [], editedAt: 4 },
-  { id: 'morning-coffee', name: 'Morning Coffee', tracks: [], editedAt: 3 },
-  { id: 'gym-overdrive', name: 'Gym Overdrive', tracks: [], editedAt: 2 },
-  focusLoops,
+const stored: StoredPlaylist[] = [
+  { id: 'night-drive', name: 'Night Drive', trackIds: [], editedAt: 4 },
+  { id: 'morning-coffee', name: 'Morning Coffee', trackIds: [], editedAt: 3 },
+  { id: 'gym-overdrive', name: 'Gym Overdrive', trackIds: [], editedAt: 2 },
+  {
+    id: 'focus-loops',
+    name: 'Focus Loops',
+    trackIds: focusLoops.tracks.map((track) => track.id),
+    editedAt: 1,
+  },
 ]
 
 describe('usePlaylists', () => {
   beforeEach(() => {
+    libraryState.songs = [...focusLoops.tracks]
+    libraryState.isScanning = false
     playlistsState.playlists = stored
   })
 
   afterEach(() => {
+    libraryState.songs = []
+    libraryState.isScanning = false
+    libraryState.folderUri = undefined
     playlistsState.playlists = []
   })
 
@@ -113,5 +138,35 @@ describe('usePlaylists', () => {
       elapsed: 19,
       total: 40,
     })
+  })
+
+  it('resolves playlists against library songs', async () => {
+    libraryState.songs = [tone('alpha', 'Alpha', 'Ada', 'First', 4)]
+    playlistsState.playlists = [
+      { id: 'mix', name: 'Mix', trackIds: ['alpha', 'missing'], editedAt: 5 },
+    ]
+
+    const { result } = await renderHook(() => usePlaylists())
+
+    expect(result.current.playlistById('mix')?.tracks.map((track) => track.id)).toEqual(['alpha'])
+  })
+
+  it('toggles the sort order', async () => {
+    playlistsState.playlists = [
+      { id: 'bravo', name: 'Bravo', trackIds: [], editedAt: 2 },
+      { id: 'alpha', name: 'Alpha', trackIds: [], editedAt: 1 },
+    ]
+
+    const { result } = await renderHook(() => usePlaylists())
+
+    expect(result.current.sort).toBe(PlaylistSort.Recent)
+    expect(result.current.playlists.map((playlist) => playlist.name)).toEqual(['Bravo', 'Alpha'])
+
+    await act(() => {
+      result.current.toggleSort()
+    })
+
+    expect(result.current.sort).toBe(PlaylistSort.Name)
+    expect(result.current.playlists.map((playlist) => playlist.name)).toEqual(['Alpha', 'Bravo'])
   })
 })

@@ -8,6 +8,7 @@ export type LocalizationDict = {
   readonly addFiles: string
   readonly addMusicHintAndroid: string
   readonly addMusicHintIos: string
+  readonly addSongs: string
   readonly album: string
   readonly albumMany: string
   readonly albumOne: string
@@ -21,6 +22,11 @@ export type LocalizationDict = {
   readonly blur: string
   readonly bookmarkShort: string
   readonly bookmarks: string
+  readonly cancel: string
+  readonly delete: string
+  readonly deletePlaylistMessage: string
+  readonly deletePlaylistTitle: string
+  readonly done: string
   readonly edit: string
   readonly fullScreen: string
   readonly jump: string
@@ -35,6 +41,8 @@ export type LocalizationDict = {
   readonly misc: string
   readonly mono: string
   readonly more: string
+  readonly moveDown: string
+  readonly moveUp: string
   readonly newPlaylist: string
   readonly newPlaylistHint: string
   readonly next: string
@@ -50,13 +58,16 @@ export type LocalizationDict = {
   readonly play: string
   readonly player: string
   readonly playlist: string
+  readonly playlistName: string
   readonly playlists: string
   readonly playlistsEmpty: string
   readonly previous: string
   readonly recent: string
   readonly recentlyAdded: string
   readonly remove: string
+  readonly rename: string
   readonly repeat: string
+  readonly save: string
   readonly scanning: string
   readonly search: string
   readonly searchHint: string
@@ -71,6 +82,8 @@ export type LocalizationDict = {
   readonly songOne: string
   readonly songs: string
   readonly sort: string
+  readonly sortName: string
+  readonly sortRecent: string
   readonly stereo: string
   readonly stop: string
   readonly timeMode: string

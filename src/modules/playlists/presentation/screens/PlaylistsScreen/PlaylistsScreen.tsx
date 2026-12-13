@@ -10,8 +10,11 @@ import { MixtapeTileView } from '../../components/MixtapeTileView/MixtapeTileVie
 import { NewPlaylistTileView } from '../../components/NewPlaylistTileView/NewPlaylistTileView'
 import { PlaylistHeroView } from '../../components/PlaylistHeroView/PlaylistHeroView'
 
+// Types
+import { PlaylistSort } from '../../../domain/types/playlistSort/playlistSort'
+
 // Third-Party Libs
-import { useIsFocused } from 'expo-router'
+import { useIsFocused, useRouter } from 'expo-router'
 import { SymbolView } from 'expo-symbols'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
@@ -31,6 +34,7 @@ const counter = (value: number) => {
 export function PlaylistsScreen() {
   const theme = useTheme()
   const localization = useLocalization()
+  const router = useRouter()
   const isFocused = useIsFocused()
   const player = usePlayer()
   const playlists = usePlaylists()
@@ -59,6 +63,14 @@ export function PlaylistsScreen() {
     player.playShuffled(livePlaylist.tracks, livePlaylist.name, livePlaylist.id)
   }
 
+  function handleNewPlaylist() {
+    router.push('/playlists/name')
+  }
+
+  function handleSort() {
+    playlists.toggleSort()
+  }
+
   return (
     <View style={styles.screen}>
       <WallView name={WallName.Playlists} />
@@ -77,6 +89,7 @@ export function PlaylistsScreen() {
                   tintColor={theme.color.text}
                 />
               }
+              onPress={handleNewPlaylist}
             />
           </TopBarView>
         </View>
@@ -112,7 +125,11 @@ export function PlaylistsScreen() {
           }
 
           <EntranceView index={1} isShown={isFocused}>
-            <SectionHeaderView link={dict.sort} title={`${dict.allPlaylists} · ${playlists.playlists.length}`} />
+            <SectionHeaderView
+              link={playlists.sort === PlaylistSort.Name ? dict.sortName : dict.sortRecent}
+              onLinkPress={handleSort}
+              title={`${dict.allPlaylists} · ${playlists.playlists.length}`}
+            />
           </EntranceView>
 
           {playlists.playlists.length > 0
@@ -145,7 +162,11 @@ export function PlaylistsScreen() {
               isShown={isFocused}
               style={styles.tileCell}
             >
-              <NewPlaylistTileView subtitle={dict.newPlaylistHint} title={dict.newPlaylist} />
+              <NewPlaylistTileView
+                onPress={handleNewPlaylist}
+                subtitle={dict.newPlaylistHint}
+                title={dict.newPlaylist}
+              />
             </EntranceView>
           </View>
         </ScrollView>

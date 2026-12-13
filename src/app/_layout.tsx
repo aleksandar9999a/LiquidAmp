@@ -2,6 +2,7 @@
 import { loadLocalization, loadTheme, useTheme } from '@/core'
 import { loadLibrary, refreshLibrary } from '@/library'
 import { loadBookmarks } from '@/player'
+import { loadPlaylists } from '@/playlists'
 
 // Third-Party Libs
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router'
@@ -12,6 +13,7 @@ loadTheme()
 loadLocalization()
 loadBookmarks()
 loadLibrary()
+loadPlaylists()
 refreshLibrary().catch(() => {
   return undefined
 })
