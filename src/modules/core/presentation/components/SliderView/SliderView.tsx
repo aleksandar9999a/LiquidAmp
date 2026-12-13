@@ -5,10 +5,13 @@ import { AccessibilityActionEvent, GestureResponderEvent, LayoutChangeEvent, Sty
 // UI
 import { GlassSurfaceView } from '../GlassSurfaceView/GlassSurfaceView'
 
+// Assets
+import flag from '../../../../../../assets/images/slider-flag.png'
+
 // Third-Party Libs
+import { Image } from 'expo-image'
 import { LinearGradient } from 'expo-linear-gradient'
 import Animated, { Easing, FadeIn, FadeInUp, LayoutAnimationConfig, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
-import { Polygon, Svg } from 'react-native-svg'
 
 // Hooks
 import { useMotion } from '../../hooks/useMotion/useMotion'
@@ -22,7 +25,6 @@ const fillEnd = { x: 1, y: 0.5 }
 const flagWidth = 9
 const flagHeight = 11
 const flagLift = 13
-const flagPoints = '0,0 9,0 9,11 4.5,8 0,11'
 const centerMarkOverhang = 3
 const accessibilityActions = [{ name: 'increment' }, { name: 'decrement' }]
 const holdMs = 160
@@ -231,13 +233,12 @@ export function SliderView({ accessibilityLabel, disabled, fillColors, fillLocat
                   },
                 ]}
               >
-                <Svg
-                  height={flagHeight}
-                  viewBox={`0 0 ${flagWidth} ${flagHeight}`}
-                  width={flagWidth}
-                >
-                  <Polygon fill={theme.color.amber} points={flagPoints} />
-                </Svg>
+                <Image
+                  contentFit="fill"
+                  source={flag}
+                  style={styles.flagImage}
+                  tintColor={theme.color.amber}
+                />
               </Animated.View>
             ))}
           </LayoutAnimationConfig>
@@ -285,6 +286,10 @@ const styles = StyleSheet.create({
     },
     shadowOpacity: 0.6,
     shadowRadius: 4,
+  },
+  flagImage: {
+    height: flagHeight,
+    width: flagWidth,
   },
   gradient: {
     bottom: 0,

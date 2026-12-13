@@ -1,23 +1,19 @@
 // React
-import { ReactNode, useId } from 'react'
-import { StyleProp, StyleSheet, ViewStyle } from 'react-native'
+import { ReactNode } from 'react'
+import { Image, StyleProp, StyleSheet, ViewStyle } from 'react-native'
 
-// Helpers
-import { svgId } from '../../../helpers/svgId/svgId'
+// Assets
+import scanlines from '../../../../../../assets/images/lcd-scanlines.png'
 
 // Third-Party Libs
 import { LinearGradient } from 'expo-linear-gradient'
 import Animated, { LinearTransition } from 'react-native-reanimated'
-import { Defs, Pattern, Rect, Svg } from 'react-native-svg'
 
 // Hooks
 import { useMotion } from '../../hooks/useMotion/useMotion'
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
 
-const scanlineStep = 3
-const scanlineHeight = 1
-const scanlineOpacity = 0.022
 const shadeColors = ['rgba(0, 0, 0, 0.7)', 'rgba(0, 0, 0, 0)'] as const
 
 type LcdPanelViewProps = {
@@ -29,34 +25,16 @@ type LcdPanelViewProps = {
 export function LcdPanelView({ canReflow = false, children, style }: LcdPanelViewProps) {
   const theme = useTheme()
   const motion = useMotion()
-  const patternId = svgId(useId(), 'scanlines')
   const layout = canReflow ? LinearTransition.duration(motion.swapMs).easing(motion.easing) : undefined
 
   return (
     <Animated.View layout={layout} style={[styles.panel, { backgroundColor: theme.color.lcdBlack }, style]}>
-      <Svg pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <Pattern
-            height={scanlineStep}
-            id={patternId}
-            patternUnits="userSpaceOnUse"
-            width={scanlineStep}
-          >
-            <Rect
-              fill="#FFFFFF"
-              fillOpacity={scanlineOpacity}
-              height={scanlineHeight}
-              width={scanlineStep}
-            />
-          </Pattern>
-        </Defs>
-
-        <Rect
-          fill={`url(#${patternId})`}
-          height="100%"
-          width="100%"
-        />
-      </Svg>
+      <Image
+        pointerEvents="none"
+        resizeMode="repeat"
+        source={scanlines}
+        style={StyleSheet.absoluteFill}
+      />
 
       <LinearGradient
         colors={shadeColors}

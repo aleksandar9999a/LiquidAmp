@@ -3,10 +3,13 @@ import { StyleSheet, View } from 'react-native'
 
 // Modules
 import { LcdPanelView, LcdTextView, MarqueeView, PressableView, SevenSegmentView, useTheme } from '@/core'
+
+// UI
 import { SpectrumBarsView } from '../SpectrumBarsView/SpectrumBarsView'
 
 // Third-Party Libs
 import { SymbolView } from 'expo-symbols'
+import { SharedValue } from 'react-native-reanimated'
 
 
 const digitHeight = 34
@@ -23,11 +26,11 @@ type DeckLcdViewProps = {
   bookmarkText: string
   isScrolling: boolean
   isStereo: boolean
-  levels: number[]
+  levels: SharedValue<number[]>
   marqueeText: string
   monoLabel: string
   onTimePress: () => void
-  peaks: number[]
+  peaks: SharedValue<number[]>
   sampleRateText: string
   stateIcon: DeckStateIcon
   stereoLabel: string

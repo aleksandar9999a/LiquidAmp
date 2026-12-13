@@ -1,8 +1,24 @@
+// React
+import { useRef } from 'react'
+
 // Third-Party Libs
 import { act, renderHook } from '@testing-library/react-native'
 
 // Hooks
 import { useSpectrum } from './useSpectrum'
+
+
+const mockUseRef = useRef
+
+jest.mock('react-native-reanimated', () => {
+  return {
+    useSharedValue(initial: number[]) {
+      const box = mockUseRef({ value: initial })
+
+      return box.current
+    },
+  }
+})
 
 
 const barCount = 16
@@ -29,8 +45,8 @@ describe('useSpectrum', () => {
   it('starts with every bar silent', async () => {
     const { result } = await renderHook(useSpectrumUnderTest, { initialProps: { isActive: false } })
 
-    expect(result.current.levels).toHaveLength(barCount)
-    expect(result.current.levels.every((level) => level === 0)).toBe(true)
+    expect(result.current.levels.value).toHaveLength(barCount)
+    expect(result.current.levels.value.every((level) => level === 0)).toBe(true)
   })
 
   it('raises the bars while playing', async () => {
@@ -40,7 +56,7 @@ describe('useSpectrum', () => {
       jest.advanceTimersByTime(oneSecond)
     })
 
-    expect(result.current.levels.some((level) => level > 0)).toBe(true)
+    expect(result.current.levels.value.some((level) => level > 0)).toBe(true)
   })
 
   it('keeps every bar between silence and full', async () => {
@@ -50,7 +66,7 @@ describe('useSpectrum', () => {
       jest.advanceTimersByTime(oneSecond)
     })
 
-    expect(result.current.levels.every((level) => level >= 0 && level <= 1)).toBe(true)
+    expect(result.current.levels.value.every((level) => level >= 0 && level <= 1)).toBe(true)
   })
 
   it('holds each peak at or above its bar', async () => {
@@ -60,7 +76,7 @@ describe('useSpectrum', () => {
       jest.advanceTimersByTime(oneSecond)
     })
 
-    expect(result.current.peaks.every((peak, index) => peak >= result.current.levels[index])).toBe(true)
+    expect(result.current.peaks.value.every((peak, index) => peak >= result.current.levels.value[index])).toBe(true)
   })
 
   it('lets the bars and peaks fall to silence when playback stops', async () => {
@@ -76,7 +92,7 @@ describe('useSpectrum', () => {
       jest.advanceTimersByTime(tenSeconds)
     })
 
-    expect(result.current.levels.every((level) => level === 0)).toBe(true)
-    expect(result.current.peaks.every((peak) => peak === 0)).toBe(true)
+    expect(result.current.levels.value.every((level) => level === 0)).toBe(true)
+    expect(result.current.peaks.value.every((peak) => peak === 0)).toBe(true)
   })
 })
