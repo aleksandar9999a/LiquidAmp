@@ -43,7 +43,7 @@ export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, un
   const player = usePlayer()
   const isPlaying = player.playbackState === PlaybackState.Playing
   const spectrum = useSpectrum(spectrumBarCount, isPlaying)
-  const coverSeed = coverSeedOf(player.track)
+  const track = player.track
   const toggleIcon = isPlaying ? 'pause.fill' : 'play.fill'
 
   function handleOpen() {
@@ -60,6 +60,12 @@ export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, un
     player.play()
   }
 
+  if (!track) {
+    return null
+  }
+
+  const coverSeed = coverSeedOf(track)
+
   return (
     <GlassSurfaceView interactive style={[styles.bar, style]}>
       <PressableView
@@ -72,10 +78,10 @@ export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, un
         </SwapView>
 
         <View style={styles.info}>
-          <SwapView kind={SwapKind.Rise} swapKey={player.track.id}>
-            <H5View numberOfLines={1}>{player.track.title}</H5View>
+          <SwapView kind={SwapKind.Rise} swapKey={track.id}>
+            <H5View numberOfLines={1}>{track.title}</H5View>
 
-            <SmallView numberOfLines={1} style={{ color: theme.color.textSecondary }}>{player.track.artist ? player.track.artist : unknownArtistLabel}</SmallView>
+            <SmallView numberOfLines={1} style={{ color: theme.color.textSecondary }}>{track.artist ? track.artist : unknownArtistLabel}</SmallView>
           </SwapView>
         </View>
 

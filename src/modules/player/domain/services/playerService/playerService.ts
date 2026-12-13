@@ -3,7 +3,7 @@ import { Track } from '@/core'
 
 // DataSources
 import { readBookmarks, writeBookmarks } from '../../../data/dataSources/bookmarksDataSource/bookmarksDataSource'
-import { bundledSource, playerState } from '../../../data/dataSources/playerDataSource/playerDataSource'
+import { playerState } from '../../../data/dataSources/playerDataSource/playerDataSource'
 
 // Types
 import { Bookmark } from '../../types/bookmark/bookmark'
@@ -29,10 +29,10 @@ type PlaybackUpdate = {
 }
 
 const sourceFor = (track: Track): AudioSource => {
-  return bundledSource(track.uri) ?? { uri: track.uri }
+  return { uri: track.uri }
 }
 
-const audioPlayer = createAudioPlayer(sourceFor(playerState.track), {
+const audioPlayer = createAudioPlayer(null, {
   updateInterval: statusIntervalMs,
 })
 
@@ -156,6 +156,10 @@ audioPlayer.addListener('playbackStatusUpdate', (status) => {
 })
 
 export async function play() {
+  if (!playerState.track || playerState.queue.length === 0) {
+    return
+  }
+
   try {
     // Background playback stays off so Expo Go can still open the app.
     await setAudioModeAsync({
@@ -188,6 +192,10 @@ export async function stop() {
 }
 
 export async function seek(position: number) {
+  if (!playerState.track) {
+    return
+  }
+
   const duration = playerState.duration
   const target = duration > 0 ? Math.min(duration, Math.max(startPosition, position)) : startPosition
 
@@ -257,6 +265,10 @@ export async function playShuffled(tracks: Track[], title: string, sourceId = ti
 export function toggleShuffle() {
   const current = playerState.track
 
+  if (!current) {
+    return
+  }
+
   if (playerState.isShuffleOn) {
     playerState.isShuffleOn = false
     playerState.queue = [...playerState.sourceQueue]
@@ -289,6 +301,11 @@ export function loadBookmarks() {
 
 export function addBookmark() {
   const track = playerState.track
+
+  if (!track) {
+    return
+  }
+
   const position = playerState.position
   const trackBookmarks = playerState.bookmarks.filter((bookmark) => bookmark.trackId === track.id)
   const isTaken = trackBookmarks.some((bookmark) => Math.floor(bookmark.position) === Math.floor(position))

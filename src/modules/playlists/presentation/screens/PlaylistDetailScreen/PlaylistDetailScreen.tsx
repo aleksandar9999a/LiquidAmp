@@ -174,7 +174,7 @@ export function PlaylistDetailScreen() {
                       title: track.title,
                       artist: track.artist,
                       durationText: formatTime(track.duration),
-                      isCurrent: isLive && track.id === player.track.id,
+                      isCurrent: isLive && track.id === player.track?.id,
                     }
 
                     return (

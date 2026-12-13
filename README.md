@@ -2,7 +2,7 @@
 
 LiquidAmp is a music player for iOS and Android. The interface is a Winamp-inspired liquid glass deck. This version ships a library, search, playlists, and bookmarks.
 
-The library starts with a demo catalog and adds songs from the user's files. Playback of the demo uses three bundled tones in `assets/audio/`. Local files play from where they are. Bookmarks, the glass mode, the chosen language, and the song index are saved on the device. The app has no account.
+The library starts empty. Songs come from the user's files and play from where they are. There is no demo catalog. Bookmarks, the glass mode, the chosen language, and the song index are saved on the device. The app has no account.
 
 ## Run
 
@@ -37,7 +37,7 @@ The tabs are Player, Library, Playlists, and Search. Search is the system search
 
 - Player is the deck: the LCD, transport, seek, volume, balance, and a queue sheet you drag open.
 - Library lists songs, albums, artists, and bookmark pads, with a mini player.
-- Search filters by scope, shows a top result, and highlights matches. Try `neo`.
+- Search filters by scope, shows a top result, and highlights matches.
 - Playlists shows mixtape tiles. A tile opens the playlist.
 - The theme gallery opens from the More button on the player. It switches Glass, Blur, Solid, and Bulgarian.
 

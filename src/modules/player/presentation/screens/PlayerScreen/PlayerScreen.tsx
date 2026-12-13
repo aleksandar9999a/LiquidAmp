@@ -48,6 +48,8 @@ const sheetTopGap = 8
 const sheetOpenTop = topBarInset + topBarHeight + sheetTopGap
 const brandName = 'LiquidAmp'
 const unknownValue = '--'
+const emptyTime = '--:--'
+const emptyCoverSeed = 'liquidamp'
 const miniPlayerSource = 'mini'
 
 const stateIconByPlayback: Record<PlaybackState, DeckStateIcon> = {
@@ -82,6 +84,8 @@ export function PlayerScreen() {
   const isPaused = player.playbackState === PlaybackState.Paused
   const spectrum = useSpectrum(spectrumBarCount, isPlaying)
   const track = player.track
+  const hasTrack = player.hasTrack
+  const coverSeed = track ? coverSeedOf(track) : emptyCoverSeed
   const artistLabel = (artist: string) => {
     if (artist) {
       return artist
@@ -93,12 +97,13 @@ export function PlayerScreen() {
   // eslint-disable-next-line no-restricted-syntax -- Index 0 is the first track in the queue.
   const nextTrack = player.nextIndex === undefined ? undefined : player.queue[player.nextIndex]
   const upNextText = nextTrack ? `${(player.nextIndex ?? 0) + 1}. ${artistLabel(nextTrack.artist)} - ${nextTrack.title}` : ''
-  const queueCounter = `${counter(trackNumber)}/${counter(player.queue.length)}`
+  const queueCounter = hasTrack ? `${counter(trackNumber)}/${counter(player.queue.length)}` : `${unknownValue}/${unknownValue}`
   const durationOf = (index: number, duration: number) => (index === player.queueIndex ? player.duration : duration)
   const elapsedBefore = player.queue.slice(0, player.queueIndex).reduce((sum, queued, index) => sum + durationOf(index, queued.duration), 0)
   const queueLength = player.queue.reduce((sum, queued, index) => sum + durationOf(index, queued.duration), 0)
-  const timeText = isRemainingShown ? `-${formatTime(player.duration - player.position)}` : padTime(player.position)
-  const cardTag = track.album && track.year ? `${track.album} · ${track.year}` : artistLabel(track.artist)
+  const timeText = !hasTrack ? emptyTime : isRemainingShown ? `-${formatTime(player.duration - player.position)}` : padTime(player.position)
+  const cardTag = track?.album && track.year ? `${track.album} · ${track.year}` : track ? artistLabel(track.artist) : ''
+  const marqueeLine = track ? marqueeText(trackNumber, artistLabel(track.artist), track.title, player.duration) : localization.dict.nothingPlaying
   const bookmarkPositions = player.bookmarks.map((bookmark) => bookmark.position)
   const bookmarkLine = player.bookmarks.map((bookmark) => `${formatTime(bookmark.position)} ${localization.dict.mark} ${bookmark.number}`).join(' · ')
   const queueRows: QueueRow[] = player.queue.map((queued, index) => {
@@ -141,6 +146,10 @@ export function PlayerScreen() {
   }
 
   function handleRowPress(index: number) {
+    if (!player.hasTrack) {
+      return
+    }
+
     player.playAt(index)
   }
 
@@ -156,11 +165,12 @@ export function PlayerScreen() {
 
   return (
     <View style={styles.screen}>
-      <ArtworkWallView seed={coverSeedOf(track)} />
+      <ArtworkWallView seed={coverSeed} />
 
       <SafeAreaView edges={['top', 'bottom']} style={styles.safe}>
         <QueueSheetView
           addLabel={localization.dict.add}
+          areRowsDisabled={!hasTrack}
           counterText={queueCounter}
           isOpen={isSheetOpen}
           miscLabel={localization.dict.misc}
@@ -210,7 +220,7 @@ export function PlayerScreen() {
               >
                 <ArtworkCardView
                   expandLabel={localization.dict.fullScreen}
-                  seed={coverSeedOf(track)}
+                  seed={coverSeed}
                   swapKind={swapByStep[player.trackStep]}
                   tag={cardTag}
                 />
@@ -225,16 +235,16 @@ export function PlayerScreen() {
               >
                 <GlassSurfaceView style={styles.deck}>
                   <DeckLcdView
-                    bitrateText={track.bitrate ? `${track.bitrate}` : unknownValue}
+                    bitrateText={track?.bitrate ? `${track.bitrate}` : unknownValue}
                     bookmarkText={`${localization.dict.bookmarkShort} ${player.bookmarks.length}`}
                     isScrolling={isPlaying}
-                    isStereo={(track.channels ?? 2) > 1}
+                    isStereo={(track?.channels ?? 2) > 1}
                     levels={spectrum.levels}
-                    marqueeText={marqueeText(trackNumber, artistLabel(track.artist), track.title, player.duration)}
+                    marqueeText={marqueeLine}
                     monoLabel={localization.dict.mono}
                     onTimePress={handleTimePress}
                     peaks={spectrum.peaks}
-                    sampleRateText={track.sampleRate ? `${Math.round(track.sampleRate / kilohertz)}` : unknownValue}
+                    sampleRateText={track?.sampleRate ? `${Math.round(track.sampleRate / kilohertz)}` : unknownValue}
                     stateIcon={stateIconByPlayback[player.playbackState]}
                     stereoLabel={localization.dict.stereo}
                     timeLabel={localization.dict.timeMode}
@@ -243,7 +253,7 @@ export function PlayerScreen() {
                   />
 
                   <SeekBarView
-                    key={track.id}
+                    key={track ? track.id : emptyCoverSeed}
                     accessibilityLabel={localization.dict.seek}
                     duration={player.duration}
                     isGliding={isPlaying}
@@ -263,6 +273,7 @@ export function PlayerScreen() {
                   <GlassSurfaceView interactive style={styles.transport}>
                     <TransportButtonView
                       accessibilityLabel={localization.dict.previous}
+                      disabled={!hasTrack}
                       icon={transportIcon('backward.end.fill')}
                       onPress={player.previous}
                     />
@@ -270,6 +281,7 @@ export function PlayerScreen() {
                     <TransportButtonView
                       accessibilityLabel={localization.dict.play}
                       active={isPlaying}
+                      disabled={!hasTrack}
                       icon={transportIcon('play.fill')}
                       onPress={player.play}
                     />
@@ -277,13 +289,14 @@ export function PlayerScreen() {
                     <TransportButtonView
                       accessibilityLabel={localization.dict.pause}
                       active={isPaused}
+                      disabled={!hasTrack}
                       icon={transportIcon('pause.fill')}
                       onPress={player.pause}
                     />
 
                     <TransportButtonView
                       accessibilityLabel={localization.dict.next}
-                      disabled={!player.isNextEnabled}
+                      disabled={!hasTrack || !player.isNextEnabled}
                       icon={transportIcon('forward.end.fill')}
                       onPress={player.next}
                     />
@@ -305,6 +318,7 @@ export function PlayerScreen() {
                     />
 
                     <ChipView
+                      disabled={!hasTrack}
                       icon={
                         <SymbolView
                           name="bookmark.fill"

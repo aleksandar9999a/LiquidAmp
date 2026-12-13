@@ -1,3 +1,12 @@
+// Modules
+import { Track } from '@/core'
+
+// Services
+import { playlistsState } from '../../../domain/services/playlistsService/playlistsService'
+
+// Types
+import { Playlist } from '../../../domain/types/playlist/playlist'
+
 // Third-Party Libs
 import { renderHook } from '@testing-library/react-native'
 
@@ -5,7 +14,46 @@ import { renderHook } from '@testing-library/react-native'
 import { usePlaylists } from './usePlaylists'
 
 
+const tone = (id: string, title: string, artist: string, album: string, duration: number): Track => {
+  return {
+    id,
+    title,
+    artist,
+    album,
+    uri: `file:///${id}.mp3`,
+    duration,
+  }
+}
+
+const focusLoops: Playlist = {
+  id: 'focus-loops',
+  name: 'Focus Loops',
+  editedAt: 1,
+  tracks: [
+    tone('northern-lights', 'Northern Lights', 'Aurora Unit', 'Polar Night', 10),
+    tone('solar-wind', 'Solar Wind', 'Aurora Unit', 'Polar Night', 6),
+    tone('signal-fade', 'Signal Fade', 'Low Orbit', 'Low Orbit', 10),
+    tone('rewind', 'Rewind', 'The Tapedecks', 'Tape Hiss', 8),
+    tone('velvet-rooms', 'Velvet Rooms', 'Velvet Static', 'Velvet Rooms', 6),
+  ],
+}
+
+const stored: Playlist[] = [
+  { id: 'night-drive', name: 'Night Drive', tracks: [], editedAt: 4 },
+  { id: 'morning-coffee', name: 'Morning Coffee', tracks: [], editedAt: 3 },
+  { id: 'gym-overdrive', name: 'Gym Overdrive', tracks: [], editedAt: 2 },
+  focusLoops,
+]
+
 describe('usePlaylists', () => {
+  beforeEach(() => {
+    playlistsState.playlists = stored
+  })
+
+  afterEach(() => {
+    playlistsState.playlists = []
+  })
+
   it('returns every playlist', async () => {
     const { result } = await renderHook(() => usePlaylists())
 

@@ -1,6 +1,8 @@
+// Modules
+import { Track } from '@/core'
+
 // DataSources
 import { clearBookmarkFiles, replaceBookmarksFile, storedBookmarks } from '../../../data/dataSources/bookmarksDataSource/bookmarksFileMock'
-import { bundledSource, bundledTracks } from '../../../data/dataSources/playerDataSource/playerDataSource'
 
 // Services
 import { emitPlaybackStatus, playerCalls, resetPlayback, setProbeDuration } from './playerServiceMock'
@@ -22,6 +24,43 @@ const libraryTitle = 'Library'
 const durationTimeoutMs = 8000
 const probeDuration = 12
 const probeUri = 'file:///song.mp3'
+
+const fixtureTracks: Track[] = [
+  {
+    id: firstId,
+    title: 'Midnight Drive',
+    artist: 'Neon Harbor',
+    album: 'Harbor Lights',
+    uri: 'file:///fixture-1.mp3',
+    duration: firstLength,
+  },
+  {
+    id: secondId,
+    title: 'Chrome Hearts',
+    artist: 'Mira Sol',
+    album: 'Ultraviolet',
+    uri: 'file:///fixture-2.mp3',
+    duration: 8,
+  },
+  {
+    id: thirdId,
+    title: 'Signal Fade',
+    artist: 'Low Orbit',
+    album: 'Low Orbit',
+    uri: 'file:///fixture-3.mp3',
+    duration: 10,
+  },
+]
+
+function seedQueue() {
+  playerState.track = fixtureTracks[0]
+  playerState.sourceQueue = [...fixtureTracks]
+  playerState.queue = [...fixtureTracks]
+  playerState.duration = fixtureTracks[0].duration
+  playerState.queueTitle = 'Fixture'
+  playerState.queueSourceId = 'Fixture'
+  playerState.queueIndex = 0
+}
 
 jest.mock('expo-audio', () => {
   const mock = jest.requireActual('./playerServiceMock')
@@ -49,7 +88,7 @@ function flushPromises() {
 
 function moveToLastTone() {
   playerState.queueIndex = lastIndex
-  playerState.track = bundledTracks[lastIndex]
+  playerState.track = fixtureTracks[lastIndex]
 }
 
 function queueIds() {
@@ -59,6 +98,7 @@ function queueIds() {
 describe('playerService', () => {
   beforeEach(() => {
     resetPlayback()
+    seedQueue()
     clearBookmarkFiles()
     jest.spyOn(Date, 'now').mockReturnValue(markTime)
   })
@@ -66,6 +106,25 @@ describe('playerService', () => {
   afterEach(() => {
     jest.useRealTimers()
     jest.restoreAllMocks()
+  })
+
+  it('does nothing without a queue', async () => {
+    resetPlayback()
+
+    await play()
+
+    expect(playerCalls().playCount).toBe(0)
+    expect(playerCalls().audioModes).toEqual([])
+    expect(playerState.playbackState).toBe(PlaybackState.Stopped)
+  })
+
+  it('does nothing without a track', () => {
+    resetPlayback()
+
+    addBookmark()
+
+    expect(playerState.bookmarks).toEqual([])
+    expect(storedBookmarks()).toBe('')
   })
 
   it('plays the tone in the foreground', async () => {
@@ -233,16 +292,16 @@ describe('playerService', () => {
     await next()
 
     expect(playerState.queueIndex).toBe(1)
-    expect(playerState.track.id).toBe(secondId)
+    expect(playerState.track?.id).toBe(secondId)
     expect(playerState.position).toBe(0)
-    expect(playerCalls().replacedSources).toEqual([bundledSource(bundledTracks[1].uri)])
+    expect(playerCalls().replacedSources).toEqual([{ uri: fixtureTracks[1].uri }])
     expect(playerCalls().playCount).toBe(1)
   })
 
   it('keeps a stopped player stopped on next', async () => {
     await next()
 
-    expect(playerState.track.id).toBe(secondId)
+    expect(playerState.track?.id).toBe(secondId)
     expect(playerState.playbackState).toBe(PlaybackState.Stopped)
     expect(playerCalls().playCount).toBe(0)
   })
@@ -262,17 +321,17 @@ describe('playerService', () => {
 
     await next()
 
-    expect(playerState.track.id).toBe(firstId)
+    expect(playerState.track?.id).toBe(firstId)
   })
 
   it('loads the previous tone', async () => {
     playerState.queueIndex = 1
-    playerState.track = bundledTracks[1]
+    playerState.track = fixtureTracks[1]
 
     await previous()
 
-    expect(playerState.track.id).toBe(firstId)
-    expect(playerCalls().replacedSources).toEqual([bundledSource(bundledTracks[0].uri)])
+    expect(playerState.track?.id).toBe(firstId)
+    expect(playerCalls().replacedSources).toEqual([{ uri: fixtureTracks[0].uri }])
   })
 
   it('steps forward on next', async () => {
@@ -292,7 +351,7 @@ describe('playerService', () => {
 
   it('steps back on previous', async () => {
     playerState.queueIndex = 1
-    playerState.track = bundledTracks[1]
+    playerState.track = fixtureTracks[1]
 
     await previous()
 
@@ -316,7 +375,7 @@ describe('playerService', () => {
   it('jumps when a new list starts', async () => {
     playerState.trackStep = TrackStep.Forward
 
-    await playQueue([bundledTracks[2], bundledTracks[0]], 1, libraryTitle)
+    await playQueue([fixtureTracks[2], fixtureTracks[0]], 1, libraryTitle)
 
     expect(playerState.trackStep).toBe(TrackStep.Jump)
   })
@@ -326,7 +385,7 @@ describe('playerService', () => {
 
     await previous()
 
-    expect(playerState.track.id).toBe(firstId)
+    expect(playerState.track?.id).toBe(firstId)
     expect(playerState.position).toBe(0)
     expect(playerCalls().replacedSources).toEqual([])
   })
@@ -342,7 +401,7 @@ describe('playerService', () => {
     })
     await flushPromises()
 
-    expect(playerState.track.id).toBe(secondId)
+    expect(playerState.track?.id).toBe(secondId)
     expect(playerState.playbackState).toBe(PlaybackState.Playing)
   })
 
@@ -371,7 +430,7 @@ describe('playerService', () => {
       playing: false,
     })
 
-    expect(playerState.track.id).toBe(thirdId)
+    expect(playerState.track?.id).toBe(thirdId)
     expect(playerState.position).toBe(0)
     expect(playerState.playbackState).toBe(PlaybackState.Stopped)
   })
@@ -389,70 +448,70 @@ describe('playerService', () => {
     })
     await flushPromises()
 
-    expect(playerState.track.id).toBe(firstId)
+    expect(playerState.track?.id).toBe(firstId)
     expect(playerState.playbackState).toBe(PlaybackState.Playing)
   })
 
   it('plays the tapped row', async () => {
     await playAt(lastIndex)
 
-    expect(playerState.track.id).toBe(thirdId)
+    expect(playerState.track?.id).toBe(thirdId)
     expect(playerState.playbackState).toBe(PlaybackState.Playing)
   })
 
   it('ignores a row outside the queue', async () => {
     await playAt(5)
 
-    expect(playerState.track.id).toBe(firstId)
+    expect(playerState.track?.id).toBe(firstId)
     expect(playerCalls().replacedSources).toEqual([])
   })
 
   it('plays a list from the tapped song', async () => {
-    await playQueue([bundledTracks[2], bundledTracks[0]], 1, libraryTitle)
+    await playQueue([fixtureTracks[2], fixtureTracks[0]], 1, libraryTitle)
 
     expect(queueIds()).toEqual([thirdId, firstId])
-    expect(playerState.track.id).toBe(firstId)
+    expect(playerState.track?.id).toBe(firstId)
     expect(playerState.queueTitle).toBe(libraryTitle)
     expect(playerState.playbackState).toBe(PlaybackState.Playing)
   })
 
   it('names the source of a list after its title by default', async () => {
-    await playQueue([bundledTracks[1]], 0, libraryTitle)
+    await playQueue([fixtureTracks[1]], 0, libraryTitle)
 
     expect(playerState.queueSourceId).toBe(libraryTitle)
   })
 
   it('keeps the source id a screen hands over', async () => {
-    await playQueue([bundledTracks[1]], 0, 'Night Drive', 0, 'night-drive')
+    await playQueue([fixtureTracks[1]], 0, 'Night Drive', 0, 'night-drive')
 
     expect(playerState.queueSourceId).toBe('night-drive')
   })
 
   it('starts a list at a bookmark', async () => {
-    await playQueue([bundledTracks[1]], 0, libraryTitle, 3)
+    await playQueue([fixtureTracks[1]], 0, libraryTitle, 3)
 
     expect(playerState.position).toBe(3)
     expect(playerCalls().seekPositions).toEqual([3])
   })
 
   it('ignores a song outside the list', async () => {
-    await playQueue([bundledTracks[1]], 4, libraryTitle)
+    await playQueue([fixtureTracks[1]], 4, libraryTitle)
 
-    expect(playerState.track.id).toBe(firstId)
+    expect(playerState.track?.id).toBe(firstId)
     expect(playerState.queueTitle).not.toBe(libraryTitle)
   })
 
   it('shuffles only the rest of a new list when shuffle is on', async () => {
     toggleShuffle()
 
-    await playQueue([bundledTracks[2], bundledTracks[0], bundledTracks[1]], 0, libraryTitle)
+    await playQueue([fixtureTracks[2], fixtureTracks[0], fixtureTracks[1]], 0, libraryTitle)
 
     expect(queueIds()[0]).toBe(thirdId)
     expect([...queueIds()].sort()).toEqual([secondId, firstId, thirdId])
   })
 
   it('turns shuffle on and plays a shuffled list', async () => {
-    await playShuffled([bundledTracks[2], bundledTracks[0], bundledTracks[1]], 'Night Drive', 'night-drive')
+    await playShuffled([fixtureTracks[2], fixtureTracks[0], fixtureTracks[1]], 'Night Drive', 'night-drive')
 
     expect(playerState.isShuffleOn).toBe(true)
     expect(playerState.queueSourceId).toBe('night-drive')
@@ -469,7 +528,7 @@ describe('playerService', () => {
 
   it('keeps the played tones in place when shuffle turns on', () => {
     playerState.queueIndex = 1
-    playerState.track = bundledTracks[1]
+    playerState.track = fixtureTracks[1]
 
     toggleShuffle()
 
@@ -487,7 +546,7 @@ describe('playerService', () => {
     toggleShuffle()
     playerState.queueIndex = lastIndex
     playerState.track = playerState.queue[lastIndex]
-    const currentId = playerState.track.id
+    const currentId = playerState.track?.id
 
     toggleShuffle()
 
@@ -544,7 +603,7 @@ describe('playerService', () => {
     addBookmark()
     playerState.position = 4.5
     addBookmark()
-    playerState.track = bundledTracks[1]
+    playerState.track = fixtureTracks[1]
     playerState.position = 3
 
     addBookmark()
@@ -634,7 +693,7 @@ describe('playerService', () => {
 
   it('leaves playerState alone', async () => {
     jest.useFakeTimers()
-    const trackId = playerState.track.id
+    const trackId = playerState.track?.id
     const position = playerState.position
     const playbackState = playerState.playbackState
 
@@ -644,7 +703,7 @@ describe('playerService', () => {
     await jest.advanceTimersByTimeAsync(durationTimeoutMs)
     await pending
 
-    expect(playerState.track.id).toBe(trackId)
+    expect(playerState.track?.id).toBe(trackId)
     expect(playerState.position).toBe(position)
     expect(playerState.playbackState).toBe(playbackState)
   })

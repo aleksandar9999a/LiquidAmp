@@ -1,5 +1,5 @@
 // DataSources
-import { bundledQueueId, bundledQueueTitle, bundledTracks, playerState } from '../../../data/dataSources/playerDataSource/playerDataSource'
+import { playerState } from '../../../data/dataSources/playerDataSource/playerDataSource'
 
 // Types
 import { PlaybackState } from '../../types/playbackState/playbackState'
@@ -141,15 +141,15 @@ export function resetPlayback() {
   probeDurationByUri.clear()
   playerState.playbackState = PlaybackState.Stopped
   playerState.position = 0
-  playerState.duration = bundledTracks[0].duration
-  playerState.track = bundledTracks[0]
-  playerState.sourceQueue = [...bundledTracks]
-  playerState.queue = [...bundledTracks]
+  playerState.duration = 0
+  playerState.track = undefined
+  playerState.sourceQueue = []
+  playerState.queue = []
   playerState.queueIndex = 0
   playerState.trackStep = TrackStep.Jump
   playerState.isLoadingTrack = false
-  playerState.queueTitle = bundledQueueTitle
-  playerState.queueSourceId = bundledQueueId
+  playerState.queueTitle = ''
+  playerState.queueSourceId = ''
   playerState.volume = fullVolume
   playerState.isShuffleOn = false
   playerState.isRepeatOn = false

@@ -39,6 +39,7 @@ const sheetOverhang = 160
 
 type QueueSheetViewProps = {
   addLabel: string
+  areRowsDisabled?: boolean
   counterText: string
   isOpen: boolean
   miscLabel: string
@@ -64,7 +65,7 @@ const rubberBand = (overshoot: number, limit: number) => {
   return limit * (1 - 1 / ((overshoot * stretchFactor) / limit + 1))
 }
 
-export function QueueSheetView({ addLabel, children, counterText, isOpen, miscLabel, onOpenChange, onRowPress, openTop, progress, removeLabel, rows, selectLabel, title, totalText, upNextLabel, upNextText }: QueueSheetViewProps) {
+export function QueueSheetView({ addLabel, areRowsDisabled = false, children, counterText, isOpen, miscLabel, onOpenChange, onRowPress, openTop, progress, removeLabel, rows, selectLabel, title, totalText, upNextLabel, upNextText }: QueueSheetViewProps) {
   const theme = useTheme()
   const motion = useMotion()
   const [sheetHeight, setSheetHeight] = useState(0)
@@ -284,6 +285,7 @@ export function QueueSheetView({ addLabel, children, counterText, isOpen, miscLa
                   {rows.map((row, index) => (
                     <QueueRowView
                       key={row.key}
+                      disabled={areRowsDisabled}
                       hasDivider={index > 0}
                       index={index}
                       onPress={onRowPress}

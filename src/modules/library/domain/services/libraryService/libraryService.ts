@@ -34,6 +34,66 @@ const byTitle = (first: { title: string }, second: { title: string }) => {
   return first.title.localeCompare(second.title)
 }
 
+const albumIdSeparator = '\u0000'
+
+function addedAtOf(song: Track) {
+  // eslint-disable-next-line no-restricted-syntax -- A time of 0 is still a saved date.
+  if (song.addedAt !== undefined) {
+    return song.addedAt
+  }
+
+  return 0
+}
+
+function albumId(title: string, artist: string) {
+  return `${title}${albumIdSeparator}${artist}`
+}
+
+export function albumsOf(songs: readonly Track[]): Album[] {
+  const albums: Album[] = []
+
+  songs.forEach((song) => {
+    const title = song.album
+
+    if (!title) {
+      return
+    }
+
+    const id = albumId(title, song.artist)
+    const existing = albums.find((album) => album.id === id)
+    const addedAt = addedAtOf(song)
+
+    if (!existing) {
+      const album: Album = {
+        id,
+        title,
+        artist: song.artist,
+        addedAt,
+      }
+
+      // eslint-disable-next-line no-restricted-syntax -- Year 0 would still be a year.
+      if (song.year !== undefined) {
+        album.year = song.year
+      }
+
+      albums.push(album)
+
+      return
+    }
+
+    if (addedAt > existing.addedAt) {
+      existing.addedAt = addedAt
+    }
+
+    // eslint-disable-next-line no-restricted-syntax -- Year 0 would still be a year.
+    if (existing.year === undefined && song.year !== undefined) {
+      existing.year = song.year
+    }
+  })
+
+  return albums
+}
+
 export function songsAtoZ(songs: readonly Track[]) {
   return [...songs].sort(byTitle)
 }
@@ -179,7 +239,7 @@ function trackOf(entry: LibraryEntry): Track {
 export function loadLibrary() {
   const index = readLibraryIndex()
 
-  libraryState.localSongs = index.entries.map(trackOf)
+  libraryState.songs = index.entries.map(trackOf)
   libraryState.folderUri = index.folderUri
 }
 
@@ -238,7 +298,7 @@ export async function refreshLibrary() {
     }
 
     writeLibraryIndex(nextIndex)
-    libraryState.localSongs = nextEntries.map(trackOf)
+    libraryState.songs = nextEntries.map(trackOf)
     libraryState.folderUri = stored.folderUri
   } finally {
     libraryState.isScanning = false

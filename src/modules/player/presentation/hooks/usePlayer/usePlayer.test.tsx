@@ -1,3 +1,6 @@
+// Modules
+import { Track } from '@/core'
+
 // DataSources
 import { clearBookmarkFiles } from '../../../data/dataSources/bookmarksDataSource/bookmarksFileMock'
 
@@ -18,6 +21,43 @@ import { usePlayer } from './usePlayer'
 
 const tappedPosition = 2
 const lastIndex = 2
+const firstId = 'midnight-drive'
+const secondId = 'chrome-hearts'
+const thirdId = 'signal-fade'
+
+const fixtureTracks: Track[] = [
+  {
+    id: firstId,
+    title: 'Midnight Drive',
+    artist: 'Neon Harbor',
+    uri: 'file:///fixture-1.mp3',
+    duration: 6,
+  },
+  {
+    id: secondId,
+    title: 'Chrome Hearts',
+    artist: 'Mira Sol',
+    uri: 'file:///fixture-2.mp3',
+    duration: 8,
+  },
+  {
+    id: thirdId,
+    title: 'Signal Fade',
+    artist: 'Low Orbit',
+    uri: 'file:///fixture-3.mp3',
+    duration: 10,
+  },
+]
+
+function seedQueue() {
+  playerState.track = fixtureTracks[0]
+  playerState.sourceQueue = [...fixtureTracks]
+  playerState.queue = [...fixtureTracks]
+  playerState.duration = fixtureTracks[0].duration
+  playerState.queueTitle = 'Fixture'
+  playerState.queueSourceId = 'Fixture'
+  playerState.queueIndex = 0
+}
 
 jest.mock('expo-audio', () => {
   const mock = jest.requireActual('../../../domain/services/playerService/playerServiceMock')
@@ -40,14 +80,25 @@ jest.mock('react-native-reanimated', () => {
 describe('usePlayer', () => {
   beforeEach(() => {
     resetPlayback()
+    seedQueue()
     clearBookmarkFiles()
   })
 
-  it('returns the first tone while playback is stopped', async () => {
+  it('returns no track and no bookmarks before a queue starts', async () => {
+    resetPlayback()
+    const { result } = await renderHook(() => usePlayer())
+
+    expect(result.current.hasTrack).toBe(false)
+    expect(result.current.track).toBeUndefined()
+    expect(result.current.bookmarks).toEqual([])
+  })
+
+  it('returns the queued track while playback is stopped', async () => {
     const { result } = await renderHook(() => usePlayer())
 
     expect(result.current.playbackState).toBe(PlaybackState.Stopped)
-    expect(result.current.track.id).toBe('midnight-drive')
+    expect(result.current.hasTrack).toBe(true)
+    expect(result.current.track?.id).toBe(firstId)
   })
 
   it('shows playing after play', async () => {
@@ -141,7 +192,7 @@ describe('usePlayer', () => {
       await result.current.next()
     })
 
-    expect(result.current.track.id).toBe('chrome-hearts')
+    expect(result.current.track?.id).toBe('chrome-hearts')
     expect(result.current.queueIndex).toBe(1)
   })
 
@@ -194,7 +245,7 @@ describe('usePlayer', () => {
       await result.current.playQueue(tracks, 1, 'Library')
     })
 
-    expect(result.current.track.id).toBe('chrome-hearts')
+    expect(result.current.track?.id).toBe('chrome-hearts')
     expect(result.current.queueTitle).toBe('Library')
     expect(result.current.playbackState).toBe(PlaybackState.Playing)
   })
