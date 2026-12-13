@@ -1,5 +1,6 @@
 // Modules
 import { loadLocalization, loadTheme, useTheme } from '@/core'
+import { loadLibrary, refreshLibrary } from '@/library'
 import { loadBookmarks } from '@/player'
 
 // Third-Party Libs
@@ -10,6 +11,10 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router'
 loadTheme()
 loadLocalization()
 loadBookmarks()
+loadLibrary()
+refreshLibrary().catch(() => {
+  return undefined
+})
 
 export default function RootLayout() {
   const theme = useTheme()

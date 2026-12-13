@@ -10,7 +10,7 @@ Each module has `data/`, `domain/`, and `presentation/`. `index.ts` at the modul
 | --- | --- |
 | `core` | Theme, glass, type roles, motion, generated covers, walls, and the English and Bulgarian dictionaries |
 | `player` | Playback, the queue, bookmarks, the player screen, the mini player, and the tab bar |
-| `library` | The catalog, search, and the library and search screens |
+| `library` | The local song index, the folder scan, search, and the library and search screens. The demo catalog stays beside the local songs for now |
 | `playlists` | Playlists and the playlist screens |
 
 A type that more than one module needs lives in `core/domain/types/`. `Track` is one of them.
@@ -42,7 +42,7 @@ Valtio is `2.3.2` or newer. Older 2.x breaks on Hermes.
 
 ## Routes
 
-A route file default-exports one screen and has no other code. These are the only default exports in the project. `src/app/_layout.tsx` loads the saved theme, language, and bookmarks, then renders the stack.
+A route file default-exports one screen and has no other code. These are the only default exports in the project. `src/app/_layout.tsx` loads the saved theme, language, bookmarks, and library index, then renders the stack. It also starts a library refresh.
 
 | Route | Screen |
 | --- | --- |
@@ -57,7 +57,7 @@ A route file default-exports one screen and has no other code. These are the onl
 
 Playback uses `expo-audio`, including background playback and lock screen controls. `src/modules/player/domain/services/playerService/` is the only folder that imports `expo-audio`. The player instance and the queue live in module scope inside the player service. The service writes playback state. The UI reads that state from the service.
 
-The opening queue is three bundled tones. Library songs and playlist tracks point at those same tones through `asset://` URIs.
+The opening queue is three bundled tones. Library songs and playlist tracks point at those same tones through `asset://` URIs. A local file is played from its own URI. `durationOf` opens a second, short-lived player to read that file's length, then removes it. It does not touch the main player.
 
 ## Glass
 
@@ -72,8 +72,9 @@ These files live in `Documents/.liquidamp/`:
 - `theme.json` stores the glass mode.
 - `localization.json` stores the chosen language.
 - `bookmarks.json` stores bookmarks.
+- `library.json` stores the local song index. On Android it also stores the picked folder URI.
 
-The library catalog and the playlists are demo data held in memory for this build. The app has no account.
+On iOS a song id is the path relative to `Documents/`, for example `Album/Song.mp3`. The app rebuilds the file URI from that path. On Android the id is the `content://` URI. The app plays the file where it is and does not copy it. The demo catalog and the playlists stay in memory for this build. The app has no account.
 
 ## Localization
 

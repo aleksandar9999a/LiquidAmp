@@ -1,13 +1,40 @@
+// Helpers
+import { playerCalls, resetPlayback, setProbeDuration } from '../../../../player/domain/services/playerService/playerServiceMock'
+
 // DataSources
 import { demoAlbums, demoSongs } from '../../../data/dataSources/catalogDataSource/catalogDataSource'
+import { clearLibraryFiles, seedLibraryFile, setPickedDirectory } from '../../../data/dataSources/libraryFolderDataSource/libraryFolderMock'
+import { readLibraryIndex, writeLibraryIndex } from '../../../data/dataSources/libraryIndexDataSource/libraryIndexDataSource'
 
 // Services
-import { albumsAtoZ, artistsOf, bookmarkPads, recentAlbums, searchLibrary, songsAtoZ, songsOfAlbum, songsOfArtist } from './libraryService'
+import { albumsAtoZ, artistsOf, bookmarkPads, chooseLibraryFolder, libraryState, loadLibrary, recentAlbums, refreshLibrary, searchLibrary, songsAtoZ, songsOfAlbum, songsOfArtist } from './libraryService'
 
 // Types
 import { BookmarkFilter } from '../../types/bookmarkFilter/bookmarkFilter'
+import { LibraryEntry } from '../../types/libraryEntry/libraryEntry'
 import { TopResultKind } from '../../types/topResultKind/topResultKind'
 
+// Third-Party Libs
+import { Platform } from 'react-native'
+
+
+jest.mock('expo-audio', () => {
+  const mock = jest.requireActual('../../../../player/domain/services/playerService/playerServiceMock')
+
+  return mock.expoAudioModule()
+})
+
+jest.mock('expo-file-system', () => {
+  const mock = jest.requireActual('../../../data/dataSources/libraryFolderDataSource/libraryFolderMock')
+
+  return mock.libraryFolderModule()
+})
+
+jest.mock('react-native-reanimated', () => {
+  const mock = jest.requireActual('../../../../player/data/dataSources/bookmarksDataSource/reanimatedMock')
+
+  return mock.reanimatedModule()
+})
 
 const firstMark = { id: 'midnight-drive-1', trackId: 'midnight-drive', position: 3, number: 1, createdAt: 100 }
 const secondMark = { id: 'chrome-hearts-1', trackId: 'chrome-hearts', position: 1, number: 1, createdAt: 300 }
@@ -15,6 +42,36 @@ const oldMark = { id: 'signal-fade-1', trackId: 'signal-fade', position: 2, numb
 const lostMark = { id: 'missing-1', trackId: 'missing', position: 2, number: 1, createdAt: 400 }
 const marks = [firstMark, secondMark, oldMark, lostMark]
 const markLabel = 'Mark'
+const durationTimeoutMs = 8000
+const addedAt = 1_000
+const keptAt = 50
+const songPath = 'Song.mp3'
+const songUri = 'document/Song.mp3'
+const songSize = 10
+const resizedSong = 20
+
+const drive: LibraryEntry = {
+  path: 'Album/Midnight.mp3',
+  title: 'Midnight',
+  artist: 'Neon Harbor',
+  duration: 6,
+  size: 1200,
+  addedAt: 10,
+}
+
+const knownSong: LibraryEntry = {
+  path: songPath,
+  title: 'Song',
+  artist: '',
+  duration: 5,
+  size: songSize,
+  addedAt: keptAt,
+}
+
+async function settle(pending: Promise<void>) {
+  await jest.advanceTimersByTimeAsync(durationTimeoutMs)
+  await pending
+}
 
 function searchFor(query: string) {
   const pads = bookmarkPads(marks, demoSongs, 'chrome-hearts', BookmarkFilter.All)
@@ -23,6 +80,19 @@ function searchFor(query: string) {
 }
 
 describe('libraryService', () => {
+  beforeEach(() => {
+    clearLibraryFiles()
+    resetPlayback()
+    libraryState.localSongs = []
+    libraryState.isScanning = false
+    libraryState.folderUri = undefined
+  })
+
+  afterEach(() => {
+    jest.useRealTimers()
+    jest.restoreAllMocks()
+  })
+
   it('sorts the songs from A to Z', () => {
     const titles = songsAtoZ([...demoSongs].reverse()).map((song) => song.title)
 
@@ -129,5 +199,107 @@ describe('libraryService', () => {
 
     expect([results.songs.length, results.albums.length, results.artists.length, results.marks.length]).toEqual([0, 0, 0, 0])
     expect(results.topResult).toBeUndefined()
+  })
+
+  it('loads songs from the index', () => {
+    writeLibraryIndex({ entries: [drive] })
+
+    loadLibrary()
+
+    expect(libraryState.localSongs[0]).toMatchObject({
+      id: drive.path,
+      title: drive.title,
+      uri: 'document/Album/Midnight.mp3',
+      duration: drive.duration,
+      addedAt: drive.addedAt,
+    })
+  })
+
+  it('adds a new file with its duration', async () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(addedAt)
+    seedLibraryFile('document/Ada - Zed.mp3', songSize)
+    setProbeDuration('document/Ada - Zed.mp3', drive.duration)
+
+    await settle(refreshLibrary())
+
+    expect(libraryState.localSongs[0]).toMatchObject({
+      id: 'Ada - Zed.mp3',
+      title: 'Zed',
+      artist: 'Ada',
+      duration: drive.duration,
+      addedAt,
+      uri: 'document/Ada - Zed.mp3',
+    })
+  })
+
+  it('leaves out a file without a duration', async () => {
+    jest.useFakeTimers()
+    seedLibraryFile(songUri, songSize)
+
+    await settle(refreshLibrary())
+
+    expect(libraryState.localSongs).toEqual([])
+    expect(readLibraryIndex().entries).toEqual([])
+  })
+
+  it('drops an entry whose file is gone', async () => {
+    writeLibraryIndex({ entries: [knownSong] })
+
+    await refreshLibrary()
+
+    expect(libraryState.localSongs).toEqual([])
+  })
+
+  it('keeps addedAt for a resized file', async () => {
+    jest.useFakeTimers()
+    jest.setSystemTime(addedAt)
+    writeLibraryIndex({ entries: [knownSong] })
+    seedLibraryFile(songUri, resizedSong)
+    setProbeDuration(songUri, drive.duration)
+
+    await settle(refreshLibrary())
+
+    expect(libraryState.localSongs[0]?.addedAt).toBe(keptAt)
+    expect(libraryState.localSongs[0]?.duration).toBe(drive.duration)
+  })
+
+  it('does not probe a known file again', async () => {
+    writeLibraryIndex({ entries: [knownSong] })
+    seedLibraryFile(songUri, songSize)
+    setProbeDuration(songUri, drive.duration)
+
+    await refreshLibrary()
+
+    expect(playerCalls().createdSources).toHaveLength(0)
+    expect(libraryState.localSongs[0]?.duration).toBe(knownSong.duration)
+  })
+
+  it('does not start a second scan while one runs', async () => {
+    jest.useFakeTimers()
+    seedLibraryFile(songUri, songSize)
+    setProbeDuration(songUri, drive.duration)
+    const first = refreshLibrary()
+    const second = refreshLibrary()
+
+    await settle(first)
+    await second
+
+    expect(playerCalls().createdSources).toHaveLength(1)
+  })
+
+  it('saves the picked folder on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android')
+
+    jest.useFakeTimers()
+    setPickedDirectory('content://music')
+    seedLibraryFile('content://music/Song.mp3', songSize)
+    setProbeDuration('content://music/Song.mp3', drive.duration)
+
+    await settle(chooseLibraryFolder())
+
+    expect(libraryState.folderUri).toBe('content://music')
+    expect(readLibraryIndex().folderUri).toBe('content://music')
+    expect(libraryState.localSongs[0]?.title).toBe('Song')
   })
 })

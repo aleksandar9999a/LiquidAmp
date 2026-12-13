@@ -204,6 +204,7 @@ export function PlaylistDetailScreen() {
           pauseLabel={dict.pause}
           playLabel={dict.play}
           style={styles.miniPlayer}
+          unknownArtistLabel={dict.unknownArtist}
         />
       </SafeAreaView>
     </View>

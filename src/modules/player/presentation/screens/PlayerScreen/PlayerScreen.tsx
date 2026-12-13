@@ -82,16 +82,23 @@ export function PlayerScreen() {
   const isPaused = player.playbackState === PlaybackState.Paused
   const spectrum = useSpectrum(spectrumBarCount, isPlaying)
   const track = player.track
+  const artistLabel = (artist: string) => {
+    if (artist) {
+      return artist
+    }
+
+    return localization.dict.unknownArtist
+  }
   const trackNumber = player.queueIndex + 1
   // eslint-disable-next-line no-restricted-syntax -- Index 0 is the first track in the queue.
   const nextTrack = player.nextIndex === undefined ? undefined : player.queue[player.nextIndex]
-  const upNextText = nextTrack ? `${(player.nextIndex ?? 0) + 1}. ${nextTrack.artist} - ${nextTrack.title}` : ''
+  const upNextText = nextTrack ? `${(player.nextIndex ?? 0) + 1}. ${artistLabel(nextTrack.artist)} - ${nextTrack.title}` : ''
   const queueCounter = `${counter(trackNumber)}/${counter(player.queue.length)}`
   const durationOf = (index: number, duration: number) => (index === player.queueIndex ? player.duration : duration)
   const elapsedBefore = player.queue.slice(0, player.queueIndex).reduce((sum, queued, index) => sum + durationOf(index, queued.duration), 0)
   const queueLength = player.queue.reduce((sum, queued, index) => sum + durationOf(index, queued.duration), 0)
   const timeText = isRemainingShown ? `-${formatTime(player.duration - player.position)}` : padTime(player.position)
-  const cardTag = track.album && track.year ? `${track.album} · ${track.year}` : track.artist
+  const cardTag = track.album && track.year ? `${track.album} · ${track.year}` : artistLabel(track.artist)
   const bookmarkPositions = player.bookmarks.map((bookmark) => bookmark.position)
   const bookmarkLine = player.bookmarks.map((bookmark) => `${formatTime(bookmark.position)} ${localization.dict.mark} ${bookmark.number}`).join(' · ')
   const queueRows: QueueRow[] = player.queue.map((queued, index) => {
@@ -99,7 +106,7 @@ export function PlayerScreen() {
       key: `${queued.id}-${index}`,
       number: counter(index + 1),
       title: queued.title,
-      artist: queued.artist,
+      artist: artistLabel(queued.artist),
       durationText: formatTime(durationOf(index, queued.duration)),
       isCurrent: index === player.queueIndex,
     }
@@ -223,7 +230,7 @@ export function PlayerScreen() {
                     isScrolling={isPlaying}
                     isStereo={(track.channels ?? 2) > 1}
                     levels={spectrum.levels}
-                    marqueeText={marqueeText(trackNumber, track.artist, track.title, player.duration)}
+                    marqueeText={marqueeText(trackNumber, artistLabel(track.artist), track.title, player.duration)}
                     monoLabel={localization.dict.mono}
                     onTimePress={handleTimePress}
                     peaks={spectrum.peaks}

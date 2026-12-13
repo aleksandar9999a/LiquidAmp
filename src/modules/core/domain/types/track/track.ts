@@ -4,6 +4,7 @@ export type Track = {
   artist: string
   uri: string
   duration: number
+  addedAt?: number
   album?: string
   year?: number
   bitrate?: number

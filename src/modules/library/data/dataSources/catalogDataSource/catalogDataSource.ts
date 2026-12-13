@@ -78,4 +78,7 @@ export const demoAlbums: Album[] = [
 export const libraryState = proxy({
   songs: [...demoSongs],
   albums: [...demoAlbums],
+  localSongs: [] as Track[],
+  isScanning: false,
+  folderUri: undefined as string | undefined,
 })

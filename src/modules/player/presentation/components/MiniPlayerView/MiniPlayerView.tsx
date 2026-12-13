@@ -33,10 +33,11 @@ type MiniPlayerViewProps = {
   openLabel: string
   pauseLabel: string
   playLabel: string
+  unknownArtistLabel: string
   style?: StyleProp<ViewStyle>
 }
 
-export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, style }: MiniPlayerViewProps) {
+export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, unknownArtistLabel, style }: MiniPlayerViewProps) {
   const theme = useTheme()
   const router = useRouter()
   const player = usePlayer()
@@ -74,7 +75,7 @@ export function MiniPlayerView({ nextLabel, openLabel, pauseLabel, playLabel, st
           <SwapView kind={SwapKind.Rise} swapKey={player.track.id}>
             <H5View numberOfLines={1}>{player.track.title}</H5View>
 
-            <SmallView numberOfLines={1} style={{ color: theme.color.textSecondary }}>{player.track.artist}</SmallView>
+            <SmallView numberOfLines={1} style={{ color: theme.color.textSecondary }}>{player.track.artist ? player.track.artist : unknownArtistLabel}</SmallView>
           </SwapView>
         </View>
 

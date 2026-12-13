@@ -1,0 +1,180 @@
+type StoredEntry = {
+  isDirectory: boolean
+  size: number
+  contents: string
+}
+
+const entries = new Map<string, StoredEntry>()
+
+let pickedUri = ''
+
+function joinPath(parts: unknown[]) {
+  return parts.map((part) => String(part)).join('/')
+}
+
+class MockFile {
+  private readonly path: string
+
+  constructor(...parts: unknown[]) {
+    this.path = joinPath(parts)
+  }
+
+  get uri() {
+    return this.path
+  }
+
+  get name() {
+    const name = this.path.split('/').pop()
+
+    return name ?? ''
+  }
+
+  get extension() {
+    const dot = this.name.lastIndexOf('.')
+
+    if (dot <= 0) {
+      return ''
+    }
+
+    return this.name.slice(dot)
+  }
+
+  get size() {
+    return entries.get(this.path)?.size ?? 0
+  }
+
+  get exists() {
+    const entry = entries.get(this.path)
+
+    return Boolean(entry) && !entry?.isDirectory
+  }
+
+  create(options?: { overwrite?: boolean }) {
+    const current = entries.get(this.path)
+    const canReplace = options?.overwrite === true
+
+    if (current && !canReplace) {
+      throw new Error('file exists')
+    }
+
+    if (!current) {
+      entries.set(this.path, { isDirectory: false, size: 0, contents: '' })
+    }
+  }
+
+  writeSync(contents: string) {
+    const current = entries.get(this.path)
+
+    entries.set(this.path, {
+      isDirectory: false,
+      size: current?.size ?? contents.length,
+      contents,
+    })
+  }
+
+  textSync() {
+    return entries.get(this.path)?.contents ?? ''
+  }
+
+  moveSync(destination: MockFile) {
+    const current = entries.get(this.path)
+
+    if (!current) {
+      return
+    }
+
+    entries.delete(this.path)
+    entries.set(destination.path, current)
+  }
+}
+
+class MockDirectory {
+  private readonly path: string
+
+  constructor(...parts: unknown[]) {
+    this.path = joinPath(parts)
+  }
+
+  static async pickDirectoryAsync() {
+    if (!pickedUri) {
+      throw new Error('cancelled')
+    }
+
+    return new MockDirectory(pickedUri)
+  }
+
+  get uri() {
+    return this.path
+  }
+
+  get name() {
+    const name = this.path.split('/').pop()
+
+    return name ?? ''
+  }
+
+  get exists() {
+    return entries.get(this.path)?.isDirectory === true
+  }
+
+  create() {
+    entries.set(this.path, { isDirectory: true, size: 0, contents: '' })
+  }
+
+  list() {
+    const prefix = `${this.path}/`
+    const names = new Set<string>()
+    const children: (MockDirectory | MockFile)[] = []
+
+    for (const key of entries.keys()) {
+      if (!key.startsWith(prefix)) {
+        continue
+      }
+
+      const rest = key.slice(prefix.length)
+      const name = rest.split('/')[0]
+
+      if (!name || names.has(name)) {
+        continue
+      }
+
+      names.add(name)
+      const childPath = `${this.path}/${name}`
+      const direct = entries.get(childPath)
+      const isDirectory = rest.includes('/') || direct?.isDirectory === true
+
+      if (isDirectory) {
+        children.push(new MockDirectory(childPath))
+
+        continue
+      }
+
+      children.push(new MockFile(childPath))
+    }
+
+    return children
+  }
+}
+
+export function libraryFolderModule() {
+  return {
+    Directory: MockDirectory,
+    File: MockFile,
+    Paths: {
+      document: 'document',
+    },
+  }
+}
+
+export function clearLibraryFiles() {
+  entries.clear()
+  pickedUri = ''
+}
+
+export function seedLibraryFile(path: string, size: number) {
+  entries.set(path, { isDirectory: false, size, contents: '' })
+}
+
+export function setPickedDirectory(uri: string) {
+  pickedUri = uri
+}

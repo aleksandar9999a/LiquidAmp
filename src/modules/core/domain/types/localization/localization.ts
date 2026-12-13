@@ -6,6 +6,8 @@ export type LocalizationDict = {
   readonly aToZ: string
   readonly add: string
   readonly addFiles: string
+  readonly addMusicHintAndroid: string
+  readonly addMusicHintIos: string
   readonly album: string
   readonly albumMany: string
   readonly albumOne: string
@@ -50,6 +52,7 @@ export type LocalizationDict = {
   readonly recentlyAdded: string
   readonly remove: string
   readonly repeat: string
+  readonly scanning: string
   readonly search: string
   readonly searchHint: string
   readonly searchPlaceholder: string
@@ -68,6 +71,7 @@ export type LocalizationDict = {
   readonly timeMode: string
   readonly topResult: string
   readonly trackShort: string
+  readonly unknownArtist: string
   readonly upNext: string
   readonly volume: string
 }

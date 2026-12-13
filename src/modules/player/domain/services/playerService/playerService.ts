@@ -18,6 +18,7 @@ export { playerState }
 
 const statusIntervalMs = 200
 const startPosition = 0
+const durationTimeoutMs = 8000
 
 type PlaybackUpdate = {
   currentTime: number
@@ -308,4 +309,34 @@ export function addBookmark() {
 
   playerState.bookmarks = bookmarks
   writeBookmarks(bookmarks)
+}
+
+export async function durationOf(uri: string) {
+  const probe = createAudioPlayer({ uri })
+
+  return new Promise<number | undefined>((resolve) => {
+    let isSettled = false
+    let timer: ReturnType<typeof setTimeout>
+
+    const finish = (seconds: number | undefined) => {
+      if (isSettled) {
+        return
+      }
+
+      isSettled = true
+      clearTimeout(timer)
+      probe.remove()
+      resolve(seconds)
+    }
+
+    timer = setTimeout(() => {
+      finish(undefined)
+    }, durationTimeoutMs)
+
+    probe.addListener('playbackStatusUpdate', (status) => {
+      if (status.isLoaded && status.duration > 0) {
+        finish(status.duration)
+      }
+    })
+  })
 }
