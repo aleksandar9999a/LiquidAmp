@@ -8,6 +8,7 @@ import { playerState } from '../../../data/dataSources/playerDataSource/playerDa
 // Types
 import { Bookmark } from '../../types/bookmark/bookmark'
 import { PlaybackState } from '../../types/playbackState/playbackState'
+import { PlaylistMove } from '../../types/playlistMove/playlistMove'
 import { TrackStep } from '../../types/trackStep/trackStep'
 
 // Third-Party Libs
@@ -28,8 +29,6 @@ type PlaybackUpdate = {
   playing: boolean
   timeControlStatus?: string
 }
-
-type PlaylistMove = 'next' | 'previous' | 'skip'
 
 const sourceFor = (track: Track): AudioSource => {
   return { uri: track.uri }
@@ -142,13 +141,13 @@ function shuffled(tracks: Track[]) {
 }
 
 function movePlaylist(kind: PlaylistMove, index: number) {
-  if (kind === 'next') {
+  if (kind === PlaylistMove.Next) {
     audioPlaylist.next()
 
     return
   }
 
-  if (kind === 'previous') {
+  if (kind === PlaylistMove.Previous) {
     audioPlaylist.previous()
 
     return
@@ -345,7 +344,7 @@ export async function next() {
 
   const isPlaying = playerState.playbackState === PlaybackState.Playing
 
-  await moveTo(index, TrackStep.Forward, 'next', isPlaying)
+  await moveTo(index, TrackStep.Forward, PlaylistMove.Next, isPlaying)
 }
 
 export async function previous() {
@@ -357,7 +356,7 @@ export async function previous() {
 
   const isPlaying = playerState.playbackState === PlaybackState.Playing
 
-  await moveTo(playerState.queueIndex - 1, TrackStep.Back, 'previous', isPlaying)
+  await moveTo(playerState.queueIndex - 1, TrackStep.Back, PlaylistMove.Previous, isPlaying)
 }
 
 export async function playAt(index: number) {
@@ -365,7 +364,7 @@ export async function playAt(index: number) {
     return
   }
 
-  await moveTo(index, stepBetween(playerState.queueIndex, index), 'skip', true)
+  await moveTo(index, stepBetween(playerState.queueIndex, index), PlaylistMove.Skip, true)
 }
 
 export async function playQueue(tracks: Track[], index: number, title: string, position = startPosition, sourceId = title) {
