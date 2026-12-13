@@ -42,9 +42,15 @@ type QueueSheetViewProps = {
   areRowsDisabled?: boolean
   counterText: string
   isOpen: boolean
+  isRemoveDisabled: boolean
+  isSelecting: boolean
   miscLabel: string
+  onAdd: () => void
+  onMisc: () => void
   onOpenChange: (isOpen: boolean) => void
+  onRemove: () => void
   onRowPress: (index: number) => void
+  onSelect: () => void
   openTop: number
   progress: SharedValue<number>
   removeLabel: string
@@ -65,7 +71,7 @@ const rubberBand = (overshoot: number, limit: number) => {
   return limit * (1 - 1 / ((overshoot * stretchFactor) / limit + 1))
 }
 
-export function QueueSheetView({ addLabel, areRowsDisabled = false, children, counterText, isOpen, miscLabel, onOpenChange, onRowPress, openTop, progress, removeLabel, rows, selectLabel, title, totalText, upNextLabel, upNextText }: QueueSheetViewProps) {
+export function QueueSheetView({ addLabel, areRowsDisabled = false, children, counterText, isOpen, isRemoveDisabled, isSelecting, miscLabel, onAdd, onMisc, onOpenChange, onRemove, onRowPress, onSelect, openTop, progress, removeLabel, rows, selectLabel, title, totalText, upNextLabel, upNextText }: QueueSheetViewProps) {
   const theme = useTheme()
   const motion = useMotion()
   const [sheetHeight, setSheetHeight] = useState(0)
@@ -233,6 +239,22 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
     isHeadDragging.current = false
   }
 
+  function handleAdd() {
+    onAdd()
+  }
+
+  function handleRemove() {
+    onRemove()
+  }
+
+  function handleSelect() {
+    onSelect()
+  }
+
+  function handleMisc() {
+    onMisc()
+  }
+
   return (
     <View
       onMoveShouldSetResponderCapture={handleShouldCapturePull}
@@ -296,13 +318,31 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
               </LcdPanelView>
 
               <View style={styles.footer}>
-                <ToolButtonView label={`+ ${addLabel}`} style={styles.tool} />
+                <ToolButtonView
+                  label={`+ ${addLabel}`}
+                  onPress={handleAdd}
+                  style={styles.tool}
+                />
 
-                <ToolButtonView label={`− ${removeLabel}`} style={styles.tool} />
+                <ToolButtonView
+                  disabled={isRemoveDisabled}
+                  label={`− ${removeLabel}`}
+                  onPress={handleRemove}
+                  style={styles.tool}
+                />
 
-                <ToolButtonView label={selectLabel} style={styles.tool} />
+                <ToolButtonView
+                  color={isSelecting ? theme.color.amber : undefined}
+                  label={selectLabel}
+                  onPress={handleSelect}
+                  style={styles.tool}
+                />
 
-                <ToolButtonView label={miscLabel} style={styles.tool} />
+                <ToolButtonView
+                  label={miscLabel}
+                  onPress={handleMisc}
+                  style={styles.tool}
+                />
 
                 <LcdPanelView style={styles.total}>
                   <LcdTextView>{totalText}</LcdTextView>

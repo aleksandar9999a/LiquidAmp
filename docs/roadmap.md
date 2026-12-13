@@ -647,8 +647,8 @@ New dictionary keys. `edit`, `remove`, `newPlaylist`, and `sort` already exist.
 
 ## 8. Queue editing
 
-Status: not started
-Branch: `feature/queue-editing`
+Status: done
+Branch: `cursor/queue-editing-46d8`
 Depends on: task 6. Uses `cancel` from task 7. If task 7 is not done, add that key here.
 
 ### Service

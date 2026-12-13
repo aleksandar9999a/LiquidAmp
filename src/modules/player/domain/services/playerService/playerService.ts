@@ -40,6 +40,9 @@ const audioPlaylist = createAudioPlaylist({
   loop: 'none',
 })
 
+// A queue edit can report a pause or a new index while the same song keeps playing.
+let isAdjustingQueue = false
+
 function metadataOf(track: Track): AudioMetadata {
   const metadata: AudioMetadata = {
     title: track.title,
@@ -209,7 +212,49 @@ function finishTrack() {
   })
 }
 
+function editPlaylist(change: () => void) {
+  isAdjustingQueue = true
+
+  try {
+    change()
+  } finally {
+    isAdjustingQueue = false
+  }
+}
+
+function insertedAt(tracks: Track[], index: number, track: Track) {
+  return [...tracks.slice(0, index), track, ...tracks.slice(index)]
+}
+
+function insertAfter(tracks: Track[], after: Track, track: Track) {
+  const index = tracks.indexOf(after)
+
+  if (index < 0) {
+    return [...tracks, track]
+  }
+
+  return insertedAt(tracks, index + 1, track)
+}
+
+function withoutIndex(tracks: Track[], index: number) {
+  return [...tracks.slice(0, index), ...tracks.slice(index + 1)]
+}
+
+function withoutTrack(tracks: Track[], track: Track) {
+  const index = tracks.indexOf(track)
+
+  if (index < 0) {
+    return tracks
+  }
+
+  return withoutIndex(tracks, index)
+}
+
 function applyStatus(status: PlaybackUpdate) {
+  if (isAdjustingQueue) {
+    return
+  }
+
   if (status.duration > 0) {
     playerState.duration = status.duration
   }
@@ -251,6 +296,10 @@ function applyStatus(status: PlaybackUpdate) {
 }
 
 function onTrackChanged(event: { previousIndex: number, currentIndex: number }) {
+  if (isAdjustingQueue) {
+    return
+  }
+
   const track = playerState.queue[event.currentIndex]
 
   if (!track) {
@@ -419,6 +468,116 @@ export function toggleShuffle() {
   playerState.isShuffleOn = true
   playerState.queue = [...played, ...shuffled(upcoming)]
   mirrorQueue(playerState.queueIndex)
+}
+
+export function playNext(track: Track) {
+  const current = playerState.track
+
+  if (!current || playerState.queue.length === 0) {
+    playQueue([track], 0, track.title, startPosition, track.id).catch(() => {
+      return undefined
+    })
+
+    return
+  }
+
+  const index = playerState.queueIndex + 1
+
+  playerState.queue = insertedAt(playerState.queue, index, track)
+  playerState.sourceQueue = insertAfter(playerState.sourceQueue, current, track)
+  editPlaylist(() => {
+    audioPlaylist.insert(sourceFor(track), index)
+  })
+}
+
+export function addToQueue(track: Track) {
+  const isEmpty = playerState.queue.length === 0
+
+  playerState.queue = [...playerState.queue, track]
+  playerState.sourceQueue = [...playerState.sourceQueue, track]
+
+  if (isEmpty) {
+    playerState.queueIndex = 0
+    playerState.track = track
+    playerState.duration = track.duration
+    playerState.position = startPosition
+    playerState.queueTitle = track.title
+    playerState.queueSourceId = track.id
+  }
+
+  editPlaylist(() => {
+    audioPlaylist.add(sourceFor(track))
+  })
+}
+
+export function removeFromQueue(indices: number[]) {
+  const current = playerState.track
+
+  if (!current || playerState.queue.length === 0) {
+    return
+  }
+
+  const currentIndex = playerState.queueIndex
+  const removable = indices.filter((index, place) => {
+    return index !== currentIndex && index >= 0 && index < playerState.queue.length && indices.indexOf(index) === place
+  })
+
+  if (removable.length === 0) {
+    return
+  }
+
+  const removed = removable.map((index) => playerState.queue[index])
+  const descending = [...removable].sort((left, right) => right - left)
+  let queue = playerState.queue
+  let sourceQueue = playerState.sourceQueue
+
+  for (const index of descending) {
+    queue = withoutIndex(queue, index)
+  }
+
+  if (playerState.isShuffleOn) {
+    for (const track of removed) {
+      sourceQueue = withoutTrack(sourceQueue, track)
+    }
+  } else {
+    for (const index of descending) {
+      sourceQueue = withoutIndex(sourceQueue, index)
+    }
+  }
+
+  const earlier = removable.filter((index) => index < currentIndex).length
+
+  playerState.queue = queue
+  playerState.sourceQueue = sourceQueue
+  playerState.queueIndex = currentIndex - earlier
+  editPlaylist(() => {
+    for (const index of descending) {
+      audioPlaylist.remove(index)
+    }
+  })
+}
+
+export function clearQueue() {
+  const current = playerState.track
+
+  if (!current || playerState.queue.length === 0) {
+    return
+  }
+
+  const currentIndex = playerState.queueIndex
+  const descending = playerState.queue
+    .map((_, index) => index)
+    .filter((index) => index !== currentIndex)
+    .sort((left, right) => right - left)
+
+  playerState.queue = [current]
+  playerState.sourceQueue = [current]
+  playerState.queueIndex = 0
+  editPlaylist(() => {
+    for (const index of descending) {
+      audioPlaylist.remove(index)
+    }
+  })
 }
 
 export function toggleRepeat() {

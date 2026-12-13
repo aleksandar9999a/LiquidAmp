@@ -58,7 +58,7 @@ A route file default-exports one screen and has no other code. These are the onl
 
 ## Audio
 
-Playback uses `expo-audio`. `src/modules/player/domain/services/playerService/` is the only folder that imports it. The service owns an `AudioPlaylist` for the queue and a short-lived `AudioPlayer` inside `durationOf`. `playerState` stays the source of truth for the queue, and the service mirrors that queue into the playlist.
+Playback uses `expo-audio`. `src/modules/player/domain/services/playerService/` is the only folder that imports it. The service owns an `AudioPlaylist` for the queue and a short-lived `AudioPlayer` inside `durationOf`. `playerState` stays the source of truth for the queue, and the service mirrors that queue into the playlist. Edits update both the playing order and the unshuffled order. The playlist changes with insert, add, and remove, so the current song is not reloaded.
 
 Playback continues in the background. The first play shows the song on the lock screen and the Android media notification, with play, pause, seek, next, and previous. Skipping there updates the queue in the app. An empty queue clears the lock screen. The opening queue is empty.
 

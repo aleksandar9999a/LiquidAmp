@@ -27,10 +27,11 @@ type SongRowViewProps = {
   onPress: (index: number) => void
   title: string
   artistRanges?: readonly MatchRange[]
+  onLongPress?: (index: number) => void
   titleRanges?: readonly MatchRange[]
 }
 
-export function SongRowView({ artist, artistRanges = [], durationText, hasDivider, index, isCurrent, number, onPress, title, titleRanges = [] }: SongRowViewProps) {
+export function SongRowView({ artist, artistRanges = [], durationText, hasDivider, index, isCurrent, number, onLongPress, onPress, title, titleRanges = [] }: SongRowViewProps) {
   const theme = useTheme()
   const plainText = { textShadowColor: 'transparent' }
   const markColor = isCurrent ? currentMarkColor : undefined
@@ -40,9 +41,18 @@ export function SongRowView({ artist, artistRanges = [], durationText, hasDivide
     onPress(index)
   }
 
+  function handleLongPress() {
+    if (!onLongPress) {
+      return
+    }
+
+    onLongPress(index)
+  }
+
   return (
     <PressableView
       accessibilityLabel={`${title}, ${artist}`}
+      onLongPress={handleLongPress}
       onPress={handlePress}
       selected={isCurrent}
       style={[

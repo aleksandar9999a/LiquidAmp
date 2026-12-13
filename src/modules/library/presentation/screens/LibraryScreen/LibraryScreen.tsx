@@ -1,6 +1,6 @@
 // React
 import { ReactNode, useEffect, useState } from 'react'
-import { Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native'
 
 // Modules
 import { BottomScrimView, CircleButtonView, EntranceView, GlassPillView, GlassSurfaceView, H6View, LcdPanelView, PressableView, PView, SectionHeaderView, SegmentButtonView, SegmentIndicatorView, TitleBarView, TopBarView, WallName, WallView, coverSeedOf, pluralize, useLocalization, useTheme } from '@/core'
@@ -95,6 +95,30 @@ export function LibraryScreen() {
     player.playQueue(library.songs, index, dict.library)
   }
 
+  function handleSongLongPress(index: number) {
+    const song = library.songs[index]
+
+    if (!song) {
+      return
+    }
+
+    function handlePlayNext() {
+      player.playNext(song)
+    }
+
+    function handleAddToQueue() {
+      player.addToQueue(song)
+    }
+
+    const artist = song.artist ? song.artist : dict.unknownArtist
+
+    Alert.alert(song.title, artist, [
+      { text: dict.playNext, onPress: handlePlayNext },
+      { text: dict.addToQueue, onPress: handleAddToQueue },
+      { text: dict.cancel, style: 'cancel' },
+    ])
+  }
+
   function handleAlbumPress(title: string) {
     player.playQueue(library.songsOfAlbum(title), 0, title)
   }
@@ -146,6 +170,7 @@ export function LibraryScreen() {
                 index={index}
                 isCurrent={song.id === currentTrackId}
                 number={rowNumber(index)}
+                onLongPress={handleSongLongPress}
                 onPress={handleSongPress}
                 title={song.title}
               />
