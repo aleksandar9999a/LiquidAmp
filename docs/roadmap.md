@@ -107,7 +107,7 @@ Patterns to copy:
 
 ## 1. Android icon
 
-Status: not started
+Status: done
 Branch: `feature/android-icon`
 Depends on: nothing
 
