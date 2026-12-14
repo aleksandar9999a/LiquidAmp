@@ -11,16 +11,12 @@ import { act, renderHook } from '@testing-library/react-native'
 import { useLibrary } from './useLibrary'
 
 
-jest.mock('expo-audio', () => {
-  const mock = jest.requireActual('../../../../player/domain/services/playerService/playerServiceMock')
+jest.mock('react-native-audio-api', () => {
+  const mock = jest.requireActual(
+    '../../../../player/domain/services/playerService/playerServiceMock',
+  )
 
-  return mock.expoAudioModule()
-})
-
-jest.mock('react-native-reanimated', () => {
-  const mock = jest.requireActual('../../../../player/data/dataSources/bookmarksDataSource/reanimatedMock')
-
-  return mock.reanimatedModule()
+  return mock.audioApiModule()
 })
 
 const alpha: Track = {
@@ -45,10 +41,12 @@ const bravo: Track = {
 }
 
 describe('useLibrary', () => {
-  afterEach(() => {
-    libraryState.songs = []
-    libraryState.isScanning = false
-    libraryState.folderUri = undefined
+  afterEach(async () => {
+    await act(async () => {
+      libraryState.songs = []
+      libraryState.isScanning = false
+      libraryState.folderUri = undefined
+    })
   })
 
   it('starts with no songs', async () => {

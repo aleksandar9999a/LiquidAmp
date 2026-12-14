@@ -1,3 +1,6 @@
+// React
+import { forwardRef, useImperativeHandle, useLayoutEffect } from 'react'
+
 // DataSources
 import { playerState } from '../../../data/dataSources/playerDataSource/playerDataSource'
 
@@ -6,243 +9,306 @@ import { PlaybackState } from '../../types/playbackState/playbackState'
 import { TrackStep } from '../../types/trackStep/trackStep'
 
 
-type PlaybackUpdate = {
-  currentTime: number
-  didJustFinish: boolean
-  duration: number
-  isBuffering?: boolean
-  isLoaded?: boolean
-  playing: boolean
-  timeControlStatus?: string
-}
-
 type AudioModeCall = {
-  interruptionMode: string
-  playsInSilentMode: boolean
-  shouldPlayInBackground?: boolean
+  ios?: {
+    category?: string
+  }
 }
 
-type LockScreenMetadata = {
-  title?: string
+type LockMetadata = {
+  album?: string
   artist?: string
-  albumTitle?: string
-  artworkUrl?: string
-}
-
-type LockScreenOptions = {
-  showNextTrack?: boolean
-  showPreviousTrack?: boolean
+  artwork?: { uri: string }
+  duration?: number
+  elapsedTime?: number
+  state?: string
+  title?: string
 }
 
 type LockScreenCall = {
   active: boolean
-  metadata?: LockScreenMetadata
-  options?: LockScreenOptions
+  controls: string[]
+  metadata?: LockMetadata
 }
 
-type InsertedTrack = {
-  source: unknown
-  index: number
+type AudioViewProps = {
+  onEnded?: () => void
+  onError?: (error: Error) => void
+  onLoad?: () => void
+  onPause?: () => void
+  onPlaying?: () => void
+  onPositionChange?: (seconds: number) => void
+  onWaiting?: () => void
+  source?: string
 }
 
-type TrackChange = {
-  previousIndex: number
-  currentIndex: number
-}
+type RemoteCallback = (event?: { value: number }) => void
 
-type PlayerListener = (status: PlaybackUpdate) => void
-type TrackListener = (event: TrackChange) => void
+type InterruptionListener = (event: { shouldResume: boolean, type: string }) => void
 
 const fullVolume = 1
 
 const calls = {
-  added: [] as unknown[],
+  audioFocus: [] as string[],
   audioModes: [] as AudioModeCall[],
-  clearCount: 0,
   clearLockScreenCount: 0,
-  createdSources: [] as unknown[],
-  inserted: [] as InsertedTrack[],
+  controls: [] as string[],
   lockScreens: [] as LockScreenCall[],
-  loop: 'none',
-  metadataUpdates: [] as LockScreenMetadata[],
-  nextCount: 0,
+  metadataUpdates: [] as LockMetadata[],
   pauseCount: 0,
   playCount: 0,
-  previousCount: 0,
-  removeCount: 0,
-  removed: [] as number[],
   seekPositions: [] as number[],
-  skipped: [] as number[],
+  sources: [] as string[],
   volume: fullVolume,
 }
 
-const probeDurationByUri = new Map<string, number>()
+let gainLevel = fullVolume
+let bandFill = 0
+let notificationVisible = false
+let interruptionListener: InterruptionListener | undefined
 
-let playlistStatusListener: PlayerListener = () => undefined
-let trackChangedListener: TrackListener = () => undefined
+const remote: {
+  next?: RemoteCallback
+  pause?: RemoteCallback
+  play?: RemoteCallback
+  previous?: RemoteCallback
+  seek?: RemoteCallback
+} = {}
 
-function uriOf(source: unknown) {
-  if (!source || typeof source !== 'object' || !('uri' in source)) {
-    return ''
+class MockNode {
+  connect() {
+    return this
   }
 
-  const uri = source.uri
+  disconnect() {
+    return undefined
+  }
+}
 
-  if (typeof uri !== 'string') {
-    return ''
+class MockGain extends MockNode {
+  gain = {
+    get value() {
+      return gainLevel
+    },
+    set value(next: number) {
+      gainLevel = next
+      calls.volume = next
+    },
+  }
+}
+
+class MockAnalyser extends MockNode {
+  fftSize = 2048
+
+  smoothingTimeConstant = 0.8
+
+  get frequencyBinCount() {
+    return this.fftSize / 2
   }
 
-  return uri
+  getByteFrequencyData(target: Uint8Array) {
+    target.fill(bandFill)
+  }
 }
 
-function isMetadata(value: unknown): value is LockScreenMetadata {
-  return Boolean(value) && typeof value === 'object'
+class MockAudioContext {
+  destination = {}
+
+  sampleRate = 48000
+
+  createAnalyser() {
+    return new MockAnalyser()
+  }
+
+  createGain() {
+    return new MockGain()
+  }
+
+  createMediaElementSource(_handle: unknown) {
+    return new MockNode()
+  }
+
+  resume() {
+    return Promise.resolve(undefined)
+  }
+
+  suspend() {
+    return Promise.resolve(undefined)
+  }
 }
 
-function isOptions(value: unknown): value is LockScreenOptions {
-  return Boolean(value) && typeof value === 'object'
+const Audio = forwardRef<
+  { pause: () => void, play: () => void, seekToTime: (seconds: number) => void, setMuted: (muted: boolean) => void, setPlaybackRate: (rate: number) => void, setVolume: (volume: number) => void },
+  AudioViewProps
+>(function Audio(props, ref) {
+  const onLoad = props.onLoad
+  const onPause = props.onPause
+  const source = props.source
+
+  useImperativeHandle(ref, () => {
+    return {
+      pause() {
+        calls.pauseCount += 1
+
+        if (onPause) {
+          onPause()
+        }
+      },
+      play() {
+        calls.playCount += 1
+      },
+      seekToTime(seconds: number) {
+        calls.seekPositions.push(seconds)
+      },
+      setMuted() {
+        return undefined
+      },
+      setPlaybackRate() {
+        return undefined
+      },
+      setVolume() {
+        return undefined
+      },
+    }
+  }, [onPause])
+
+  useLayoutEffect(() => {
+    if (!source) {
+      return
+    }
+
+    calls.sources.push(source)
+
+    if (onLoad) {
+      onLoad()
+    }
+  // A new onLoad identity must not load the file again.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source])
+
+  return null
+})
+
+function setSystemOptions(options: AudioModeCall) {
+  calls.audioModes.push(options)
 }
 
-export function expoAudioModule() {
+function observeAudioInterruptions(focus: string) {
+  calls.audioFocus.push(focus)
+}
+
+function addSystemEventListener(name: string, callback: InterruptionListener) {
+  if (name === 'interruption') {
+    interruptionListener = callback
+  }
+
   return {
-    createAudioPlayer: (source?: unknown) => {
-      calls.createdSources.push(source)
-      const uri = uriOf(source)
-      let listener: PlayerListener = () => undefined
-
-      const player = {
-        addListener: (_event: string, next: PlayerListener) => {
-          listener = next
-
-          return { remove: () => undefined }
-        },
-        pause: () => {
-          calls.pauseCount += 1
-        },
-        play: () => {
-          calls.playCount += 1
-        },
-        remove: () => {
-          calls.removeCount += 1
-        },
-        replace: (_nextSource: unknown) => undefined,
-        seekTo: async (position: number) => {
-          calls.seekPositions.push(position)
-        },
-        set volume(volume: number) {
-          calls.volume = volume
-        },
-      }
-
-      const seconds = probeDurationByUri.get(uri)
-
-      // eslint-disable-next-line no-restricted-syntax -- A missing probe is different from a duration of 0.
-      if (seconds !== undefined) {
-        setTimeout(() => {
-          listener({
-            currentTime: 0,
-            didJustFinish: false,
-            duration: seconds,
-            isLoaded: true,
-            playing: false,
-          })
-        }, 0)
-      }
-
-      return player
-    },
-    createAudioPlaylist: () => {
-      return {
-        add: (source: unknown) => {
-          calls.added.push(source)
-        },
-        addListener: (event: string, listener: PlayerListener | TrackListener) => {
-          if (event === 'playlistStatusUpdate') {
-            playlistStatusListener = listener as PlayerListener
-          }
-
-          if (event === 'trackChanged') {
-            trackChangedListener = listener as TrackListener
-          }
-
-          return { remove: () => undefined }
-        },
-        clear: () => {
-          calls.clearCount += 1
-        },
-        clearLockScreenControls: () => {
-          calls.clearLockScreenCount += 1
-        },
-        insert: (source: unknown, index: number) => {
-          calls.inserted.push({ source, index })
-        },
-        next: () => {
-          calls.nextCount += 1
-        },
-        pause: () => {
-          calls.pauseCount += 1
-        },
-        play: () => {
-          calls.playCount += 1
-        },
-        previous: () => {
-          calls.previousCount += 1
-        },
-        remove: (index: number) => {
-          calls.removed.push(index)
-        },
-        seekTo: async (position: number) => {
-          calls.seekPositions.push(position)
-        },
-        setActiveForLockScreen: (active: boolean, metadata?: unknown, options?: unknown) => {
-          const call: LockScreenCall = { active }
-
-          if (isMetadata(metadata)) {
-            call.metadata = metadata
-          }
-
-          if (isOptions(options)) {
-            call.options = options
-          }
-
-          calls.lockScreens.push(call)
-        },
-        set loop(loop: string) {
-          calls.loop = loop
-        },
-        set volume(volume: number) {
-          calls.volume = volume
-        },
-        skipTo: (index: number) => {
-          calls.skipped.push(index)
-        },
-        updateLockScreenMetadata: (metadata: unknown) => {
-          if (isMetadata(metadata)) {
-            calls.metadataUpdates.push(metadata)
-          }
-        },
-      }
-    },
-    setAudioModeAsync: async (mode: AudioModeCall) => {
-      calls.audioModes.push(mode)
+    remove() {
+      return undefined
     },
   }
 }
 
-export function emitPlaybackStatus(update: PlaybackUpdate) {
-  playlistStatusListener(update)
+async function show(info: LockMetadata) {
+  if (!notificationVisible) {
+    calls.lockScreens.push({
+      active: true,
+      controls: [...calls.controls],
+      metadata: info,
+    })
+    notificationVisible = true
+
+    return
+  }
+
+  calls.metadataUpdates.push(info)
 }
 
-export function emitPlaylistStatus(update: PlaybackUpdate) {
-  playlistStatusListener(update)
+async function hide() {
+  if (!notificationVisible) {
+    return
+  }
+
+  notificationVisible = false
+  calls.clearLockScreenCount += 1
 }
 
-export function emitTrackChanged(previousIndex: number, currentIndex: number) {
-  trackChangedListener({ previousIndex, currentIndex })
+async function enableControl(control: string, enabled: boolean) {
+  if (!enabled) {
+    return
+  }
+
+  calls.controls.push(control)
 }
 
-export function setProbeDuration(uri: string, seconds: number) {
-  probeDurationByUri.set(uri, seconds)
+function addEventListener(name: string, callback: RemoteCallback) {
+  if (name === 'playbackNotificationPlay') {
+    remote.play = callback
+  } else if (name === 'playbackNotificationPause') {
+    remote.pause = callback
+  } else if (name === 'playbackNotificationNextTrack') {
+    remote.next = callback
+  } else if (name === 'playbackNotificationPreviousTrack') {
+    remote.previous = callback
+  } else if (name === 'playbackNotificationSeekTo') {
+    remote.seek = callback
+  }
+
+  return {
+    remove() {
+      return undefined
+    },
+  }
+}
+
+export function audioApiModule() {
+  return {
+    Audio,
+    AudioContext: MockAudioContext,
+    AudioManager: {
+      addSystemEventListener,
+      observeAudioInterruptions,
+      setSystemOptions,
+    },
+    PlaybackNotificationManager: {
+      addEventListener,
+      enableControl,
+      hide,
+      show,
+    },
+  }
+}
+
+export function emitInterruption(event: { shouldResume: boolean, type: string }) {
+  if (!interruptionListener) {
+    return
+  }
+
+  interruptionListener(event)
+}
+
+export function emitRemoteNext() {
+  const next = remote.next
+
+  if (!next) {
+    return
+  }
+
+  next()
+}
+
+export function emitRemoteSeek(seconds: number) {
+  const seek = remote.seek
+
+  if (!seek) {
+    return
+  }
+
+  seek({ value: seconds })
+}
+
+export function setFrequencyBands(level: number) {
+  bandFill = level
 }
 
 export function playerCalls() {
@@ -250,25 +316,20 @@ export function playerCalls() {
 }
 
 export function resetPlayback() {
-  calls.added = []
+  calls.audioFocus = []
   calls.audioModes = []
-  calls.clearCount = 0
   calls.clearLockScreenCount = 0
-  calls.createdSources = []
-  calls.inserted = []
+  calls.controls = []
   calls.lockScreens = []
-  calls.loop = 'none'
   calls.metadataUpdates = []
-  calls.nextCount = 0
   calls.pauseCount = 0
   calls.playCount = 0
-  calls.previousCount = 0
-  calls.removeCount = 0
-  calls.removed = []
   calls.seekPositions = []
-  calls.skipped = []
+  calls.sources = []
   calls.volume = fullVolume
-  probeDurationByUri.clear()
+  gainLevel = fullVolume
+  bandFill = 0
+  notificationVisible = false
   playerState.playbackState = PlaybackState.Stopped
   playerState.position = 0
   playerState.duration = 0

@@ -40,12 +40,6 @@ jest.mock('expo-file-system', () => {
   return mock.sessionFileModule()
 })
 
-jest.mock('react-native-reanimated', () => {
-  const mock = jest.requireActual('../bookmarksDataSource/reanimatedMock')
-
-  return mock.reanimatedModule()
-})
-
 describe('sessionDataSource', () => {
   beforeEach(() => {
     clearSessionFiles()
@@ -94,17 +88,22 @@ describe('sessionDataSource', () => {
   })
 
   it('skips a broken song', () => {
-    replaceSessionFile(JSON.stringify({
-      queue: [{ id: 'Album/Song.mp3', title: 'Song', artist: 'Ada', duration: 3 }, { id: 'broken' }],
-      sourceQueue: [{ id: 'Album/Song.mp3', title: 'Song', artist: 'Ada', duration: 3 }],
-      queueIndex: 0,
-      position: 0,
-      volume: 1,
-      isShuffleOn: false,
-      isRepeatOn: false,
-      queueTitle: '',
-      queueSourceId: '',
-    }))
+    replaceSessionFile(
+      JSON.stringify({
+        queue: [
+          { id: 'Album/Song.mp3', title: 'Song', artist: 'Ada', duration: 3 },
+          { id: 'broken' },
+        ],
+        sourceQueue: [{ id: 'Album/Song.mp3', title: 'Song', artist: 'Ada', duration: 3 }],
+        queueIndex: 0,
+        position: 0,
+        volume: 1,
+        isShuffleOn: false,
+        isRepeatOn: false,
+        queueTitle: '',
+        queueSourceId: '',
+      }),
+    )
 
     expect(readSession().queue.map((track) => track.id)).toEqual(['Album/Song.mp3'])
   })

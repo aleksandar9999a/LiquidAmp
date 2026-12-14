@@ -1,7 +1,7 @@
 // Modules
 import { loadLocalization, loadTheme, useTheme } from '@/core'
 import { loadLibrary, refreshLibrary } from '@/library'
-import { loadBookmarks, loadSession } from '@/player'
+import { loadBookmarks, loadSession, PlayerEngineView } from '@/player'
 import { loadPlaylists } from '@/playlists'
 
 // Third-Party Libs
@@ -35,6 +35,8 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <PlayerEngineView />
+
       <ThemeProvider value={navigationTheme}>
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />

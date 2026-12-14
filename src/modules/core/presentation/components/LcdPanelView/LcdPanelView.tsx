@@ -1,16 +1,14 @@
 // React
 import { ReactNode } from 'react'
-import { Image, StyleProp, StyleSheet, ViewStyle } from 'react-native'
+import { Image, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
 // Assets
 import scanlines from '../../../../../../assets/images/lcd-scanlines.png'
 
 // Third-Party Libs
 import { LinearGradient } from 'expo-linear-gradient'
-import Animated, { LinearTransition } from 'react-native-reanimated'
 
 // Hooks
-import { useMotion } from '../../hooks/useMotion/useMotion'
 import { useTheme } from '../../hooks/useTheme/useTheme'
 
 
@@ -18,17 +16,14 @@ const shadeColors = ['rgba(0, 0, 0, 0.7)', 'rgba(0, 0, 0, 0)'] as const
 
 type LcdPanelViewProps = {
   children?: ReactNode
-  canReflow?: boolean
   style?: StyleProp<ViewStyle>
 }
 
-export function LcdPanelView({ canReflow = false, children, style }: LcdPanelViewProps) {
+export function LcdPanelView({ children, style }: LcdPanelViewProps) {
   const theme = useTheme()
-  const motion = useMotion()
-  const layout = canReflow ? LinearTransition.duration(motion.swapMs).easing(motion.easing) : undefined
 
   return (
-    <Animated.View layout={layout} style={[styles.panel, { backgroundColor: theme.color.lcdBlack }, style]}>
+    <View style={[styles.panel, { backgroundColor: theme.color.lcdBlack }, style]}>
       <Image
         pointerEvents="none"
         resizeMode="repeat"
@@ -36,14 +31,10 @@ export function LcdPanelView({ canReflow = false, children, style }: LcdPanelVie
         style={StyleSheet.absoluteFill}
       />
 
-      <LinearGradient
-        colors={shadeColors}
-        pointerEvents="none"
-        style={styles.shade}
-      />
+      <LinearGradient colors={shadeColors} pointerEvents="none" style={styles.shade} />
 
       {children}
-    </Animated.View>
+    </View>
   )
 }
 

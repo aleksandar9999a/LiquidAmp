@@ -17,19 +17,21 @@ import { act, renderHook } from '@testing-library/react-native'
 import { usePlaylists } from './usePlaylists'
 
 
-jest.mock('expo-audio', () => {
-  const mock = jest.requireActual('../../../../player/domain/services/playerService/playerServiceMock')
+jest.mock('react-native-audio-api', () => {
+  const mock = jest.requireActual(
+    '../../../../player/domain/services/playerService/playerServiceMock',
+  )
 
-  return mock.expoAudioModule()
+  return mock.audioApiModule()
 })
 
-jest.mock('react-native-reanimated', () => {
-  const mock = jest.requireActual('../../../../player/data/dataSources/bookmarksDataSource/reanimatedMock')
-
-  return mock.reanimatedModule()
-})
-
-const tone = (id: string, title: string, artist: string, album: string, duration: number): Track => {
+const tone = (
+  id: string,
+  title: string,
+  artist: string,
+  album: string,
+  duration: number,
+): Track => {
   return {
     id,
     title,
@@ -72,11 +74,13 @@ describe('usePlaylists', () => {
     playlistsState.playlists = stored
   })
 
-  afterEach(() => {
-    libraryState.songs = []
-    libraryState.isScanning = false
-    libraryState.folderUri = undefined
-    playlistsState.playlists = []
+  afterEach(async () => {
+    await act(async () => {
+      libraryState.songs = []
+      libraryState.isScanning = false
+      libraryState.folderUri = undefined
+      playlistsState.playlists = []
+    })
   })
 
   it('returns every playlist', async () => {

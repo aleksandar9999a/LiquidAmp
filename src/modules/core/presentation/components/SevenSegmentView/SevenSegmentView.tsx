@@ -112,7 +112,7 @@ export function SevenSegmentView({ color, ghostColor, height, style, text }: Sev
   const layout = layoutSegments(text, height)
 
   return (
-    <View style={[styles.glow, { height, shadowColor: litColor, width: layout.width }, style]}>
+    <View style={[styles.glow, { height, width: layout.width }, style]}>
       <View style={[styles.digits, { height, width: layout.width }]}>
         {layout.rects.map((rect) => (
           <View
@@ -140,12 +140,6 @@ const styles = StyleSheet.create({
     transform: [{ skewX: skewDegrees }],
   },
   glow: {
-    shadowOffset: {
-      height: 0,
-      width: 0,
-    },
-    shadowOpacity: 0.55,
-    shadowRadius: 3,
   },
   segment: {
     position: 'absolute',

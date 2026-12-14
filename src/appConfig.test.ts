@@ -14,19 +14,31 @@ describe('app config', () => {
     expect('backgroundImage' in icon).toBe(false)
   })
 
-  it('plays in the background without the microphone', () => {
+  it('plays in the background without a microphone', () => {
     const audioPlugin = app.expo.plugins.find((plugin) => {
-      return Array.isArray(plugin) && plugin[0] === 'expo-audio'
+      return Array.isArray(plugin) && plugin[0] === 'react-native-audio-api'
     })
 
     expect(audioPlugin).toEqual([
-      'expo-audio',
+      'react-native-audio-api',
       {
-        enableBackgroundPlayback: true,
-        microphonePermission: false,
-        recordAudioAndroid: false,
+        iosBackgroundMode: true,
+        androidForegroundService: true,
+        androidFSTypes: ['mediaPlayback'],
+        androidPermissions: [
+          'android.permission.FOREGROUND_SERVICE',
+          'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK',
+          'android.permission.POST_NOTIFICATIONS',
+        ],
       },
     ])
+
+    const plugins = JSON.stringify(app.expo.plugins)
+
+    expect(plugins.includes('RECORD_AUDIO')).toBe(false)
+    expect(plugins.includes('MICROPHONE')).toBe(false)
+    expect(plugins.includes('iosMicrophonePermission')).toBe(false)
+    expect(plugins.includes('enableFFmpeg')).toBe(false)
   })
 
   it('shares the documents folder in Files', () => {

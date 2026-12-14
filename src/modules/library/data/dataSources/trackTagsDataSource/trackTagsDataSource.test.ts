@@ -119,10 +119,18 @@ function copyright(name: string) {
 }
 
 function mp4a(sampleRate: number, channels: number) {
+  return audioEntry('mp4a', sampleRate, channels)
+}
+
+function alac(sampleRate: number, channels: number) {
+  return audioEntry('alac', sampleRate, channels)
+}
+
+function audioEntry(type: string, sampleRate: number, channels: number) {
   const entry = new Uint8Array(36)
 
   entry.set(u32(36), 0)
-  entry.set(ascii('mp4a'), 4)
+  entry.set(ascii(type), 4)
   entry[25] = channels
   entry[32] = (sampleRate >> 8) & 0xff
   entry[33] = sampleRate & 0xff
@@ -159,6 +167,20 @@ function streamInfo(sampleRate: number, channels: number) {
   data[12] = ((sampleRate & 0xf) << 4) | (channelField << 1)
 
   return data
+}
+
+function writeBits(bytes: Uint8Array, start: number, width: number, value: number) {
+  for (let bit = 0; bit < width; bit += 1) {
+    const fromTop = width - 1 - bit
+    const on = Math.floor(value / 2 ** fromTop) % 2 === 1
+    const at = start + bit
+    const index = Math.floor(at / 8)
+    const mask = 1 << (7 - (at % 8))
+
+    if (on) {
+      bytes[index] |= mask
+    }
+  }
 }
 
 function comment(key: string, value: string) {
@@ -309,6 +331,15 @@ describe('trackTagsDataSource', () => {
     expect(tags.channels).toBe(2)
   })
 
+  it('reads an ALAC sample rate and channel count', async () => {
+    const trak = atom('trak', atom('mdia', atom('minf', atom('stbl', stsd(alac(48000, 2))))))
+    const file = concat([atom('ftyp', ascii('M4A ')), atom('moov', trak)])
+    const tags = await tagsFrom(file)
+
+    expect(tags.sampleRate).toBe(48000)
+    expect(tags.channels).toBe(2)
+  })
+
   it('reads the FLAC sample rate and channel count', async () => {
     const file = concat([ascii('fLaC'), flacBlock(0, streamInfo(44100, 2), true)])
     const tags = await tagsFrom(file)
@@ -336,5 +367,46 @@ describe('trackTagsDataSource', () => {
     await tagsFrom(id3(id3v23, textFrame('TIT2', ascii('Neon'), utf8Encoding, id3v23)))
 
     expect(trackTagsCloseCount()).toBe(1)
+  })
+
+  it('reads an MPEG duration from the Xing header', async () => {
+    const frames = 250
+    const side = new Uint8Array(32)
+    const file = concat([Uint8Array.of(0xff, 0xfb, 0x94, 0x00), side, ascii('Xing'), u32(1), u32(frames)])
+    const tags = await tagsFrom(file)
+
+    expect(tags.sampleRate).toBe(48000)
+    expect(tags.duration).toBe(6)
+  })
+
+  it('reads an MPEG duration from a constant bitrate', async () => {
+    const file = new Uint8Array(16000)
+
+    file.set(Uint8Array.of(0xff, 0xfb, 0x94, 0x00), 0)
+    const tags = await tagsFrom(file)
+
+    expect(tags.duration).toBe(1)
+  })
+
+  it('reads an MP4 duration', async () => {
+    const body = new Uint8Array(20)
+
+    body.set(u32(48000), 12)
+    body.set(u32(48000 * 6), 16)
+    const file = concat([atom('ftyp', ascii('M4A ')), atom('moov', atom('mvhd', body))])
+    const tags = await tagsFrom(file)
+
+    expect(tags.duration).toBe(6)
+  })
+
+  it('reads a FLAC duration', async () => {
+    const info = streamInfo(44100, 2)
+
+    writeBits(info, 108, 36, 44100 * 6)
+    const file = concat([ascii('fLaC'), flacBlock(0, info, true)])
+    const tags = await tagsFrom(file)
+
+    expect(tags.sampleRate).toBe(44100)
+    expect(tags.duration).toBe(6)
   })
 })

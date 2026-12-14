@@ -1,9 +1,9 @@
 // React
 import { useEffect, useState } from 'react'
-import { LayoutChangeEvent, StyleSheet, View } from 'react-native'
+import { Animated, LayoutChangeEvent, StyleSheet, View } from 'react-native'
 
-// Third-Party Libs
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+// Helpers
+import { nativeValue } from '../../../helpers/nativeValue/nativeValue'
 
 // Hooks
 import { useMotion } from '../../hooks/useMotion/useMotion'
@@ -14,20 +14,41 @@ type SegmentIndicatorViewProps = {
   index: number
 }
 
+function slideFor(position: Animated.Value, segmentWidth: number) {
+  return position.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, segmentWidth],
+    extrapolate: 'extend',
+  })
+}
+
 export function SegmentIndicatorView({ count, index }: SegmentIndicatorViewProps) {
   const motion = useMotion()
   const [width, setWidth] = useState(0)
-  const position = useSharedValue(index)
+  const [position] = useState(() => nativeValue(index))
   const segmentWidth = count > 0 ? width / count : 0
   const isVisible = index >= 0 && segmentWidth > 0
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      transform: [{ translateX: position.get() * segmentWidth }],
-    }
+  const [slide, setSlide] = useState(() => {
+    return { width: segmentWidth, translateX: slideFor(position, segmentWidth) }
   })
 
+  if (slide.width !== segmentWidth) {
+    setSlide({ width: segmentWidth, translateX: slideFor(position, segmentWidth) })
+  }
+
   useEffect(() => {
-    position.set(withTiming(index, { duration: motion.slideMs, easing: motion.easing }))
+    const animation = Animated.timing(position, {
+      duration: motion.slideMs,
+      easing: motion.easing,
+      toValue: index,
+      useNativeDriver: true,
+    })
+
+    animation.start()
+
+    return () => {
+      animation.stop()
+    }
   }, [index, motion.easing, motion.slideMs, position])
 
   function handleLayout(event: LayoutChangeEvent) {
@@ -42,7 +63,12 @@ export function SegmentIndicatorView({ count, index }: SegmentIndicatorViewProps
     >
       {isVisible
         ? (
-          <Animated.View style={[styles.pill, { width: segmentWidth }, animatedStyle]} />
+          <Animated.View
+            style={[
+              styles.pill,
+              { width: segmentWidth, transform: [{ translateX: slide.translateX }] },
+            ]}
+          />
         )
         : null
       }

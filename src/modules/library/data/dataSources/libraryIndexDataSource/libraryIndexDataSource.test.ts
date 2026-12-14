@@ -21,12 +21,6 @@ jest.mock('expo-file-system', () => {
   return mock.libraryIndexFileModule()
 })
 
-jest.mock('react-native-reanimated', () => {
-  const mock = jest.requireActual('../../../../player/data/dataSources/bookmarksDataSource/reanimatedMock')
-
-  return mock.reanimatedModule()
-})
-
 describe('libraryIndexDataSource', () => {
   beforeEach(() => {
     clearLibraryIndexFiles()

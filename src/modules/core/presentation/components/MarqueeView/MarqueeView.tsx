@@ -1,16 +1,18 @@
 // React
-import { useEffect } from 'react'
-import { LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Animated, Easing, LayoutChangeEvent, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
 // UI
 import { LcdTextView } from '../LcdTextView/LcdTextView'
+
+// Helpers
+import { nativeValue } from '../../../helpers/nativeValue/nativeValue'
 
 // Types
 import { TextRoleStyle } from '../../../domain/types/textRoleStyle/textRoleStyle'
 
 // Third-Party Libs
 import { LinearGradient } from 'expo-linear-gradient'
-import Animated, { useAnimatedStyle, useFrameCallback, useSharedValue } from 'react-native-reanimated'
 
 // Hooks
 import { useTheme } from '../../hooks/useTheme/useTheme'
@@ -31,33 +33,117 @@ type MarqueeViewProps = {
 
 export function MarqueeView({ active, edgeColor, style, text, textStyle }: MarqueeViewProps) {
   const theme = useTheme()
-  const offset = useSharedValue(0)
-  const loopWidth = useSharedValue(0)
+  const [offset] = useState(() => nativeValue(0))
+  const running = useRef<{ stop: () => void } | null>(null)
+  const textSeen = useRef(text)
+  const [loopWidth, setLoopWidth] = useState(0)
   const isScrolling = active === true
   const edge = edgeColor ?? theme.color.lcdBlack
-  const frameCallback = useFrameCallback((frame) => {
-    const width = loopWidth.get()
-
-    if (width <= 0) {
-      return
-    }
-
-    const step = ((frame.timeSincePreviousFrame ?? 0) * pixelsPerSecond) / millisecondsPerSecond
-
-    offset.set((offset.get() + step) % width)
-  }, false)
-  const trackStyle = useAnimatedStyle(() => {
+  const [trackStyle] = useState(() => {
     return {
-      transform: [{ translateX: -offset.get() }],
+      transform: [
+        {
+          translateX: offset.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0, -1],
+          }),
+        },
+      ],
     }
   })
 
   useEffect(() => {
-    frameCallback.setActive(isScrolling)
-  }, [frameCallback, isScrolling])
+    let isCurrent = true
+    const textChanged = textSeen.current !== text
+
+    textSeen.current = text
+
+    function stopRunning() {
+      running.current?.stop()
+      running.current = null
+    }
+
+    function runCycle(width: number) {
+      offset.setValue(0)
+
+      const cycle = Animated.loop(
+        Animated.timing(offset, {
+          duration: (width / pixelsPerSecond) * millisecondsPerSecond,
+          easing: Easing.linear,
+          toValue: width,
+          useNativeDriver: true,
+        }),
+      )
+
+      running.current = cycle
+      cycle.start()
+    }
+
+    function playFrom(from: number, width: number) {
+      const clamped = from <= 0 || from >= width ? 0 : from
+
+      if (clamped === 0) {
+        runCycle(width)
+
+        return
+      }
+
+      offset.setValue(clamped)
+
+      const remainder = Animated.timing(offset, {
+        duration: ((width - clamped) / pixelsPerSecond) * millisecondsPerSecond,
+        easing: Easing.linear,
+        toValue: width,
+        useNativeDriver: true,
+      })
+
+      running.current = remainder
+      remainder.start(({ finished }) => {
+        if (!finished || !isCurrent) {
+          return
+        }
+
+        runCycle(width)
+      })
+    }
+
+    stopRunning()
+
+    if (textChanged) {
+      offset.setValue(0)
+    }
+
+    if (!isScrolling || loopWidth <= 0) {
+      return () => {
+        isCurrent = false
+        stopRunning()
+      }
+    }
+
+    offset.stopAnimation((value) => {
+      if (!isCurrent) {
+        return
+      }
+
+      playFrom(textChanged ? 0 : value, loopWidth)
+    })
+
+    return () => {
+      isCurrent = false
+      stopRunning()
+    }
+  }, [isScrolling, loopWidth, offset, text])
 
   function handleTextLayout(event: LayoutChangeEvent) {
-    loopWidth.set(event.nativeEvent.layout.width)
+    const next = event.nativeEvent.layout.width
+
+    setLoopWidth((current) => {
+      if (current === next) {
+        return current
+      }
+
+      return next
+    })
   }
 
   return (
@@ -71,9 +157,7 @@ export function MarqueeView({ active, edgeColor, style, text, textStyle }: Marqu
           {text}
         </LcdTextView>
 
-        <LcdTextView style={[styles.text, textStyle]}>
-          {text}
-        </LcdTextView>
+        <LcdTextView style={[styles.text, textStyle]}>{text}</LcdTextView>
       </Animated.View>
 
       <LinearGradient

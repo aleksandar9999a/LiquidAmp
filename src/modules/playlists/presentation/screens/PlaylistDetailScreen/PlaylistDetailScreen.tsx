@@ -276,7 +276,7 @@ export function PlaylistDetailScreen() {
                 </View>
               </View>
 
-              <EntranceView index={1} isShown={isFocused}>
+              <EntranceView isShown={isFocused}>
                 <LcdPanelView style={styles.list}>
                   {playlist.tracks.map((track, index) => {
                     const artist = track.artist ? track.artist : dict.unknownArtist

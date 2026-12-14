@@ -12,12 +12,14 @@ export { formatTime } from './helpers/formatTime/formatTime'
 export { padTime } from './helpers/padTime/padTime'
 
 // Services
-export { durationOf, loadBookmarks, loadSession } from './domain/services/playerService/playerService'
+export { PlayerEngineView } from './domain/services/playerService/PlayerEngineView'
+export { loadBookmarks, loadSession } from './domain/services/playerService/playerService'
 
 // Types
 export { Bookmark } from './domain/types/bookmark/bookmark'
 export { PlaybackState } from './domain/types/playbackState/playbackState'
 
 // Hooks
+export { usePlaybackTime } from './presentation/hooks/usePlaybackTime/usePlaybackTime'
 export { usePlayer } from './presentation/hooks/usePlayer/usePlayer'
-export { useSpectrum } from './presentation/hooks/useSpectrum/useSpectrum'
+

@@ -1,6 +1,6 @@
 // DataSources
 import { coverArts } from '../../../data/dataSources/coverArtDataSource/coverArtDataSource'
-import { motionCurve, motionFor } from '../../../data/dataSources/motionDataSource/motionDataSource'
+import { motionCurve, fullMotion } from '../../../data/dataSources/motionDataSource/motionDataSource'
 import { paletteFor } from '../../../data/dataSources/paletteDataSource/paletteDataSource'
 import { surfaceFor } from '../../../data/dataSources/surfaceDataSource/surfaceDataSource'
 import { readGlassMode, themeState, writeGlassMode } from '../../../data/dataSources/themeDataSource/themeDataSource'
@@ -11,7 +11,7 @@ import { wallFor } from '../../../data/dataSources/wallDataSource/wallDataSource
 import { GlassMode } from '../../types/glassMode/glassMode'
 
 
-export { motionCurve, motionFor, themeState, wallFor }
+export { motionCurve, fullMotion, themeState, wallFor }
 
 const fnvOffset = 0x811c9dc5
 const fnvPrime = 0x01000193

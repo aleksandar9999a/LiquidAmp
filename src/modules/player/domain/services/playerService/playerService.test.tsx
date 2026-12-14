@@ -2,16 +2,20 @@
 import { Track } from '@/core'
 
 // DataSources
-import { clearBookmarkFiles, replaceBookmarksFile, seedStoredFile, storedBookmarks, storedSession } from '../../../data/dataSources/bookmarksDataSource/bookmarksFileMock'
+import { clearBookmarkFiles, fileCopyCount, replaceBookmarksFile, seedStoredFile, storedBookmarks, storedSession } from '../../../data/dataSources/bookmarksDataSource/bookmarksFileMock'
 import { readSession, writeSession } from '../../../data/dataSources/sessionDataSource/sessionDataSource'
 
 // Services
-import { emitPlaybackStatus, emitPlaylistStatus, emitTrackChanged, playerCalls, resetPlayback, setProbeDuration } from './playerServiceMock'
-import { addBookmark, addToQueue, clearQueue, durationOf, loadBookmarks, loadSession, next, pause, play, playAt, playNext, playerState, playQueue, playShuffled, previous, removeBookmark, removeFromQueue, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
+import { emitInterruption, emitRemoteNext, emitRemoteSeek, playerCalls, resetPlayback } from './playerServiceMock'
+import { addBookmark, addToQueue, clearQueue, loadBookmarks, loadSession, next, noteEngineEnded, noteEnginePause, noteEnginePlaying, noteEnginePosition, noteEngineWaiting, pause, play, playAt, playNext, playerState, playQueue, playShuffled, previewVolume, previous, removeBookmark, removeFromQueue, seek, setVolume, stop, toggleRepeat, toggleShuffle } from './playerService'
+import { PlayerEngineView } from './PlayerEngineView'
 
 // Types
 import { PlaybackState } from '../../types/playbackState/playbackState'
 import { TrackStep } from '../../types/trackStep/trackStep'
+
+// Third-Party Libs
+import { render } from '@testing-library/react-native'
 
 
 const firstLength = 6
@@ -22,10 +26,7 @@ const thirdId = 'signal-fade'
 const lastIndex = 2
 const markTime = 1_765_000_000_000
 const libraryTitle = 'Library'
-const durationTimeoutMs = 8000
 const sessionSaveIntervalMs = 10000
-const probeDuration = 12
-const probeUri = 'file:///song.mp3'
 
 const fixtureTracks: Track[] = [
   {
@@ -64,22 +65,16 @@ function seedQueue() {
   playerState.queueIndex = 0
 }
 
-jest.mock('expo-audio', () => {
+jest.mock('react-native-audio-api', () => {
   const mock = jest.requireActual('./playerServiceMock')
 
-  return mock.expoAudioModule()
+  return mock.audioApiModule()
 })
 
 jest.mock('expo-file-system', () => {
   const mock = jest.requireActual('../../../data/dataSources/bookmarksDataSource/bookmarksFileMock')
 
   return mock.bookmarksFileModule()
-})
-
-jest.mock('react-native-reanimated', () => {
-  const mock = jest.requireActual('../../../data/dataSources/bookmarksDataSource/reanimatedMock')
-
-  return mock.reanimatedModule()
 })
 
 function flushPromises() {
@@ -102,11 +97,14 @@ function sourceIds() {
 }
 
 describe('playerService', () => {
-  beforeEach(() => {
+  let engine: { unmount: () => void } | undefined
+
+  beforeEach(async () => {
     resetPlayback()
     seedQueue()
     clearBookmarkFiles()
     jest.spyOn(Date, 'now').mockReturnValue(markTime)
+    engine = await render(<PlayerEngineView />)
   })
 
   afterEach(() => {
@@ -114,6 +112,8 @@ describe('playerService', () => {
       pause()
     }
 
+    engine?.unmount()
+    engine = undefined
     jest.useRealTimers()
     jest.restoreAllMocks()
   })
@@ -142,17 +142,18 @@ describe('playerService', () => {
 
     expect(playerCalls().audioModes).toEqual([
       {
-        interruptionMode: 'doNotMix',
-        playsInSilentMode: true,
-        shouldPlayInBackground: true,
+        ios: {
+          category: 'playback',
+        },
       },
     ])
+    expect(playerCalls().audioFocus).toEqual(['gain'])
     expect(playerCalls().playCount).toBe(1)
     expect(playerState.playbackState).toBe(PlaybackState.Playing)
   })
 
-  it('pauses and holds the position', () => {
-    playerState.playbackState = PlaybackState.Playing
+  it('pauses and holds the position', async () => {
+    await play()
     playerState.position = tappedPosition
 
     pause()
@@ -163,7 +164,7 @@ describe('playerService', () => {
   })
 
   it('returns to the start on stop', async () => {
-    playerState.playbackState = PlaybackState.Playing
+    await play()
     playerState.position = tappedPosition
 
     await stop()
@@ -175,6 +176,8 @@ describe('playerService', () => {
   })
 
   it('moves to the tapped position', async () => {
+    await play()
+
     await seek(tappedPosition)
 
     expect(playerState.position).toBe(tappedPosition)
@@ -182,6 +185,8 @@ describe('playerService', () => {
   })
 
   it('stays at the end when the seek is past the tone', async () => {
+    await play()
+
     await seek(firstLength + 3)
 
     expect(playerState.position).toBe(firstLength)
@@ -189,59 +194,41 @@ describe('playerService', () => {
   })
 
   it('stays at the start when the seek is before the tone', async () => {
+    await play()
+
     await seek(-1)
 
     expect(playerState.position).toBe(0)
     expect(playerCalls().seekPositions).toEqual([0])
   })
 
-  it('stores the position from a status update', () => {
-    emitPlaybackStatus({
-      currentTime: 2,
-      didJustFinish: false,
-      duration: firstLength,
-      playing: true,
-    })
+  it('stores the position from the engine', () => {
+    noteEnginePosition(2)
 
     expect(playerState.position).toBe(2)
   })
 
-  it('stores the duration from a status update', () => {
-    emitPlaybackStatus({
-      currentTime: 2,
-      didJustFinish: false,
-      duration: 5.9,
-      playing: true,
-    })
+  it('keeps the track duration when the position moves', () => {
+    noteEnginePosition(2)
 
-    expect(playerState.duration).toBe(5.9)
+    expect(playerState.position).toBe(2)
+    expect(playerState.duration).toBe(firstLength)
   })
 
   it('keeps playing while the tone is waiting', () => {
     playerState.playbackState = PlaybackState.Playing
 
-    emitPlaybackStatus({
-      currentTime: 1,
-      didJustFinish: false,
-      duration: firstLength,
-      playing: false,
-      timeControlStatus: 'waiting',
-    })
+    noteEngineWaiting()
+    noteEnginePosition(1)
 
     expect(playerState.playbackState).toBe(PlaybackState.Playing)
     expect(playerState.position).toBe(1)
   })
 
-  it('marks paused when playback status is paused', () => {
+  it('marks paused when the engine pauses', () => {
     playerState.playbackState = PlaybackState.Playing
 
-    emitPlaybackStatus({
-      currentTime: 1,
-      didJustFinish: false,
-      duration: firstLength,
-      playing: false,
-      timeControlStatus: 'paused',
-    })
+    noteEnginePause()
 
     expect(playerState.playbackState).toBe(PlaybackState.Paused)
   })
@@ -250,13 +237,7 @@ describe('playerService', () => {
     playerState.playbackState = PlaybackState.Playing
     await next()
 
-    emitPlaybackStatus({
-      currentTime: 0,
-      didJustFinish: false,
-      duration: firstLength,
-      playing: false,
-      timeControlStatus: 'paused',
-    })
+    noteEnginePause()
 
     expect(playerState.playbackState).toBe(PlaybackState.Playing)
   })
@@ -265,33 +246,17 @@ describe('playerService', () => {
     playerState.playbackState = PlaybackState.Playing
     await next()
 
-    emitPlaybackStatus({
-      currentTime: 0,
-      didJustFinish: false,
-      duration: firstLength,
-      playing: true,
-    })
-    emitPlaybackStatus({
-      currentTime: 1,
-      didJustFinish: false,
-      duration: firstLength,
-      playing: false,
-      timeControlStatus: 'paused',
-    })
+    noteEnginePlaying()
+    noteEnginePause()
 
     expect(playerState.playbackState).toBe(PlaybackState.Paused)
   })
 
-  it('stays stopped when a paused status arrives after stop', async () => {
+  it('stays stopped when a pause arrives after stop', async () => {
     playerState.playbackState = PlaybackState.Playing
     await stop()
 
-    emitPlaybackStatus({
-      currentTime: 0,
-      didJustFinish: false,
-      duration: firstLength,
-      playing: false,
-    })
+    noteEnginePause()
 
     expect(playerState.playbackState).toBe(PlaybackState.Stopped)
   })
@@ -305,7 +270,7 @@ describe('playerService', () => {
     expect(playerState.queueIndex).toBe(1)
     expect(playerState.track?.id).toBe(secondId)
     expect(playerState.position).toBe(0)
-    expect(playerCalls().nextCount).toBe(1)
+    expect(playerCalls().sources).toEqual([fixtureTracks[1].uri])
     expect(playerCalls().playCount).toBe(1)
   })
 
@@ -323,7 +288,7 @@ describe('playerService', () => {
     await next()
 
     expect(playerState.queueIndex).toBe(lastIndex)
-    expect(playerCalls().nextCount).toBe(0)
+    expect(playerCalls().playCount).toBe(0)
   })
 
   it('wraps to the first tone on next with repeat', async () => {
@@ -342,7 +307,7 @@ describe('playerService', () => {
     await previous()
 
     expect(playerState.track?.id).toBe(firstId)
-    expect(playerCalls().previousCount).toBe(1)
+    expect(playerCalls().sources).toEqual([fixtureTracks[0].uri])
   })
 
   it('steps forward on next', async () => {
@@ -392,25 +357,20 @@ describe('playerService', () => {
   })
 
   it('returns to the start of the first tone on previous', async () => {
+    await play()
     playerState.position = tappedPosition
 
     await previous()
 
     expect(playerState.track?.id).toBe(firstId)
     expect(playerState.position).toBe(0)
-    expect(playerCalls().previousCount).toBe(0)
     expect(playerCalls().seekPositions).toEqual([0])
   })
 
   it('plays the next tone when one finishes', async () => {
     playerState.playbackState = PlaybackState.Playing
 
-    emitPlaybackStatus({
-      currentTime: firstLength,
-      didJustFinish: true,
-      duration: firstLength,
-      playing: false,
-    })
+    noteEngineEnded()
     await flushPromises()
 
     expect(playerState.track?.id).toBe(secondId)
@@ -420,27 +380,19 @@ describe('playerService', () => {
   it('steps forward when a tone finishes', async () => {
     playerState.playbackState = PlaybackState.Playing
 
-    emitPlaybackStatus({
-      currentTime: firstLength,
-      didJustFinish: true,
-      duration: firstLength,
-      playing: false,
-    })
+    noteEngineEnded()
     await flushPromises()
 
     expect(playerState.trackStep).toBe(TrackStep.Forward)
   })
 
-  it('stops at the start when the last tone finishes', () => {
+  it('stops at the start when the last tone finishes', async () => {
+    await play()
     moveToLastTone()
     playerState.playbackState = PlaybackState.Playing
+    noteEnginePlaying()
 
-    emitPlaybackStatus({
-      currentTime: 10,
-      didJustFinish: true,
-      duration: 10,
-      playing: false,
-    })
+    noteEngineEnded()
 
     expect(playerState.track?.id).toBe(thirdId)
     expect(playerState.position).toBe(0)
@@ -452,16 +404,39 @@ describe('playerService', () => {
     toggleRepeat()
     playerState.playbackState = PlaybackState.Playing
 
-    emitPlaybackStatus({
-      currentTime: 10,
-      didJustFinish: true,
-      duration: 10,
-      playing: false,
-    })
+    noteEngineEnded()
     await flushPromises()
 
     expect(playerState.track?.id).toBe(firstId)
     expect(playerState.playbackState).toBe(PlaybackState.Playing)
+  })
+
+  it('rewinds the same tone when it finishes with repeat', async () => {
+    await playQueue([fixtureTracks[0]], 0, libraryTitle)
+    toggleRepeat()
+    noteEnginePlaying()
+    noteEnginePosition(firstLength)
+
+    noteEngineEnded()
+    await flushPromises()
+
+    expect(playerState.track?.id).toBe(firstId)
+    expect(playerState.position).toBe(0)
+    expect(playerCalls().seekPositions).toEqual([0])
+  })
+
+  it('ignores the finished time once the next tone has started', async () => {
+    playerState.playbackState = PlaybackState.Playing
+    noteEnginePosition(firstLength)
+
+    await next()
+    noteEnginePosition(firstLength)
+
+    expect(playerState.position).toBe(0)
+
+    noteEnginePosition(0.4)
+
+    expect(playerState.position).toBe(0.4)
   })
 
   it('plays the tapped row', async () => {
@@ -475,7 +450,8 @@ describe('playerService', () => {
     await playAt(5)
 
     expect(playerState.track?.id).toBe(firstId)
-    expect(playerCalls().skipped).toEqual([])
+    expect(playerCalls().sources).toEqual([])
+    expect(playerCalls().playCount).toBe(0)
   })
 
   it('plays a list from the tapped song', async () => {
@@ -523,7 +499,11 @@ describe('playerService', () => {
   })
 
   it('turns shuffle on and plays a shuffled list', async () => {
-    await playShuffled([fixtureTracks[2], fixtureTracks[0], fixtureTracks[1]], 'Night Drive', 'night-drive')
+    await playShuffled(
+      [fixtureTracks[2], fixtureTracks[0], fixtureTracks[1]],
+      'Night Drive',
+      'night-drive',
+    )
 
     expect(playerState.isShuffleOn).toBe(true)
     expect(playerState.queueSourceId).toBe('night-drive')
@@ -582,6 +562,28 @@ describe('playerService', () => {
     expect(playerState.volume).toBe(0.4)
   })
 
+  it('previews the volume without saving it', () => {
+    playerState.volume = 0.8
+
+    previewVolume(0.2)
+
+    expect(playerCalls().volume).toBe(0.2)
+    expect(playerState.volume).toBe(0.8)
+    expect(storedSession()).toBe('')
+  })
+
+  it('keeps a preview at or above silence', () => {
+    previewVolume(-0.2)
+
+    expect(playerCalls().volume).toBe(0)
+  })
+
+  it('keeps a preview at or below full', () => {
+    previewVolume(1.3)
+
+    expect(playerCalls().volume).toBe(1)
+  })
+
   it('keeps the volume at or above silence', () => {
     setVolume(-0.2)
 
@@ -620,11 +622,9 @@ describe('playerService', () => {
 
     addBookmark()
 
-    expect(playerState.bookmarks.map((bookmark) => `${bookmark.trackId}:${bookmark.number}`)).toEqual([
-      `${firstId}:1`,
-      `${secondId}:1`,
-      `${firstId}:2`,
-    ])
+    expect(
+      playerState.bookmarks.map((bookmark) => `${bookmark.trackId}:${bookmark.number}`),
+    ).toEqual([`${firstId}:1`, `${secondId}:1`, `${firstId}:2`])
   })
 
   it('skips a second mark in the same second', () => {
@@ -694,88 +694,99 @@ describe('playerService', () => {
     expect(playerState.bookmarks).toEqual([drop])
   })
 
-  it('reads the duration of a file', async () => {
-    jest.useFakeTimers()
-    setProbeDuration(probeUri, probeDuration)
-    const pending = durationOf(probeUri)
+  it('plays a decoded file path', async () => {
+    const track = { ...fixtureTracks[0], uri: 'file:///My%20Song.mp3' }
 
-    await jest.advanceTimersByTimeAsync(durationTimeoutMs)
+    playerState.track = track
+    playerState.queue = [track]
+    playerState.sourceQueue = [track]
 
-    await expect(pending).resolves.toBe(probeDuration)
+    await play()
+
+    expect(playerCalls().sources).toEqual(['file:///My Song.mp3'])
   })
 
-  it('returns undefined after the timeout', async () => {
-    jest.useFakeTimers()
-    const pending = durationOf('file:///missing.mp3')
+  it('copies a content file into the cache before play', async () => {
+    const uri = 'content://music/song.mp3'
+    const track = { ...fixtureTracks[0], uri }
 
-    await jest.advanceTimersByTimeAsync(durationTimeoutMs)
+    playerState.track = track
+    playerState.queue = [track]
+    playerState.sourceQueue = [track]
+    seedStoredFile(uri)
+    seedStoredFile('cache/playback/current-1')
 
-    await expect(pending).resolves.toBeUndefined()
+    await play()
+
+    expect(playerCalls().sources).toEqual(['file://cache/playback/current-1'])
+    const copies = fileCopyCount()
+
+    await play()
+
+    expect(fileCopyCount()).toBe(copies)
+    expect(playerCalls().sources).toHaveLength(1)
   })
 
-  it('removes the probe player', async () => {
-    jest.useFakeTimers()
-    setProbeDuration(probeUri, probeDuration)
-    const pending = durationOf(probeUri)
+  it('loads the next content file from a new cache path', async () => {
+    const firstUri = 'content://music/one.mp3'
+    const secondUri = 'content://music/two.mp3'
+    const first = { ...fixtureTracks[0], uri: firstUri }
+    const second = { ...fixtureTracks[1], uri: secondUri }
 
-    await jest.advanceTimersByTimeAsync(durationTimeoutMs)
-    await pending
+    playerState.track = first
+    playerState.queue = [first]
+    playerState.sourceQueue = [first]
+    seedStoredFile(firstUri)
 
-    expect(playerCalls().removeCount).toBe(1)
+    await play()
+
+    playerState.track = second
+    playerState.queue = [second]
+    playerState.sourceQueue = [second]
+    seedStoredFile(secondUri)
+
+    await play()
+
+    const sources = playerCalls().sources
+
+    expect(sources).toHaveLength(2)
+    expect(sources[0]).toMatch(/^file:\/\/cache\/playback\/current-\d+$/)
+    expect(sources[1]).toMatch(/^file:\/\/cache\/playback\/current-\d+$/)
+    expect(sources[1]).not.toBe(sources[0])
   })
 
-  it('leaves playerState alone', async () => {
-    jest.useFakeTimers()
-    const trackId = playerState.track?.id
-    const position = playerState.position
-    const playbackState = playerState.playbackState
-
-    setProbeDuration(probeUri, probeDuration)
-    const pending = durationOf(probeUri)
-
-    await jest.advanceTimersByTimeAsync(durationTimeoutMs)
-    await pending
-
-    expect(playerState.track?.id).toBe(trackId)
-    expect(playerState.position).toBe(position)
-    expect(playerState.playbackState).toBe(playbackState)
-  })
-
-  it('loads every queued track and skips to the index', async () => {
+  it('loads the chosen song from a list', async () => {
     await playQueue([fixtureTracks[2], fixtureTracks[0]], 1, libraryTitle)
 
-    expect(playerCalls().added).toEqual([{ uri: fixtureTracks[2].uri }, { uri: fixtureTracks[0].uri }])
-    expect(playerCalls().skipped).toEqual([1])
+    expect(playerState.queueIndex).toBe(1)
+    expect(playerState.track?.id).toBe(fixtureTracks[0].id)
+    expect(playerCalls().sources).toEqual([fixtureTracks[0].uri])
   })
 
-  it('stays on the chosen song while the playlist reports the other tracks', async () => {
+  it('stays on the chosen song until that file has started', async () => {
     await playQueue([fixtureTracks[0], fixtureTracks[1], fixtureTracks[2]], 1, libraryTitle)
 
-    emitTrackChanged(0, 0)
-    emitTrackChanged(0, 2)
+    noteEngineEnded()
 
     expect(playerState.queueIndex).toBe(1)
     expect(playerState.track?.id).toBe(fixtureTracks[1].id)
 
-    emitPlaylistStatus({
-      currentTime: 1,
-      didJustFinish: false,
-      duration: fixtureTracks[1].duration,
-      playing: true,
-    })
-    emitTrackChanged(1, 2)
+    noteEnginePlaying()
+    noteEngineEnded()
+    await flushPromises()
 
     expect(playerState.queueIndex).toBe(2)
   })
 
-  it('asks the playlist for the next track', async () => {
+  it('loads the next tone when next is tapped', async () => {
     await next()
 
-    expect(playerCalls().nextCount).toBe(1)
+    expect(playerCalls().sources).toEqual([fixtureTracks[1].uri])
+    expect(playerCalls().playCount).toBe(0)
   })
 
-  it('follows a track change from the lock screen', () => {
-    emitTrackChanged(0, 1)
+  it('follows the next control on the lock screen', () => {
+    emitRemoteNext()
 
     expect(playerState.queueIndex).toBe(1)
     expect(playerState.track?.id).toBe(secondId)
@@ -784,41 +795,40 @@ describe('playerService', () => {
     expect(playerState.trackStep).toBe(TrackStep.Forward)
   })
 
-  it('refreshes the lock screen without moving when the playlist reports the current index', async () => {
+  it('seeks from the lock screen without changing the song', async () => {
     await play()
-    playerState.position = tappedPosition
 
-    emitTrackChanged(0, 0)
+    emitRemoteSeek(tappedPosition)
 
     expect(playerState.queueIndex).toBe(0)
     expect(playerState.position).toBe(tappedPosition)
-    expect(playerCalls().metadataUpdates).toEqual([
-      {
-        title: fixtureTracks[0].title,
-        artist: fixtureTracks[0].artist,
-        albumTitle: fixtureTracks[0].album,
-      },
-    ])
   })
 
-  it('sets the playlist loop to all when repeat is on', () => {
-    toggleRepeat()
-
-    expect(playerCalls().loop).toBe('all')
+  it('keeps the loaded song when repeat turns on', async () => {
+    await play()
+    const loaded = playerCalls().sources.length
 
     toggleRepeat()
 
-    expect(playerCalls().loop).toBe('none')
+    expect(playerState.isRepeatOn).toBe(true)
+    expect(playerCalls().sources).toHaveLength(loaded)
+
+    toggleRepeat()
+
+    expect(playerState.isRepeatOn).toBe(false)
+    expect(playerCalls().sources).toHaveLength(loaded)
   })
 
-  it('reloads the playlist in the shuffled order', () => {
+  it('keeps the loaded song when shuffle turns on', async () => {
+    await play()
+    const loaded = [...playerCalls().sources]
+
     playerState.queueIndex = 1
     playerState.track = fixtureTracks[1]
-
     toggleShuffle()
 
-    expect(playerCalls().added).toEqual(playerState.queue.map((track) => ({ uri: track.uri })))
-    expect(playerCalls().skipped).toEqual([playerState.queueIndex])
+    expect(playerCalls().sources).toEqual(loaded)
+    expect(playerState.queue[playerState.queueIndex].id).toBe(fixtureTracks[1].id)
   })
 
   it('activates the lock screen with next and previous', async () => {
@@ -829,15 +839,15 @@ describe('playerService', () => {
     expect(playerCalls().lockScreens).toEqual([
       {
         active: true,
+        controls: ['play', 'pause', 'nextTrack', 'previousTrack', 'seekTo'],
         metadata: {
           title: 'Midnight Drive',
           artist: 'Neon Harbor',
-          albumTitle: 'Harbor Lights',
-          artworkUrl: 'file:///cover.jpg',
-        },
-        options: {
-          showNextTrack: true,
-          showPreviousTrack: true,
+          album: 'Harbor Lights',
+          artwork: { uri: 'file:///cover.jpg' },
+          duration: firstLength,
+          elapsedTime: 0,
+          state: 'playing',
         },
       },
     ])
@@ -846,13 +856,16 @@ describe('playerService', () => {
   it('updates the lock screen when the track changes', async () => {
     await play()
 
-    emitTrackChanged(0, 1)
+    await next()
 
     expect(playerCalls().metadataUpdates).toEqual([
       {
         title: fixtureTracks[1].title,
         artist: fixtureTracks[1].artist,
-        albumTitle: fixtureTracks[1].album,
+        album: fixtureTracks[1].album,
+        duration: fixtureTracks[1].duration,
+        elapsedTime: 0,
+        state: 'playing',
       },
     ])
   })
@@ -864,24 +877,23 @@ describe('playerService', () => {
 
     expect(playerCalls().lockScreens[0]?.metadata).toEqual({
       title: 'Midnight Drive',
-      albumTitle: 'Harbor Lights',
+      album: 'Harbor Lights',
+      duration: firstLength,
+      elapsedTime: 0,
+      state: 'playing',
     })
   })
 
-  it('stops playback at the end of the queue when repeat is off', () => {
+  it('stops playback at the end of the queue when repeat is off', async () => {
+    await play()
     moveToLastTone()
     playerState.playbackState = PlaybackState.Playing
+    noteEnginePlaying()
 
-    emitPlaylistStatus({
-      currentTime: 10,
-      didJustFinish: true,
-      duration: 10,
-      playing: false,
-    })
+    noteEngineEnded()
 
     expect(playerState.playbackState).toBe(PlaybackState.Stopped)
     expect(playerState.position).toBe(0)
-    expect(playerCalls().nextCount).toBe(0)
     expect(playerCalls().seekPositions).toEqual([0])
   })
 
@@ -899,12 +911,7 @@ describe('playerService', () => {
   it('marks paused when playback stops for an interruption', () => {
     playerState.playbackState = PlaybackState.Playing
 
-    emitPlaylistStatus({
-      currentTime: 1,
-      didJustFinish: false,
-      duration: firstLength,
-      playing: false,
-    })
+    emitInterruption({ shouldResume: false, type: 'began' })
 
     expect(playerState.playbackState).toBe(PlaybackState.Paused)
   })
@@ -1003,29 +1010,27 @@ describe('playerService', () => {
     expect(playerState.queue[playerState.queueIndex].id).toBe(secondId)
   })
 
-  it('sends each queue edit to the playlist', () => {
+  it('keeps the loaded song when the queue changes', async () => {
+    await play()
+    const loaded = [...playerCalls().sources]
+
     playNext(fixtureTracks[1])
     addToQueue(fixtureTracks[2])
     removeFromQueue([2])
     clearQueue()
 
-    expect(playerCalls().inserted).toEqual([{ source: { uri: fixtureTracks[1].uri }, index: 1 }])
-    expect(playerCalls().added).toEqual([{ uri: fixtureTracks[2].uri }])
-    expect(playerCalls().removed).toEqual([2, 3, 2, 1])
+    expect(playerCalls().sources).toEqual(loaded)
+    expect(playerState.track?.id).toBe(firstId)
   })
 
-  it('keeps playing while the playlist is buffering', () => {
+  it('keeps playing while the tone is buffering', () => {
     playerState.playbackState = PlaybackState.Playing
 
-    emitPlaylistStatus({
-      currentTime: 1,
-      didJustFinish: false,
-      duration: firstLength,
-      isBuffering: true,
-      playing: false,
-    })
+    noteEngineWaiting()
+    noteEnginePosition(1)
 
     expect(playerState.playbackState).toBe(PlaybackState.Playing)
+    expect(playerState.position).toBe(1)
   })
 
   it('saves the session on pause', () => {
@@ -1043,8 +1048,8 @@ describe('playerService', () => {
     expect(saved.queueIndex).toBe(0)
   })
 
-  it('saves the session when the track changes', () => {
-    emitTrackChanged(0, 1)
+  it('saves the session when the track changes', async () => {
+    await next()
 
     const saved = readSession()
 
@@ -1095,7 +1100,6 @@ describe('playerService', () => {
     expect(playerCalls().lockScreens).toEqual([])
     expect(playerCalls().seekPositions).toEqual([3])
     expect(playerCalls().volume).toBe(0.4)
-    expect(playerCalls().loop).toBe('all')
   })
 
   it('drops a song whose file is gone', async () => {

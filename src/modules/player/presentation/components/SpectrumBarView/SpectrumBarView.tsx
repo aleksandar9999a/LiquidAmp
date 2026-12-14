@@ -1,140 +1,76 @@
 // React
-import { StyleSheet, View } from 'react-native'
-
-// Third-Party Libs
-import Animated, { SharedValue, useAnimatedStyle } from 'react-native-reanimated'
+import { useState } from 'react'
+import { Animated, StyleSheet, View } from 'react-native'
 
 
 const peakThreshold = 0.02
 const peakHeight = 1.5
 const peakColor = 'rgba(235, 240, 255, 0.85)'
-const ghostColor = 'rgba(60, 255, 107, 0.06)'
-const meterStops = [0, 0.55, 0.8, 1]
-const patternInset = 1
-
-type LedFrame = {
-  top: number
-  height: number
-  color: string
-}
+const ghostOpacity = 0.18
 
 type SpectrumBarViewProps = {
-  block: number
-  blockStep: number
+  color: string
   gap: number
   height: number
   index: number
-  levels: SharedValue<number[]>
-  meterColors: string[]
-  peaks: SharedValue<number[]>
+  level: Animated.Value
+  peak: Animated.Value
   width: number
 }
 
-const byteAt = (color: string, start: number) => {
-  return Number.parseInt(color.slice(start, start + 2), 16)
-}
-
-const mix = (from: string, to: string, amount: number) => {
-  const red = Math.round(byteAt(from, 1) + (byteAt(to, 1) - byteAt(from, 1)) * amount)
-  const green = Math.round(byteAt(from, 3) + (byteAt(to, 3) - byteAt(from, 3)) * amount)
-  const blue = Math.round(byteAt(from, 5) + (byteAt(to, 5) - byteAt(from, 5)) * amount)
-
-  return `rgb(${red}, ${green}, ${blue})`
-}
-
-const colorAt = (colors: string[], fraction: number) => {
-  const clamped = Math.min(1, Math.max(0, fraction))
-  let stopIndex = 0
-
-  while (stopIndex < meterStops.length - 2 && clamped > meterStops[stopIndex + 1]) {
-    stopIndex += 1
+function levelMotion(level: Animated.Value, height: number) {
+  return {
+    transform: [
+      {
+        translateY: level.interpolate({
+          inputRange: [0, 1],
+          outputRange: [height / 2, 0],
+        }),
+      },
+      { scaleY: level },
+    ],
   }
-
-  const start = meterStops[stopIndex]
-  const end = meterStops[stopIndex + 1]
-  const span = end - start
-  const amount = span === 0 ? 0 : (clamped - start) / span
-
-  return mix(colors[stopIndex], colors[stopIndex + 1], amount)
 }
 
-const ledFrames = (viewHeight: number, block: number, blockStep: number, colors: string[]) => {
-  const frames: LedFrame[] = []
-  let tile = viewHeight % blockStep
-
-  while (tile > 0) {
-    tile -= blockStep
+function peakMotion(peak: Animated.Value, height: number) {
+  return {
+    opacity: peak.interpolate({
+      extrapolate: 'clamp',
+      inputRange: [0, peakThreshold, 1],
+      outputRange: [0, 1, 1],
+    }),
+    transform: [
+      {
+        translateY: peak.interpolate({
+          inputRange: [0, 1],
+          outputRange: [0, -height],
+        }),
+      },
+    ],
   }
-
-  for (; tile < viewHeight; tile += blockStep) {
-    const top = tile + patternInset
-    const bottom = Math.min(viewHeight, top + block)
-
-    if (top >= viewHeight || bottom <= 0) {
-      continue
-    }
-
-    const clippedTop = Math.max(0, top)
-    const height = bottom - clippedTop
-    const fraction = 1 - (clippedTop + height / 2) / viewHeight
-
-    frames.push({ top: clippedTop, height, color: colorAt(colors, fraction) })
-  }
-
-  return frames
 }
 
-export function SpectrumBarView({ block, blockStep, gap, height, index, levels, meterColors, peaks, width }: SpectrumBarViewProps) {
-  const frames = ledFrames(height, block, blockStep, meterColors)
-  const clipStyle = useAnimatedStyle(() => {
-    const level = levels.value[index] ?? 0
-
-    return { height: level * height }
+export function SpectrumBarView({ color, gap, height, index, level, peak, width }: SpectrumBarViewProps) {
+  // Scale stays on the compositor. A clipping window dirties the whole screen on Android.
+  const [levelStyle, setLevelStyle] = useState(() => {
+    return { height, style: levelMotion(level, height) }
   })
-  const peakStyle = useAnimatedStyle(() => {
-    const peak = peaks.value[index] ?? 0
-
-    return {
-      bottom: peak * height,
-      opacity: peak > peakThreshold ? 1 : 0,
-    }
+  const [peakStyle, setPeakStyle] = useState(() => {
+    return { height, style: peakMotion(peak, height) }
   })
+
+  if (levelStyle.height !== height) {
+    setLevelStyle({ height, style: levelMotion(level, height) })
+    setPeakStyle({ height, style: peakMotion(peak, height) })
+  }
 
   return (
-    <View style={[styles.bar, { height, left: index * (width + gap), width }]}>
-      {frames.map((frame) => (
-        <View
-          key={`ghost${frame.top}`}
-          style={[
-            styles.segment,
-            {
-              backgroundColor: ghostColor,
-              height: frame.height,
-              top: frame.top,
-            },
-          ]}
-        />
-      ))}
+    <View pointerEvents="none" style={[styles.bar, { height, left: index * (width + gap), width }]}>
+      <View style={[styles.fill, styles.ghost, { backgroundColor: color }]} />
 
-      <Animated.View style={[styles.clip, clipStyle]}>
-        <View style={[styles.column, { height }]}>
-          {frames.map((frame) => (
-            <View
-              key={`lit${frame.top}`}
-              style={[
-                styles.segment,
-                {
-                  backgroundColor: frame.color,
-                  height: frame.height,
-                  top: frame.top,
-                },
-              ]}
-            />
-          ))}
-        </View>
-      </Animated.View>
+      <Animated.View style={[styles.fill, { backgroundColor: color }, levelStyle.style]} />
 
-      <Animated.View style={[styles.peak, peakStyle]} />
+      <Animated.View style={[styles.peak, peakStyle.style]} />
     </View>
   )
 }
@@ -144,27 +80,20 @@ const styles = StyleSheet.create({
     bottom: 0,
     position: 'absolute',
   },
-  clip: {
+  fill: {
     bottom: 0,
     left: 0,
-    overflow: 'hidden',
     position: 'absolute',
     right: 0,
+    top: 0,
   },
-  column: {
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-    right: 0,
+  ghost: {
+    opacity: ghostOpacity,
   },
   peak: {
     backgroundColor: peakColor,
+    bottom: 0,
     height: peakHeight,
-    left: 0,
-    position: 'absolute',
-    right: 0,
-  },
-  segment: {
     left: 0,
     position: 'absolute',
     right: 0,

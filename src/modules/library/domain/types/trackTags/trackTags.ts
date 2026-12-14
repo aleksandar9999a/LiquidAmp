@@ -9,4 +9,5 @@ export type TrackTags = {
     mimeType: string
     bytes: Uint8Array
   }
+  duration?: number
 }

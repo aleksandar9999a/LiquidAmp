@@ -1,16 +1,13 @@
 // React
-import { ReactNode } from 'react'
-import { StyleProp, ViewStyle } from 'react-native'
+import { ReactNode, useEffect, useState } from 'react'
+import { Animated, StyleProp, ViewStyle } from 'react-native'
 
-// Third-Party Libs
-import Animated, { FadeIn, FadeOut, LinearTransition, ReduceMotion } from 'react-native-reanimated'
+// Helpers
+import { nativeValue } from '../../../helpers/nativeValue/nativeValue'
 
 // Hooks
 import { useMotion } from '../../hooks/useMotion/useMotion'
 
-
-// A leaving item clears out before its neighbours finish moving into its place.
-const exitShare = 0.5
 
 type ReflowViewProps = {
   children?: ReactNode
@@ -19,18 +16,22 @@ type ReflowViewProps = {
 
 export function ReflowView({ children, style }: ReflowViewProps) {
   const motion = useMotion()
-  const entering = FadeIn.duration(motion.swapMs).reduceMotion(ReduceMotion.Never)
-  const exiting = FadeOut.duration(motion.swapMs * exitShare).reduceMotion(ReduceMotion.Never)
-  const layout = LinearTransition.duration(motion.swapMs).easing(motion.easing)
+  const [opacity] = useState(() => nativeValue(0))
 
-  return (
-    <Animated.View
-      entering={entering}
-      exiting={exiting}
-      layout={layout}
-      style={style}
-    >
-      {children}
-    </Animated.View>
-  )
+  useEffect(() => {
+    const animation = Animated.timing(opacity, {
+      duration: motion.swapMs,
+      easing: motion.easing,
+      toValue: 1,
+      useNativeDriver: true,
+    })
+
+    animation.start()
+
+    return () => {
+      animation.stop()
+    }
+  }, [motion.easing, motion.swapMs, opacity])
+
+  return <Animated.View style={[style, { opacity }]}>{children}</Animated.View>
 }

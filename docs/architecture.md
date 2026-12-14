@@ -58,11 +58,11 @@ A route file default-exports one screen and has no other code. These are the onl
 
 ## Audio
 
-Playback uses `expo-audio`. `src/modules/player/domain/services/playerService/` is the only folder that imports it. The service owns an `AudioPlaylist` for the queue and a short-lived `AudioPlayer` inside `durationOf`. `playerState` stays the source of truth for the queue, and the service mirrors that queue into the playlist. Edits update both the playing order and the unshuffled order. The playlist changes with insert, add, and remove, so the current song is not reloaded.
+Playback uses `react-native-audio-api`. `src/modules/player/domain/services/playerService/` is the only folder that imports it. The queue stays in the player service. `PlayerEngineView`, mounted once from the root layout, plays the current file through a gain node and an analyser. The gain node is the volume, so the spectrum follows the level that is heard. Shuffle, repeat, and queue edits stay in the service. A queue edit that does not change the current file does not reload it.
 
-Playback continues in the background. The first play shows the song on the lock screen and the Android media notification, with play, pause, seek, next, and previous. Skipping there updates the queue in the app. An empty queue clears the lock screen. The opening queue is empty.
+Playback continues in the background, including in silent mode, and does not mix with another app. The first play shows the song on the lock screen and the Android media notification, with play, pause, seek, next, and previous. Skipping there updates the queue in the app. An empty queue clears the lock screen. Pausing suspends the audio context so iOS does not leave the lock screen on playing. The opening queue is empty.
 
-A local file is played from its own URI. `durationOf` reads that file's length, then removes its player. It does not touch the playlist.
+A local file is played from its own URI. On Android a `content://` song is copied into one cache file before it plays, and the same file is not copied again. iOS plays a decoded `file://` path. The length of a new or resized file comes from its header: FLAC sample count, MP4 `mvhd`, or an MP3 Xing or constant-bitrate frame. A saved length is kept when the file size has not changed.
 
 A refresh reads tags from the file itself: ID3 on MP3, atoms on MP4 and M4A, and Vorbis comments on FLAC. Title, artist, album, and year from the tags replace the guess from the file name. Sample rate and channel count come from the audio header. Bitrate is computed from the file size and the duration. The reader uses `FileHandle` and does not add a tag package.
 
@@ -85,7 +85,7 @@ These files live in `Documents/.liquidamp/`:
 
 Covers are written once into the cache folder `artwork/`. The index stores the file name, and the app rebuilds the cache URI when it loads. If the cache is purged, the next refresh extracts the cover again.
 
-On iOS a song id is the path relative to `Documents/`, for example `Album/Song.mp3`. The app rebuilds the file URI from that path. On Android the id is the `content://` URI. The app plays the file where it is and does not copy it. Playlists start empty and are saved on the device. The app has no account.
+On iOS a song id is the path relative to `Documents/`, for example `Album/Song.mp3`. The app rebuilds the file URI from that path. On Android the id is the `content://` URI. Playback copies that file into one cache file. Playlists start empty and are saved on the device. The app has no account.
 
 ## Localization
 

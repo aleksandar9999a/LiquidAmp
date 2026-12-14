@@ -1,58 +1,59 @@
 // React
-import { ReactNode, useEffect, useRef } from 'react'
-import { StyleProp, ViewStyle } from 'react-native'
+import { ReactNode, useEffect, useState } from 'react'
+import { Animated, StyleProp, ViewStyle } from 'react-native'
 
-// Third-Party Libs
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
+// Helpers
+import { nativeValue } from '../../../helpers/nativeValue/nativeValue'
 
 // Hooks
 import { useMotion } from '../../hooks/useMotion/useMotion'
 
 
-type EntranceVariant = 'rise' | 'expand'
-
 type EntranceViewProps = {
   isShown: boolean
   children?: ReactNode
-  index?: number
-  variant?: EntranceVariant
   style?: StyleProp<ViewStyle>
 }
 
-export function EntranceView({ children, index = 0, isShown, style, variant = 'rise' }: EntranceViewProps) {
+export function EntranceView({ children, isShown, style }: EntranceViewProps) {
   const motion = useMotion()
-  const progress = useSharedValue(0)
-  const hasEntered = useRef(false)
-  const isExpanding = variant === 'expand'
-  const startShift = isExpanding ? motion.expandShift : motion.entranceShift
-  const startScale = isExpanding ? motion.expandScale : 1
-  const duration = isExpanding ? motion.expandMs : motion.entranceMs
-  const delay = index * motion.staggerMs
-  const animatedStyle = useAnimatedStyle(() => {
-    const value = progress.get()
-
+  const shift = motion.entranceShift
+  const duration = motion.entranceMs
+  const [progress] = useState(() => nativeValue(0))
+  const [animatedStyle] = useState(() => {
     return {
-      opacity: value,
-      transform: [{ translateY: (1 - value) * startShift }, { scale: startScale + (1 - startScale) * value }],
+      opacity: progress,
+      transform: [
+        {
+          translateY: progress.interpolate({
+            inputRange: [0, 1],
+            outputRange: [shift, 0],
+          }),
+        },
+      ],
     }
   })
 
   useEffect(() => {
-    // The tab shows a screen before its focus reaches JS, so a hidden screen waits dimmed instead of empty.
     if (!isShown) {
-      if (hasEntered.current) {
-        progress.set(motion.returnFloor)
-      }
+      progress.setValue(motion.returnFloor)
 
       return
     }
 
-    // Only the first entrance staggers; a return lights the whole screen up at once.
-    const startDelay = hasEntered.current ? 0 : delay
+    const animation = Animated.timing(progress, {
+      duration,
+      easing: motion.easing,
+      toValue: 1,
+      useNativeDriver: true,
+    })
 
-    hasEntered.current = true
-    progress.set(withDelay(startDelay, withTiming(1, { duration, easing: motion.easing })))
-  }, [delay, duration, isShown, motion.easing, motion.returnFloor, progress])
+    animation.start()
+
+    return () => {
+      animation.stop()
+    }
+  }, [duration, isShown, motion.easing, motion.returnFloor, progress])
 
   return <Animated.View style={[style, animatedStyle]}>{children}</Animated.View>
 }
