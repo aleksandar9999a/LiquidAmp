@@ -1,7 +1,9 @@
 const contentsByPath = new Map<string, string>()
+const sizesByPath = new Map<string, number>()
 const directories = new Set<string>()
 const bookmarksPath = 'document/.liquidamp/bookmarks.json'
 const sessionPath = 'document/.liquidamp/session.json'
+let copies = 0
 
 class MockFile {
   private readonly path: string
@@ -18,14 +20,31 @@ class MockFile {
     return contentsByPath.has(this.path)
   }
 
+  get size() {
+    return sizesByPath.get(this.path) ?? 0
+  }
+
   create() {
     if (!contentsByPath.has(this.path)) {
       contentsByPath.set(this.path, '')
+      sizesByPath.set(this.path, 0)
     }
   }
 
   writeSync(contents: string) {
     contentsByPath.set(this.path, contents)
+    sizesByPath.set(this.path, contents.length)
+  }
+
+  delete() {
+    contentsByPath.delete(this.path)
+    sizesByPath.delete(this.path)
+  }
+
+  async copy(destination: MockFile) {
+    copies += 1
+    contentsByPath.set(destination.path, contentsByPath.get(this.path) ?? '')
+    sizesByPath.set(destination.path, sizesByPath.get(this.path) ?? 0)
   }
 
   textSync() {
@@ -65,6 +84,7 @@ export function bookmarksFileModule() {
     Directory: MockDirectory,
     File: MockFile,
     Paths: {
+      cache: 'cache',
       document: 'document',
     },
   }
@@ -72,7 +92,13 @@ export function bookmarksFileModule() {
 
 export function clearBookmarkFiles() {
   contentsByPath.clear()
+  sizesByPath.clear()
   directories.clear()
+  copies = 0
+}
+
+export function fileCopyCount() {
+  return copies
 }
 
 export function storedBookmarks() {
@@ -83,8 +109,9 @@ export function replaceBookmarksFile(raw: string) {
   contentsByPath.set(bookmarksPath, raw)
 }
 
-export function seedStoredFile(path: string) {
+export function seedStoredFile(path: string, size = 1) {
   contentsByPath.set(path, '')
+  sizesByPath.set(path, size)
 }
 
 export function storedSession() {

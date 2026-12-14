@@ -13,7 +13,13 @@ import { Playlist } from '../../types/playlist/playlist'
 import { PlaylistSort } from '../../types/playlistSort/playlistSort'
 
 
-const tone = (id: string, title: string, artist: string, album: string, duration: number): Track => {
+const tone = (
+  id: string,
+  title: string,
+  artist: string,
+  album: string,
+  duration: number,
+): Track => {
   return {
     id,
     title,
@@ -76,12 +82,6 @@ jest.mock('expo-file-system', () => {
   const mock = jest.requireActual('../../../data/dataSources/playlistsDataSource/playlistsFileMock')
 
   return mock.playlistsFileModule()
-})
-
-jest.mock('react-native-reanimated', () => {
-  const mock = jest.requireActual('../../../../player/data/dataSources/bookmarksDataSource/reanimatedMock')
-
-  return mock.reanimatedModule()
 })
 
 describe('playlistsService', () => {
@@ -279,10 +279,16 @@ describe('playlistsService', () => {
   })
 
   it('orders playlists by most recently edited', () => {
-    expect(sortedPlaylists(sortLists, PlaylistSort.Recent).map((playlist) => playlist.id)).toEqual(['bravo', 'alpha'])
+    expect(sortedPlaylists(sortLists, PlaylistSort.Recent).map((playlist) => playlist.id)).toEqual([
+      'bravo',
+      'alpha',
+    ])
   })
 
   it('orders playlists by name', () => {
-    expect(sortedPlaylists(sortLists, PlaylistSort.Name).map((playlist) => playlist.id)).toEqual(['alpha', 'bravo'])
+    expect(sortedPlaylists(sortLists, PlaylistSort.Name).map((playlist) => playlist.id)).toEqual([
+      'alpha',
+      'bravo',
+    ])
   })
 })

@@ -1,9 +1,9 @@
 // React
-import { useEffect } from 'react'
-import { StyleSheet } from 'react-native'
+import { useEffect, useState } from 'react'
+import { Animated, StyleSheet } from 'react-native'
 
-// Third-Party Libs
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+// Helpers
+import { nativeValue } from '../../../helpers/nativeValue/nativeValue'
 
 
 const fadeDuration = 180
@@ -14,19 +14,27 @@ type FadeFillViewProps = {
 }
 
 export function FadeFillView({ color = 'transparent', isVisible = false }: FadeFillViewProps) {
-  const opacity = useSharedValue(isVisible ? 1 : 0)
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      opacity: opacity.value,
-    }
-  })
+  const [opacity] = useState(() => nativeValue(isVisible ? 1 : 0))
 
   useEffect(() => {
-    opacity.set(withTiming(isVisible ? 1 : 0, { duration: fadeDuration }))
+    const animation = Animated.timing(opacity, {
+      duration: fadeDuration,
+      toValue: isVisible ? 1 : 0,
+      useNativeDriver: true,
+    })
+
+    animation.start()
+
+    return () => {
+      animation.stop()
+    }
   }, [isVisible, opacity])
 
   return (
-    <Animated.View pointerEvents="none" style={[styles.fill, { backgroundColor: color }, animatedStyle]} />
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.fill, { backgroundColor: color }, { opacity }]}
+    />
   )
 }
 

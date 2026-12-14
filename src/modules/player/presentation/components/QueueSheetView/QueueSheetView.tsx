@@ -1,13 +1,10 @@
 // React
 import { ReactNode, useEffect, useRef, useState } from 'react'
-import { GestureResponderEvent, LayoutChangeEvent, ScrollView, StyleSheet, View } from 'react-native'
+import { Animated, Easing, GestureResponderEvent, LayoutChangeEvent, ScrollView, StyleSheet, View } from 'react-native'
 
 // Modules
 import { GlassSurfaceView, GripView, LabelView, LcdPanelView, LcdTextView, SpanView, ToolButtonView, useMotion, useTheme } from '@/core'
 import { QueueRow, QueueRowView } from '../QueueRowView/QueueRowView'
-
-// Third-Party Libs
-import Animated, { Easing, SharedValue, useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated'
 
 
 export const queueSheetHeadHeight = 68
@@ -52,7 +49,7 @@ type QueueSheetViewProps = {
   onRowPress: (index: number) => void
   onSelect: () => void
   openTop: number
-  progress: SharedValue<number>
+  progress: Animated.Value
   removeLabel: string
   rows: QueueRow[]
   selectLabel: string
@@ -84,15 +81,36 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
   const dragVelocity = useRef(0)
   const isSettlingFromDrag = useRef(false)
   const isHeadDragging = useRef(false)
+  const progressNow = useRef(0)
   const travel = Math.max(0, sheetHeight - queueSheetHeadHeight)
   const isMeasured = sheetHeight > 0
   const canOvershoot = !motion.isReduced
-  const sheetStyle = useAnimatedStyle(() => {
+  const [sheetMotion, setSheetMotion] = useState(() => {
     return {
-      opacity: isMeasured ? 1 : 0,
-      transform: [{ translateY: (1 - progress.get()) * travel }],
+      travel,
+      translateY: progress.interpolate({
+        extrapolate: 'extend',
+        inputRange: [0, 1],
+        outputRange: [travel, 0],
+      }),
     }
   })
+
+  if (sheetMotion.travel !== travel) {
+    setSheetMotion({
+      travel,
+      translateY: progress.interpolate({
+        extrapolate: 'extend',
+        inputRange: [0, 1],
+        outputRange: [travel, 0],
+      }),
+    })
+  }
+
+  const sheetStyle = {
+    opacity: isMeasured ? 1 : 0,
+    transform: [{ translateY: sheetMotion.translateY }],
+  }
 
   useEffect(() => {
     // A drag already started the settle with the finger's speed, so the state change must not restart it.
@@ -103,11 +121,44 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
     }
 
     const target = isOpen ? 1 : 0
+    const animation = canOvershoot
+      ? Animated.spring(progress, {
+          damping: sheetSpring.damping,
+          mass: sheetSpring.mass,
+          stiffness: sheetSpring.stiffness,
+          toValue: target,
+          useNativeDriver: true,
+        })
+      : Animated.timing(progress, {
+          duration: sheetTiming.duration,
+          easing: sheetTiming.easing,
+          toValue: target,
+          useNativeDriver: true,
+        })
 
-    progress.set(canOvershoot ? withSpring(target, sheetSpring) : withTiming(target, sheetTiming))
+    animation.start()
+
+    return () => {
+      // A finger settle already owns the spring. Stopping here would freeze the sheet mid-swipe.
+      if (isSettlingFromDrag.current) {
+        return
+      }
+
+      animation.stop()
+    }
   }, [canOvershoot, isOpen, progress])
 
-  const stretchedProgress = (value: number) => {
+  useEffect(() => {
+    const id = progress.addListener(({ value }) => {
+      progressNow.current = value
+    })
+
+    return () => {
+      progress.removeListener(id)
+    }
+  }, [progress])
+
+  function stretchedProgress(value: number) {
     if (value > 1) {
       return 1 + rubberBand((value - 1) * travel, motion.stretchLimit) / travel
     }
@@ -119,7 +170,7 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
     return value
   }
 
-  const isOpenAfter = (drag: number, velocity: number) => {
+  function isOpenAfter(drag: number, velocity: number) {
     if (Math.abs(drag) < tapSlop) {
       return !isOpen
     }
@@ -140,19 +191,31 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
       return false
     }
 
-    return progress.get() > openThreshold
+    return progressNow.current > openThreshold
   }
 
-  const settle = (isNextOpen: boolean, velocity: number) => {
+  function settle(isNextOpen: boolean, velocity: number) {
     const target = isNextOpen ? 1 : 0
 
     if (!canOvershoot || travel <= 0) {
-      progress.set(withTiming(target, sheetTiming))
+      Animated.timing(progress, {
+        duration: sheetTiming.duration,
+        easing: sheetTiming.easing,
+        toValue: target,
+        useNativeDriver: true,
+      }).start()
 
       return
     }
 
-    progress.set(withSpring(target, { ...sheetSpring, velocity: (-velocity * millisecondsPerSecond) / travel }))
+    Animated.spring(progress, {
+      damping: sheetSpring.damping,
+      mass: sheetSpring.mass,
+      stiffness: sheetSpring.stiffness,
+      toValue: target,
+      useNativeDriver: true,
+      velocity: (-velocity * millisecondsPerSecond) / travel,
+    }).start()
   }
 
   function handleSheetLayout(event: LayoutChangeEvent) {
@@ -186,15 +249,12 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
     return false
   }
 
-  function handleGrant(event: GestureResponderEvent) {
-    gestureStartY.current = event.nativeEvent.pageY
-    gestureStartProgress.current = progress.get()
-    lastMoveY.current = event.nativeEvent.pageY
-    lastMoveTime.current = event.nativeEvent.timestamp
-    dragVelocity.current = 0
+  function writeProgress(value: number) {
+    progressNow.current = value
+    progress.setValue(value)
   }
 
-  function handleMove(event: GestureResponderEvent) {
+  function applyDrag(event: GestureResponderEvent) {
     if (travel <= 0) {
       return
     }
@@ -209,13 +269,13 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
 
     lastMoveY.current = pageY
     lastMoveTime.current = timestamp
-    progress.set(stretchedProgress(gestureStartProgress.current - drag / travel))
+    writeProgress(stretchedProgress(gestureStartProgress.current - drag / travel))
   }
 
-  function handleRelease(event: GestureResponderEvent) {
-    const isFlickFresh = event.nativeEvent.timestamp - lastMoveTime.current < flickWindowMs
+  function finishDrag(pageY: number, timestamp: number) {
+    const isFlickFresh = timestamp - lastMoveTime.current < flickWindowMs
     const velocity = isFlickFresh ? dragVelocity.current : 0
-    const isNextOpen = isOpenAfter(event.nativeEvent.pageY - gestureStartY.current, velocity)
+    const isNextOpen = isOpenAfter(pageY - gestureStartY.current, velocity)
 
     settle(isNextOpen, velocity)
 
@@ -223,6 +283,23 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
       isSettlingFromDrag.current = true
       onOpenChange(isNextOpen)
     }
+  }
+
+  function handleGrant(event: GestureResponderEvent) {
+    gestureStartY.current = event.nativeEvent.pageY
+    lastMoveY.current = event.nativeEvent.pageY
+    lastMoveTime.current = event.nativeEvent.timestamp
+    dragVelocity.current = 0
+    progress.stopAnimation()
+    gestureStartProgress.current = progressNow.current
+  }
+
+  function handleMove(event: GestureResponderEvent) {
+    applyDrag(event)
+  }
+
+  function handleRelease(event: GestureResponderEvent) {
+    finishDrag(event.nativeEvent.pageY, event.nativeEvent.timestamp)
   }
 
   function handleHeadGrant(event: GestureResponderEvent) {
@@ -296,7 +373,9 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
                 <View style={styles.upNext}>
                   <LabelView style={{ color: theme.color.amber }}>{upNextLabel}</LabelView>
 
-                  <LcdTextView numberOfLines={1} style={styles.upNextText}>{upNextText}</LcdTextView>
+                  <LcdTextView numberOfLines={1} style={styles.upNextText}>
+                    {upNextText}
+                  </LcdTextView>
 
                   <SpanView style={{ color: theme.color.textSecondary }}>{counterText}</SpanView>
                 </View>
@@ -318,11 +397,7 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
               </LcdPanelView>
 
               <View style={styles.footer}>
-                <ToolButtonView
-                  label={`+ ${addLabel}`}
-                  onPress={handleAdd}
-                  style={styles.tool}
-                />
+                <ToolButtonView label={`+ ${addLabel}`} onPress={handleAdd} style={styles.tool} />
 
                 <ToolButtonView
                   disabled={isRemoveDisabled}
@@ -338,11 +413,7 @@ export function QueueSheetView({ addLabel, areRowsDisabled = false, children, co
                   style={styles.tool}
                 />
 
-                <ToolButtonView
-                  label={miscLabel}
-                  onPress={handleMisc}
-                  style={styles.tool}
-                />
+                <ToolButtonView label={miscLabel} onPress={handleMisc} style={styles.tool} />
 
                 <LcdPanelView style={styles.total}>
                   <LcdTextView>{totalText}</LcdTextView>

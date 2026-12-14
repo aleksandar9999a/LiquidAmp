@@ -1,6 +1,6 @@
 // React
-import { ReactNode } from 'react'
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
+import { ReactNode, useState } from 'react'
+import { Animated, Easing, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 
 // UI
 import { GlassSurfaceFill, GlassSurfaceView } from '../GlassSurfaceView/GlassSurfaceView'
@@ -8,11 +8,11 @@ import { LabelView } from '../LabelView/LabelView'
 import { LedView } from '../LedView/LedView'
 import { PressableView } from '../PressableView/PressableView'
 
+// Helpers
+import { nativeValue } from '../../../helpers/nativeValue/nativeValue'
+
 // Types
 import { GlassMode } from '../../../domain/types/glassMode/glassMode'
-
-// Third-Party Libs
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated'
 
 // Hooks
 import { useMotion } from '../../hooks/useMotion/useMotion'
@@ -44,7 +44,7 @@ type ChipViewProps = {
 export function ChipView({ color, glassMode, icon, disabled, marked, active, label = '', ledColor, ledFaintColor, markedColor, onPress, selectedColor, style, surface }: ChipViewProps) {
   const theme = useTheme()
   const motion = useMotion()
-  const flash = useSharedValue(0)
+  const [flash] = useState(() => nativeValue(0))
   const isSelected = active === true
   const isAmber = marked === true
   const idleColor = color ?? theme.color.textSecondary
@@ -52,11 +52,7 @@ export function ChipView({ color, glassMode, icon, disabled, marked, active, lab
   const markColor = markedColor ?? theme.color.amber
   const led = ledColor ?? theme.color.lcd
   const ledDim = ledFaintColor ?? theme.color.lcdFaint
-  const flashStyle = useAnimatedStyle(() => {
-    return {
-      opacity: flash.get(),
-    }
-  })
+
   let labelColor = idleColor
 
   if (isAmber) {
@@ -67,12 +63,19 @@ export function ChipView({ color, glassMode, icon, disabled, marked, active, lab
 
   function handlePress() {
     if (isAmber) {
-      flash.set(
-        withSequence(
-          withTiming(flashPeak, { duration: motion.flashMs * flashRiseShare }),
-          withTiming(0, { duration: motion.flashMs * (1 - flashRiseShare), easing: Easing.out(Easing.quad) }),
-        ),
-      )
+      Animated.sequence([
+        Animated.timing(flash, {
+          duration: motion.flashMs * flashRiseShare,
+          toValue: flashPeak,
+          useNativeDriver: true,
+        }),
+        Animated.timing(flash, {
+          duration: motion.flashMs * (1 - flashRiseShare),
+          easing: Easing.out(Easing.quad),
+          toValue: 0,
+          useNativeDriver: true,
+        }),
+      ]).start()
     }
 
     onPress?.()
@@ -92,7 +95,10 @@ export function ChipView({ color, glassMode, icon, disabled, marked, active, lab
         style={styles.surface}
         surface={surface}
       >
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: markColor }, flashStyle]} />
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { backgroundColor: markColor, opacity: flash }]}
+        />
 
         <View style={styles.content}>
           {isAmber

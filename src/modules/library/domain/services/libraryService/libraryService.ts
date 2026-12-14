@@ -1,6 +1,6 @@
 // Modules
 import { MatchRange, Track } from '@/core'
-import { Bookmark, durationOf } from '@/player'
+import { Bookmark } from '@/player'
 
 // Helpers
 import { matchRanges } from '../../../helpers/matchRanges/matchRanges'
@@ -37,7 +37,7 @@ const recentAlbumCount = 4
 const recentBookmarkCount = 6
 const bitsPerByte = 8
 const bitsPerKilobit = 1000
-const currentTagsVersion = 1
+const currentTagsVersion = 2
 const ownWriteQuietMs = 500
 const contentScheme = 'content://'
 
@@ -313,21 +313,17 @@ function canKeep(existing: LibraryEntry | undefined, size: number): existing is 
 }
 
 async function entryFromFile(file: AudioFile, existing: LibraryEntry | undefined) {
+  const tags = await readTrackTags(uriFor(file.path))
   let duration = 0
 
   if (existing && existing.size === file.size) {
     duration = existing.duration
+  } else if (tags.duration) {
+    duration = tags.duration
   } else {
-    const probed = await durationOf(uriFor(file.path))
-
-    if (!probed) {
-      return undefined
-    }
-
-    duration = probed
+    return undefined
   }
 
-  const tags = await readTrackTags(uriFor(file.path))
   const names = titleFromFileName(file.name)
   const entry: LibraryEntry = {
     path: file.path,

@@ -18,7 +18,7 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 - `domain/types/` holds the module types. Each type is its own folder. `domain/services/` holds services. Each service is its own folder, with the implementation and its test beside it. A service controls the module.
 - A component or a screen does not import a service or a data source. A hook imports the service, reads the proxy it exports, and calls it. A hook that exists only for one component may sit beside that component.
 - `presentation/hooks/` holds hooks. `presentation/components/` holds components. A component lives in `presentation/components/NameView/NameView.tsx`. `presentation/screens/` holds screens. A screen lives in `presentation/screens/NameScreen/NameScreen.tsx`.
-- `src/modules/player/domain/services/playerService/` is the only folder that imports `expo-audio`.
+- `src/modules/player/domain/services/playerService/` is the only folder that imports `react-native-audio-api`.
 - Glass components in `src/modules/core/presentation/components/` are the only files that import `expo-glass-effect` and `expo-blur`.
 - A type that more than one module needs lives in `core/domain/types/`.
 
@@ -27,12 +27,12 @@ iOS and Android. No web. v1 is local files, playlists, and a library with search
 - `library` may call `player` and `core`. `playlists` may call `library`, `player`, and `core`. `library` never calls `playlists`.
 - `player` may call `core`. `core` imports no other module. `player` imports neither `library` nor `playlists`.
 - A screen passes translated strings into components. A core presentation component does not import localization.
-- A component or a screen calls a service through a hook. Screens do not import `expo-audio`.
+- A component or a screen calls a service through a hook. Screens do not import `react-native-audio-api`.
 
 ## Audio
 
-- Playback uses `expo-audio`, including background playback and lock screen controls.
-- The player instance and the queue live in module scope inside the player service, not in a React effect.
+- Playback uses `react-native-audio-api`, including background playback, the lock screen, and the spectrum.
+- The queue lives in module scope inside the player service, not in a React effect. `PlayerEngineView` in that folder mounts the audio element.
 - The player service writes playback state. UI reads that state from the player service.
 
 ## Glass

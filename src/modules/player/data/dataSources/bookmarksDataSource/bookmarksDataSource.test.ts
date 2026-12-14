@@ -19,12 +19,6 @@ jest.mock('expo-file-system', () => {
   return mock.bookmarksFileModule()
 })
 
-jest.mock('react-native-reanimated', () => {
-  const mock = jest.requireActual('./reanimatedMock')
-
-  return mock.reanimatedModule()
-})
-
 describe('bookmarksDataSource', () => {
   beforeEach(() => {
     clearBookmarkFiles()

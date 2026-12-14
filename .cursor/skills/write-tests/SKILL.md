@@ -22,7 +22,7 @@ A behavior change in a data source, a hook, or any other non-component module ge
 1. Import the public function or hook with a relative path. Each import is one line.
 2. `describe` names that unit. Each `it` states one behavior.
 3. A hook test uses `renderHook`. Do not render a component.
-4. Mock only the edge the unit calls: `expo-audio`, the filesystem, the clock, or the router. Leave Valtio and the unit real.
+4. Mock only the edge the unit calls: `react-native-audio-api`, the filesystem, the clock, or the router. Leave Valtio and the unit real.
 5. Run the unit test script. Do not treat a missing script as a pass.
 
 ## Skip

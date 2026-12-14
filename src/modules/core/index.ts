@@ -49,6 +49,7 @@ export { WallView } from './presentation/components/WallView/WallView'
 // Helpers
 export { appDataFile } from './helpers/appDataFile/appDataFile'
 export { coverSeedOf } from './helpers/coverSeedOf/coverSeedOf'
+export { nativeValue } from './helpers/nativeValue/nativeValue'
 export { pluralize } from './helpers/pluralize/pluralize'
 
 // Services

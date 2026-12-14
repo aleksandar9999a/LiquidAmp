@@ -19,7 +19,6 @@ import { act, renderHook } from '@testing-library/react-native'
 import { usePlayer } from './usePlayer'
 
 
-const tappedPosition = 2
 const lastIndex = 2
 const firstId = 'midnight-drive'
 const secondId = 'chrome-hearts'
@@ -59,22 +58,16 @@ function seedQueue() {
   playerState.queueIndex = 0
 }
 
-jest.mock('expo-audio', () => {
+jest.mock('react-native-audio-api', () => {
   const mock = jest.requireActual('../../../domain/services/playerService/playerServiceMock')
 
-  return mock.expoAudioModule()
+  return mock.audioApiModule()
 })
 
 jest.mock('expo-file-system', () => {
   const mock = jest.requireActual('../../../data/dataSources/bookmarksDataSource/bookmarksFileMock')
 
   return mock.bookmarksFileModule()
-})
-
-jest.mock('react-native-reanimated', () => {
-  const mock = jest.requireActual('../../../data/dataSources/bookmarksDataSource/reanimatedMock')
-
-  return mock.reanimatedModule()
 })
 
 describe('usePlayer', () => {
@@ -84,12 +77,14 @@ describe('usePlayer', () => {
     clearBookmarkFiles()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
     if (playerState.playbackState !== PlaybackState.Playing) {
       return
     }
 
-    pause()
+    await act(async () => {
+      pause()
+    })
   })
 
   it('returns no track and no bookmarks before a queue starts', async () => {
@@ -119,16 +114,6 @@ describe('usePlayer', () => {
     expect(result.current.playbackState).toBe(PlaybackState.Playing)
   })
 
-  it('shows the position after a seek', async () => {
-    const { result } = await renderHook(() => usePlayer())
-
-    await act(async () => {
-      await result.current.seek(tappedPosition)
-    })
-
-    expect(result.current.position).toBe(tappedPosition)
-  })
-
   it('shows the volume after a change', async () => {
     const { result } = await renderHook(() => usePlayer())
 
@@ -137,6 +122,20 @@ describe('usePlayer', () => {
     })
 
     expect(result.current.volume).toBe(0.3)
+  })
+
+  it('keeps the shown volume during a preview', async () => {
+    const { result } = await renderHook(() => usePlayer())
+
+    await act(async () => {
+      result.current.setVolume(0.8)
+    })
+
+    await act(async () => {
+      result.current.previewVolume(0.2)
+    })
+
+    expect(result.current.volume).toBe(0.8)
   })
 
   it('enables next while a tone follows', async () => {
@@ -275,19 +274,35 @@ describe('usePlayer', () => {
       result.current.playNext(fixtureTracks[2])
     })
 
-    expect(result.current.queue.map((track) => track.id)).toEqual([firstId, thirdId, secondId, thirdId])
+    expect(result.current.queue.map((track) => track.id)).toEqual([
+      firstId,
+      thirdId,
+      secondId,
+      thirdId,
+    ])
 
     await act(async () => {
       result.current.addToQueue(fixtureTracks[1])
     })
 
-    expect(result.current.queue.map((track) => track.id)).toEqual([firstId, thirdId, secondId, thirdId, secondId])
+    expect(result.current.queue.map((track) => track.id)).toEqual([
+      firstId,
+      thirdId,
+      secondId,
+      thirdId,
+      secondId,
+    ])
 
     await act(async () => {
       result.current.removeFromQueue([2])
     })
 
-    expect(result.current.queue.map((track) => track.id)).toEqual([firstId, thirdId, thirdId, secondId])
+    expect(result.current.queue.map((track) => track.id)).toEqual([
+      firstId,
+      thirdId,
+      thirdId,
+      secondId,
+    ])
     expect(result.current.queueIndex).toBe(0)
 
     await act(async () => {

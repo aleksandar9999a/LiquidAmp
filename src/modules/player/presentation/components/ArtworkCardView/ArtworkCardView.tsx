@@ -75,6 +75,8 @@ const styles = StyleSheet.create({
   artShadow: {
     aspectRatio: 1,
     height: '100%',
+    borderRadius: 16,
+    backgroundColor: 'rgba(0, 0, 0)',
     shadowColor: '#000000',
     shadowOffset: {
       height: 14,

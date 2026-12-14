@@ -46,10 +46,10 @@ export function LedView({ color, faintColor, active, size = 'regular', style }: 
 
 const styles = StyleSheet.create({
   led: {
-    shadowOffset: {
-      height: 0,
-      width: 0,
-    },
-    shadowRadius: 3,
+    // shadowOffset: {
+    //   height: 0,
+    //   width: 0,
+    // },
+    // shadowRadius: 3,
   },
 })

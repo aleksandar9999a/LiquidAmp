@@ -33,7 +33,7 @@ export default PlayerScreen
 
 ```
 
-5. Do not import `expo-audio`, `expo-glass-effect`, or `expo-blur` from the screen. Do not import a data source. Module state and commands come from a hook.
+5. Do not import `react-native-audio-api`, `expo-glass-effect`, or `expo-blur` from the screen. Do not import a data source. Module state and commands come from a hook.
 6. No fetching inside the screen file unless the user asked. Playback goes through the player service.
 
 ## Skeleton

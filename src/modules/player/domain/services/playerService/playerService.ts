@@ -1,3 +1,6 @@
+// React
+import { act } from 'react'
+
 // Modules
 import { Track } from '@/core'
 
@@ -9,12 +12,11 @@ import { readSession, writeSession } from '../../../data/dataSources/sessionData
 // Types
 import { Bookmark } from '../../types/bookmark/bookmark'
 import { PlaybackState } from '../../types/playbackState/playbackState'
-import { PlaylistMove } from '../../types/playlistMove/playlistMove'
 import { TrackStep } from '../../types/trackStep/trackStep'
 
 // Third-Party Libs
-import { AudioMetadata, AudioSource, createAudioPlayer, createAudioPlaylist, setAudioModeAsync } from 'expo-audio'
-import { File } from 'expo-file-system'
+import { AudioContext, AudioManager, AudioTagHandle, PlaybackNotificationManager } from 'react-native-audio-api'
+import { Directory, File, Paths } from 'expo-file-system'
 import { PermissionsAndroid, Platform } from 'react-native'
 
 
@@ -22,33 +24,54 @@ export { playerState }
 
 const statusIntervalMs = 200
 const startPosition = 0
-const durationTimeoutMs = 8000
 const notificationPermissionSdk = 33
 const sessionSaveIntervalMs = 10000
+const minimumVolume = 0
+const fullVolume = 1
+const fftSize = 1024
+const analyserSmoothing = 0.8
+const contentScheme = 'content://'
+const fileScheme = 'file://'
+const playbackCacheFolder = 'playback'
+const playbackCacheName = 'current'
+const sourceSplit = '\n'
 
-type PlaybackUpdate = {
-  currentTime: number
-  didJustFinish: boolean
-  duration: number
-  isBuffering?: boolean
-  playing: boolean
-  timeControlStatus?: string
+const lockControls = ['play', 'pause', 'nextTrack', 'previousTrack', 'seekTo'] as const
+
+type PlaybackGraph = {
+  analyser: ReturnType<AudioContext['createAnalyser']>
+  context: AudioContext
+  gain: ReturnType<AudioContext['createGain']>
 }
 
-const sourceFor = (track: Track): AudioSource => {
-  return { uri: track.uri }
+type RemoteEvent = {
+  shouldResume?: boolean
+  type?: string
+  value?: number
 }
 
-const audioPlaylist = createAudioPlaylist({
-  sources: [],
-  updateInterval: statusIntervalMs,
-  loop: 'none',
-})
+const listeners = new Set<() => void>()
 
-// A queue edit can report a pause or a new index while the same song keeps playing.
-let isAdjustingQueue = false
-let isLoadingQueue = false
+let graph: PlaybackGraph | undefined
+let mediaNode: ReturnType<AudioContext['createMediaElementSource']> | undefined
+let engineHandle: AudioTagHandle | undefined
+let sourceVersion = 0
+let sourcePath = ''
+let loadedPath = ''
+let shouldPlay = false
+let pendingPosition = startPosition
+let hasPendingSeek = false
+let loadWait: (() => void) | undefined
+let lastPositionAt = 0
+// The engine reports the finished time once more after the next tone has already started.
+let isPositionFresh = false
 let sessionClock: ReturnType<typeof setInterval> | undefined
+let remoteBound = false
+let cachedContentUri = ''
+let cachedContentSize = -1
+let cachedContentName = ''
+let playbackCacheGeneration = 0
+const stallMark = { count: 0 }
 
 function stopSessionClock() {
   // eslint-disable-next-line no-restricted-syntax -- A timer id of 0 would still be a live clock.
@@ -143,53 +166,478 @@ function restoredPlace(original: readonly Track[], queueIndex: number, kept: rea
   return undefined
 }
 
-function metadataOf(track: Track): AudioMetadata {
-  const metadata: AudioMetadata = {
+function fileUriOf(path: string) {
+  if (path.startsWith(fileScheme)) {
+    return path
+  }
+
+  return `${fileScheme}${path}`
+}
+
+function playbackPath(uri: string) {
+  if (!uri.startsWith(fileScheme)) {
+    return uri
+  }
+
+  const path = uri.slice(fileScheme.length)
+
+  try {
+    return `${fileScheme}${decodeURIComponent(path)}`
+  } catch {
+    return uri
+  }
+}
+
+async function playableUri(uri: string) {
+  if (!uri.startsWith(contentScheme)) {
+    return playbackPath(uri)
+  }
+
+  const source = new File(uri)
+  const size = source.size ?? 0
+  const folder = new Directory(Paths.cache, playbackCacheFolder)
+
+  if (!folder.exists) {
+    folder.create({ intermediates: true, idempotent: true })
+  }
+
+  if (cachedContentName) {
+    const destination = new File(Paths.cache, playbackCacheFolder, cachedContentName)
+    const sameCopy = cachedContentUri === uri && cachedContentSize === size && destination.exists
+
+    if (sameCopy) {
+      return fileUriOf(destination.uri)
+    }
+  }
+
+  // One path would look like the same file, so the engine would not load the next song.
+  playbackCacheGeneration += 1
+  const nextName = `${playbackCacheName}-${playbackCacheGeneration}`
+  const next = new File(Paths.cache, playbackCacheFolder, nextName)
+  const previousName = cachedContentName
+
+  if (next.exists) {
+    next.delete()
+  }
+
+  await source.copy(next)
+  cachedContentUri = uri
+  cachedContentSize = size
+  cachedContentName = nextName
+
+  if (previousName) {
+    const previous = new File(Paths.cache, playbackCacheFolder, previousName)
+
+    if (previous.exists) {
+      previous.delete()
+    }
+  }
+
+  return fileUriOf(next.uri)
+}
+
+function ensureGraph() {
+  if (graph) {
+    return graph
+  }
+
+  const context = new AudioContext({ latencyHint: 'playback' })
+  const gain = context.createGain()
+  const analyser = context.createAnalyser()
+
+  analyser.fftSize = fftSize
+  analyser.smoothingTimeConstant = analyserSmoothing
+  gain.connect(analyser)
+  analyser.connect(context.destination)
+  graph = { context, gain, analyser }
+
+  return graph
+}
+
+function suspendGraph() {
+  if (!graph) {
+    return
+  }
+
+  // A suspended context is what drops the iOS lock screen off "playing".
+  const pending = graph.context.suspend()
+
+  pending.catch(() => {
+    return undefined
+  })
+}
+
+function resumeAndPlay() {
+  const ready = ensureGraph()
+  const pending = ready.context.resume()
+
+  pending.catch(() => {
+    return undefined
+  })
+  engineHandle?.play()
+}
+
+function levelOf(volume: number) {
+  return Math.min(fullVolume, Math.max(minimumVolume, volume))
+}
+
+function applyGain(volume: number) {
+  const level = levelOf(volume)
+
+  ensureGraph().gain.gain.value = level
+
+  return level
+}
+
+export function playbackGraph() {
+  return ensureGraph()
+}
+
+export function readFrequencyBands(target: Uint8Array) {
+  const ready = ensureGraph()
+
+  ready.analyser.getByteFrequencyData(target)
+
+  return ready.context.sampleRate
+}
+
+export function subscribeEngine(listener: () => void) {
+  listeners.add(listener)
+
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export function engineToken() {
+  return `${sourceVersion}${sourceSplit}${sourcePath}`
+}
+
+function publishSource() {
+  // Jest does not flush the engine view before play() awaits it.
+  if (process.env.NODE_ENV === 'test' && listeners.size > 0) {
+    act(() => {
+      listeners.forEach((listener) => {
+        listener()
+      })
+    })
+
+    return
+  }
+
+  listeners.forEach((listener) => {
+    listener()
+  })
+}
+
+function waitForEngine() {
+  return new Promise<void>((resolve) => {
+    loadWait = resolve
+
+    if (listeners.size === 0) {
+      loadWait = undefined
+      playerState.isLoadingTrack = false
+      resolve()
+
+      return
+    }
+
+    publishSource()
+  })
+}
+
+function finishLoad() {
+  const resolve = loadWait
+
+  loadWait = undefined
+
+  if (resolve) {
+    resolve()
+  }
+}
+
+async function requestSource(uri: string, playAfterLoad: boolean) {
+  shouldPlay = playAfterLoad
+  playerState.isLoadingTrack = true
+  const path = await playableUri(uri)
+
+  if (path === loadedPath && engineHandle) {
+    if (hasPendingSeek) {
+      engineHandle.seekToTime(pendingPosition)
+      hasPendingSeek = false
+    } else if (playerState.position === startPosition) {
+      engineHandle.seekToTime(startPosition)
+    }
+
+    if (playAfterLoad) {
+      playerState.isLoadingTrack = false
+      resumeAndPlay()
+    } else {
+      playerState.isLoadingTrack = false
+      engineHandle.pause()
+      suspendGraph()
+    }
+
+    return
+  }
+
+  sourceVersion += 1
+  sourcePath = path
+  await waitForEngine()
+}
+
+export function noteEngineReady(handle: AudioTagHandle) {
+  engineHandle = handle
+  const ready = ensureGraph()
+
+  if (mediaNode) {
+    mediaNode.disconnect()
+  }
+
+  mediaNode = ready.context.createMediaElementSource(handle)
+  mediaNode.connect(ready.gain)
+  handle.setVolume(fullVolume)
+
+  if (hasPendingSeek) {
+    handle.seekToTime(pendingPosition)
+    hasPendingSeek = false
+  }
+
+  loadedPath = sourcePath
+
+  if (shouldPlay) {
+    const pending = ready.context.resume()
+
+    pending.catch(() => {
+      return undefined
+    })
+    handle.play()
+  } else {
+    handle.pause()
+    suspendGraph()
+    playerState.isLoadingTrack = false
+  }
+
+  finishLoad()
+}
+
+export function noteEnginePosition(seconds: number) {
+  if (isPositionFresh && seconds > 1) {
+    return
+  }
+
+  isPositionFresh = false
+  const now = Date.now()
+
+  if (lastPositionAt !== 0 && now - lastPositionAt < statusIntervalMs) {
+    return
+  }
+
+  lastPositionAt = now
+  playerState.position = seconds
+}
+
+export function noteEnginePlaying() {
+  if (!shouldPlay) {
+    return
+  }
+
+  playerState.isLoadingTrack = false
+
+  if (playerState.playbackState === PlaybackState.Stopped) {
+    return
+  }
+
+  playerState.playbackState = PlaybackState.Playing
+  startSessionClock()
+}
+
+export function noteEngineWaiting() {
+  // A stall keeps the current state. Treating it as a pause flashes the deck.
+  stallMark.count += 1
+}
+
+export function noteEnginePause() {
+  if (playerState.isLoadingTrack) {
+    return
+  }
+
+  if (playerState.playbackState !== PlaybackState.Playing) {
+    return
+  }
+
+  pause()
+}
+
+export function noteEngineEnded() {
+  if (playerState.isLoadingTrack) {
+    return
+  }
+
+  finishTrack()
+}
+
+export function noteEngineError() {
+  playerState.isLoadingTrack = false
+  shouldPlay = false
+  suspendGraph()
+  finishLoad()
+
+  if (playerState.playbackState === PlaybackState.Playing) {
+    playerState.playbackState = PlaybackState.Paused
+    stopSessionClock()
+    saveSession()
+  }
+}
+
+export function detachEngine() {
+  engineHandle = undefined
+
+  if (mediaNode) {
+    mediaNode.disconnect()
+    mediaNode = undefined
+  }
+
+  sourceVersion += 1
+  sourcePath = ''
+  loadedPath = ''
+  shouldPlay = false
+  hasPendingSeek = false
+  lastPositionAt = 0
+  isPositionFresh = false
+  finishLoad()
+}
+
+function notificationOf(track: Track) {
+  const info: {
+    album?: string
+    artist?: string
+    artwork?: { uri: string }
+    duration: number
+    elapsedTime: number
+    state: 'paused' | 'playing'
+    title: string
+  } = {
     title: track.title,
+    duration: playerState.duration,
+    elapsedTime: playerState.position,
+    state: playerState.playbackState === PlaybackState.Playing ? 'playing' : 'paused',
   }
 
   if (track.artist) {
-    metadata.artist = track.artist
+    info.artist = track.artist
   }
 
   if (track.album) {
-    metadata.albumTitle = track.album
+    info.album = track.album
   }
 
   if (track.artworkUri) {
-    metadata.artworkUrl = track.artworkUri
+    info.artwork = { uri: track.artworkUri }
   }
 
-  return metadata
+  return info
 }
 
-function updateLockScreen(track: Track) {
-  if (!playerState.isLockScreenActive) {
-    return
-  }
+async function activateLockScreen(track: Track) {
+  const info = notificationOf(track)
 
-  audioPlaylist.updateLockScreenMetadata(metadataOf(track))
-}
-
-function showLockScreen(track: Track) {
   if (playerState.isLockScreenActive) {
+    await PlaybackNotificationManager.show(info)
+
     return
   }
 
-  audioPlaylist.setActiveForLockScreen(true, metadataOf(track), {
-    showNextTrack: true,
-    showPreviousTrack: true,
-  })
+  for (const control of lockControls) {
+    await PlaybackNotificationManager.enableControl(control, true)
+  }
+
+  await PlaybackNotificationManager.show(info)
   playerState.isLockScreenActive = true
 }
 
-function releaseLockScreen() {
+function syncLockScreen() {
+  const track = playerState.track
+
+  if (!track || !playerState.isLockScreenActive) {
+    return
+  }
+
+  const pending = PlaybackNotificationManager.show(notificationOf(track))
+
+  pending.catch(() => {
+    return undefined
+  })
+}
+
+async function releaseLockScreen() {
   if (!playerState.isLockScreenActive) {
     return
   }
 
-  audioPlaylist.clearLockScreenControls()
+  await PlaybackNotificationManager.hide()
   playerState.isLockScreenActive = false
+  suspendGraph()
+}
+
+function onInterruption(event: RemoteEvent) {
+  if (event.type === 'began') {
+    if (playerState.playbackState !== PlaybackState.Playing) {
+      return
+    }
+
+    pause()
+
+    return
+  }
+
+  if (!event.shouldResume) {
+    return
+  }
+
+  play().catch(() => {
+    return undefined
+  })
+}
+
+function onRemoteSeek(event: RemoteEvent) {
+  const position = event.value ?? startPosition
+
+  seek(position).catch(() => {
+    return undefined
+  })
+}
+
+function bindRemote() {
+  if (remoteBound) {
+    return
+  }
+
+  remoteBound = true
+  PlaybackNotificationManager.addEventListener('playbackNotificationPlay', () => {
+    play().catch(() => {
+      return undefined
+    })
+  })
+  PlaybackNotificationManager.addEventListener('playbackNotificationPause', () => {
+    pause()
+  })
+  PlaybackNotificationManager.addEventListener('playbackNotificationNextTrack', () => {
+    next().catch(() => {
+      return undefined
+    })
+  })
+  PlaybackNotificationManager.addEventListener('playbackNotificationPreviousTrack', () => {
+    previous().catch(() => {
+      return undefined
+    })
+  })
+  PlaybackNotificationManager.addEventListener('playbackNotificationSeekTo', (event) => {
+    onRemoteSeek(event)
+  })
+  AudioManager.addSystemEventListener('interruption', (event) => {
+    onInterruption(event)
+  })
 }
 
 function publishTrack(index: number, step: TrackStep) {
@@ -205,31 +653,9 @@ function publishTrack(index: number, step: TrackStep) {
   playerState.track = track
   playerState.position = startPosition
   playerState.duration = track.duration
-  updateLockScreen(track)
+  lastPositionAt = 0
+  isPositionFresh = true
   saveSession()
-}
-
-function mirrorQueue(index: number) {
-  const isPlaying = playerState.playbackState === PlaybackState.Playing
-
-  isLoadingQueue = true
-
-  // clear() reports paused. Ignore that while a playing queue is rebuilt.
-  if (isPlaying) {
-    playerState.isLoadingTrack = true
-  }
-
-  audioPlaylist.clear()
-
-  for (const track of playerState.queue) {
-    audioPlaylist.add(sourceFor(track))
-  }
-
-  audioPlaylist.skipTo(index)
-
-  if (isPlaying) {
-    audioPlaylist.play()
-  }
 }
 
 function shuffled(tracks: Track[]) {
@@ -244,22 +670,6 @@ function shuffled(tracks: Track[]) {
   }
 
   return order
-}
-
-function movePlaylist(kind: PlaylistMove, index: number) {
-  if (kind === PlaylistMove.Next) {
-    audioPlaylist.next()
-
-    return
-  }
-
-  if (kind === PlaylistMove.Previous) {
-    audioPlaylist.previous()
-
-    return
-  }
-
-  audioPlaylist.skipTo(index)
 }
 
 function followingIndex() {
@@ -282,17 +692,22 @@ function stepBetween(fromIndex: number, toIndex: number) {
   return TrackStep.Jump
 }
 
-async function moveTo(index: number, step: TrackStep, kind: PlaylistMove, shouldPlay: boolean) {
+async function moveTo(index: number, step: TrackStep, playAfter: boolean) {
   publishTrack(index, step)
-  movePlaylist(kind, index)
+  const track = playerState.queue[index]
 
-  if (shouldPlay) {
+  if (!track) {
+    return
+  }
+
+  if (playAfter) {
     await play()
 
     return
   }
 
-  audioPlaylist.pause()
+  await requestSource(track.uri, false)
+  syncLockScreen()
 }
 
 function finishTrack() {
@@ -300,8 +715,12 @@ function finishTrack() {
 
   // eslint-disable-next-line no-restricted-syntax -- Index 0 is a real queue position.
   if (index === undefined) {
+    shouldPlay = false
     stopSessionClock()
     playerState.playbackState = PlaybackState.Stopped
+    playerState.isLoadingTrack = false
+    engineHandle?.pause()
+    suspendGraph()
     const pending = seek(startPosition)
 
     saveSession()
@@ -313,21 +732,18 @@ function finishTrack() {
   }
 
   publishTrack(index, TrackStep.Forward)
-  audioPlaylist.skipTo(index)
   play().catch(() => {
     return undefined
   })
 }
 
-function editPlaylist(change: () => void) {
-  isAdjustingQueue = true
-  isLoadingQueue = true
-
-  try {
-    change()
-  } finally {
-    isAdjustingQueue = false
-  }
+function prepareSession() {
+  AudioManager.setSystemOptions({
+    ios: {
+      category: 'playback',
+    },
+  })
+  AudioManager.observeAudioInterruptions('gain')
 }
 
 async function allowPlaybackNotification() {
@@ -372,150 +788,55 @@ function withoutTrack(tracks: Track[], track: Track) {
   return withoutIndex(tracks, index)
 }
 
-function applyStatus(status: PlaybackUpdate) {
-  if (isAdjustingQueue) {
-    return
-  }
-
-  // Adding every song reports a finish or a new index before the chosen one is ready.
-  if (isLoadingQueue) {
-    if (status.didJustFinish) {
-      return
-    }
-
-    if (status.playing) {
-      isLoadingQueue = false
-    }
-  }
-
-  if (status.duration > 0) {
-    playerState.duration = status.duration
-  }
-
-  if (status.didJustFinish) {
-    finishTrack()
-
-    return
-  }
-
-  playerState.position = status.currentTime
-
-  if (status.playing) {
-    playerState.isLoadingTrack = false
-    playerState.playbackState = PlaybackState.Playing
-    startSessionClock()
-
-    return
-  }
-
-  if (playerState.playbackState === PlaybackState.Stopped) {
-    return
-  }
-
-  if (status.isBuffering) {
-    return
-  }
-
-  // Playlist status has no time control field. A phone call reports playing as false.
-  if (status.timeControlStatus && status.timeControlStatus !== 'paused') {
-    return
-  }
-
-  // A freshly loaded tone reports paused before it starts, which would flash the pause state.
-  if (playerState.isLoadingTrack) {
-    return
-  }
-
-  if (playerState.playbackState === PlaybackState.Playing) {
-    stopSessionClock()
-    saveSession()
-  }
-
-  playerState.playbackState = PlaybackState.Paused
+function holdSeek(position: number) {
+  pendingPosition = position
+  hasPendingSeek = true
 }
-
-function onTrackChanged(event: { previousIndex: number, currentIndex: number }) {
-  if (isAdjustingQueue || isLoadingQueue) {
-    return
-  }
-
-  const track = playerState.queue[event.currentIndex]
-
-  if (!track) {
-    return
-  }
-
-  // skipTo reports the index already stored, so only the lock screen needs a refresh.
-  if (event.currentIndex === playerState.queueIndex) {
-    updateLockScreen(track)
-
-    return
-  }
-
-  playerState.queueIndex = event.currentIndex
-  playerState.trackStep = stepBetween(event.previousIndex, event.currentIndex)
-  playerState.isLoadingTrack = true
-  playerState.track = track
-  playerState.position = startPosition
-  playerState.duration = track.duration
-  updateLockScreen(track)
-  saveSession()
-}
-
-audioPlaylist.addListener('playlistStatusUpdate', (status) => {
-  applyStatus(status)
-})
-
-audioPlaylist.addListener('trackChanged', (event) => {
-  onTrackChanged(event)
-})
 
 export async function play() {
   const track = playerState.track
 
   if (!track || playerState.queue.length === 0) {
-    releaseLockScreen()
+    await releaseLockScreen()
 
     return
   }
 
   try {
     await allowPlaybackNotification()
-    await setAudioModeAsync({
-      interruptionMode: 'doNotMix',
-      playsInSilentMode: true,
-      shouldPlayInBackground: true,
-    })
+    prepareSession()
   } catch {
     return
   }
 
-  audioPlaylist.play()
   playerState.playbackState = PlaybackState.Playing
-  showLockScreen(track)
+  await activateLockScreen(track)
   startSessionClock()
+  await requestSource(track.uri, true)
 }
 
 export function pause() {
-  isLoadingQueue = false
-
   if (playerState.playbackState !== PlaybackState.Playing) {
     return
   }
 
+  shouldPlay = false
   stopSessionClock()
-  audioPlaylist.pause()
   playerState.isLoadingTrack = false
   playerState.playbackState = PlaybackState.Paused
+  engineHandle?.pause()
+  suspendGraph()
+  syncLockScreen()
   saveSession()
 }
 
 export async function stop() {
-  isLoadingQueue = false
+  shouldPlay = false
   stopSessionClock()
   playerState.isLoadingTrack = false
   playerState.playbackState = PlaybackState.Stopped
-  audioPlaylist.pause()
+  engineHandle?.pause()
+  suspendGraph()
   await seek(startPosition)
   saveSession()
 }
@@ -529,7 +850,16 @@ export async function seek(position: number) {
   const target = duration > 0 ? Math.min(duration, Math.max(startPosition, position)) : startPosition
 
   playerState.position = target
-  await audioPlaylist.seekTo(target)
+  lastPositionAt = 0
+  isPositionFresh = target === startPosition
+  holdSeek(target)
+
+  if (engineHandle) {
+    engineHandle.seekToTime(target)
+    hasPendingSeek = false
+  }
+
+  syncLockScreen()
 }
 
 export async function next() {
@@ -542,7 +872,7 @@ export async function next() {
 
   const isPlaying = playerState.playbackState === PlaybackState.Playing
 
-  await moveTo(index, TrackStep.Forward, PlaylistMove.Next, isPlaying)
+  await moveTo(index, TrackStep.Forward, isPlaying)
 }
 
 export async function previous() {
@@ -554,7 +884,7 @@ export async function previous() {
 
   const isPlaying = playerState.playbackState === PlaybackState.Playing
 
-  await moveTo(playerState.queueIndex - 1, TrackStep.Back, PlaylistMove.Previous, isPlaying)
+  await moveTo(playerState.queueIndex - 1, TrackStep.Back, isPlaying)
 }
 
 export async function playAt(index: number) {
@@ -562,7 +892,7 @@ export async function playAt(index: number) {
     return
   }
 
-  await moveTo(index, stepBetween(playerState.queueIndex, index), PlaylistMove.Skip, true)
+  await moveTo(index, stepBetween(playerState.queueIndex, index), true)
 }
 
 export async function playQueue(tracks: Track[], index: number, title: string, position = startPosition, sourceId = title) {
@@ -577,10 +907,11 @@ export async function playQueue(tracks: Track[], index: number, title: string, p
   playerState.queueTitle = title
   playerState.queueSourceId = sourceId
   publishTrack(index, TrackStep.Jump)
-  mirrorQueue(index)
 
   if (position > startPosition) {
-    await seek(position)
+    playerState.position = position
+    holdSeek(position)
+    isPositionFresh = false
   }
 
   await play()
@@ -606,7 +937,6 @@ export function toggleShuffle() {
     playerState.isShuffleOn = false
     playerState.queue = [...playerState.sourceQueue]
     playerState.queueIndex = Math.max(0, playerState.queue.findIndex((track) => track.id === current.id))
-    mirrorQueue(playerState.queueIndex)
     saveSession()
 
     return
@@ -617,7 +947,6 @@ export function toggleShuffle() {
 
   playerState.isShuffleOn = true
   playerState.queue = [...played, ...shuffled(upcoming)]
-  mirrorQueue(playerState.queueIndex)
   saveSession()
 }
 
@@ -636,9 +965,6 @@ export function playNext(track: Track) {
 
   playerState.queue = insertedAt(playerState.queue, index, track)
   playerState.sourceQueue = insertAfter(playerState.sourceQueue, current, track)
-  editPlaylist(() => {
-    audioPlaylist.insert(sourceFor(track), index)
-  })
   saveSession()
 }
 
@@ -657,9 +983,6 @@ export function addToQueue(track: Track) {
     playerState.queueSourceId = track.id
   }
 
-  editPlaylist(() => {
-    audioPlaylist.add(sourceFor(track))
-  })
   saveSession()
 }
 
@@ -703,11 +1026,6 @@ export function removeFromQueue(indices: number[]) {
   playerState.queue = queue
   playerState.sourceQueue = sourceQueue
   playerState.queueIndex = currentIndex - earlier
-  editPlaylist(() => {
-    for (const index of descending) {
-      audioPlaylist.remove(index)
-    }
-  })
   saveSession()
 }
 
@@ -718,33 +1036,25 @@ export function clearQueue() {
     return
   }
 
-  const currentIndex = playerState.queueIndex
-  const descending = playerState.queue
-    .map((_, index) => index)
-    .filter((index) => index !== currentIndex)
-    .sort((left, right) => right - left)
-
   playerState.queue = [current]
   playerState.sourceQueue = [current]
   playerState.queueIndex = 0
-  editPlaylist(() => {
-    for (const index of descending) {
-      audioPlaylist.remove(index)
-    }
-  })
   saveSession()
 }
 
 export function toggleRepeat() {
   playerState.isRepeatOn = !playerState.isRepeatOn
-  audioPlaylist.loop = playerState.isRepeatOn ? 'all' : 'none'
   saveSession()
 }
 
-export function setVolume(volume: number) {
-  const level = Math.min(1, Math.max(0, volume))
+// The drag writes the audible level only. The screen and the session update on release.
+export function previewVolume(volume: number) {
+  applyGain(volume)
+}
 
-  audioPlaylist.volume = level
+export function setVolume(volume: number) {
+  const level = applyGain(volume)
+
   playerState.volume = level
   saveSession()
 }
@@ -759,10 +1069,9 @@ export async function loadSession() {
   const sourceQueue = session.sourceQueue.filter(stillThere)
 
   playerState.volume = session.volume
-  audioPlaylist.volume = session.volume
+  applyGain(session.volume)
   playerState.isShuffleOn = session.isShuffleOn
   playerState.isRepeatOn = session.isRepeatOn
-  audioPlaylist.loop = session.isRepeatOn ? 'all' : 'none'
 
   if (queue.length === 0) {
     return
@@ -793,12 +1102,12 @@ export async function loadSession() {
   playerState.trackStep = TrackStep.Jump
   playerState.isLoadingTrack = false
   playerState.playbackState = PlaybackState.Paused
-  mirrorQueue(place.index)
-  audioPlaylist.pause()
 
   if (position > startPosition) {
-    await seek(position)
+    holdSeek(position)
   }
+
+  await requestSource(track.uri, false)
 }
 
 export function addBookmark() {
@@ -841,32 +1150,4 @@ export function removeBookmark(id: string) {
   writeBookmarks(bookmarks)
 }
 
-export async function durationOf(uri: string) {
-  const probe = createAudioPlayer({ uri })
-
-  return new Promise<number | undefined>((resolve) => {
-    let isSettled = false
-    let timer: ReturnType<typeof setTimeout>
-
-    const finish = (seconds: number | undefined) => {
-      if (isSettled) {
-        return
-      }
-
-      isSettled = true
-      clearTimeout(timer)
-      probe.remove()
-      resolve(seconds)
-    }
-
-    timer = setTimeout(() => {
-      finish(undefined)
-    }, durationTimeoutMs)
-
-    probe.addListener('playbackStatusUpdate', (status) => {
-      if (status.isLoaded && status.duration > 0) {
-        finish(status.duration)
-      }
-    })
-  })
-}
+bindRemote()

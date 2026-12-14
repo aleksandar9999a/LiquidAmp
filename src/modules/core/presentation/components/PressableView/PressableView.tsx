@@ -1,25 +1,19 @@
 // React
-import { ReactNode } from 'react'
-import { Pressable, StyleProp, ViewStyle } from 'react-native'
+import { ReactNode, useState } from 'react'
+import { Animated, Pressable, StyleProp, ViewStyle } from 'react-native'
 
-// Third-Party Libs
-import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated'
+// Helpers
+import { nativeValue } from '../../../helpers/nativeValue/nativeValue'
 
 
 const pressedScale = 0.96
 const pressedOpacity = 0.82
-// Tension 220 and friction 7, in the stiffness and damping Reanimated expects.
+// Tension 220 and friction 7, converted to the stiffness and damping a spring takes.
 const springDamping = 22
 const springMass = 1
 const springStiffness = 881.8
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable)
-
-const springConfig = {
-  damping: springDamping,
-  mass: springMass,
-  stiffness: springStiffness,
-}
 
 type PressableViewProps = {
   accessibilityLabel?: string
@@ -32,24 +26,42 @@ type PressableViewProps = {
 }
 
 export function PressableView({ accessibilityLabel = '', children, disabled, onLongPress, selected, onPress, style }: PressableViewProps) {
-  const pressed = useSharedValue(0)
-  const animatedStyle = useAnimatedStyle(() => {
+  const [pressed] = useState(() => nativeValue(0))
+  const [animatedStyle] = useState(() => {
     return {
-      opacity: interpolate(pressed.value, [0, 1], [1, pressedOpacity]),
+      opacity: pressed.interpolate({
+        inputRange: [0, 1],
+        outputRange: [1, pressedOpacity],
+      }),
       transform: [
         {
-          scale: interpolate(pressed.value, [0, 1], [1, pressedScale]),
+          scale: pressed.interpolate({
+            inputRange: [0, 1],
+            outputRange: [1, pressedScale],
+          }),
         },
       ],
     }
   })
 
   function handlePressIn() {
-    pressed.set(withSpring(1, springConfig))
+    Animated.spring(pressed, {
+      damping: springDamping,
+      mass: springMass,
+      stiffness: springStiffness,
+      toValue: 1,
+      useNativeDriver: true,
+    }).start()
   }
 
   function handlePressOut() {
-    pressed.set(withSpring(0, springConfig))
+    Animated.spring(pressed, {
+      damping: springDamping,
+      mass: springMass,
+      stiffness: springStiffness,
+      toValue: 0,
+      useNativeDriver: true,
+    }).start()
   }
 
   return (
@@ -58,9 +70,7 @@ export function PressableView({ accessibilityLabel = '', children, disabled, onL
       accessibilityRole="button"
       accessibilityState={
         // eslint-disable-next-line no-restricted-syntax -- False is a chosen state. A missing value leaves it unset.
-        selected === undefined
-          ? { disabled }
-          : { disabled, selected }
+        selected === undefined ? { disabled } : { disabled, selected }
       }
       disabled={disabled}
       onLongPress={onLongPress}

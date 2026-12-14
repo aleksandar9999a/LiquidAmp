@@ -37,11 +37,16 @@
       ],
       "expo-asset",
       [
-        "expo-audio",
+        "react-native-audio-api",
         {
-          "enableBackgroundPlayback": true,
-          "microphonePermission": false,
-          "recordAudioAndroid": false
+          "iosBackgroundMode": true,
+          "androidForegroundService": true,
+          "androidFSTypes": ["mediaPlayback"],
+          "androidPermissions": [
+            "android.permission.FOREGROUND_SERVICE",
+            "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+            "android.permission.POST_NOTIFICATIONS"
+          ]
         }
       ]
     ],

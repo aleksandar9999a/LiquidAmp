@@ -26,7 +26,6 @@ import { useLibrary } from '../../hooks/useLibrary/useLibrary'
 
 const circleIconSize = 20
 const numberDigits = 2
-const maxStaggerIndex = 6
 const segmentOrder = [LibrarySegment.Songs, LibrarySegment.Albums, LibrarySegment.Artists, LibrarySegment.Bookmarks]
 
 const rowNumber = (index: number) => {
@@ -183,7 +182,7 @@ export function LibraryScreen() {
           </ScrollView>
         </EntranceView>
 
-        <EntranceView index={1} isShown={isFocused}>
+        <EntranceView isShown={isFocused}>
           <SectionHeaderView
             link={library.isNewest ? dict.newest : dict.aToZ}
             onLinkPress={handleToggleSongOrder}
@@ -231,10 +230,9 @@ export function LibraryScreen() {
 
     return (
       <View style={styles.albumGrid}>
-        {library.albums.map((album, index) => (
+        {library.albums.map((album) => (
           <EntranceView
             key={album.id}
-            index={Math.min(index, maxStaggerIndex)}
             isShown={isFocused}
             style={styles.albumCell}
           >
@@ -326,7 +324,6 @@ export function LibraryScreen() {
               {pads.map((pad, index) => (
                 <EntranceView
                   key={pad.bookmark.id}
-                  index={Math.min(index, maxStaggerIndex)}
                   isShown={isFocused}
                   style={styles.padCell}
                 >

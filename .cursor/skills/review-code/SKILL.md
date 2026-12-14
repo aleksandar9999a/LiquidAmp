@@ -12,7 +12,7 @@ Review the change against the `code-standards` skill and `.cursor/rules/`. Repor
 - `switch`, `any`, `!`, `const enum`
 - `import type`, `import { type ... }`, default export outside `src/app/`, an `index.ts` outside a module root, an `@/` import from inside the same module, or an `@/` import that is not `@/<moduleName>`
 - A `src/app/` file, other than `_layout.tsx`, that does more than default-export one screen
-- `expo-audio` imported outside `src/modules/player/domain/services/playerService/`
+- `react-native-audio-api` imported outside `src/modules/player/domain/services/playerService/`
 - Presentation importing `data/dataSources`. Module state is read through the service
 - `expo-glass-effect` or `expo-blur` imported outside a glass component in `src/modules/core/presentation/components/`
 - `core` importing another module, or `player` importing `library` or `playlists`

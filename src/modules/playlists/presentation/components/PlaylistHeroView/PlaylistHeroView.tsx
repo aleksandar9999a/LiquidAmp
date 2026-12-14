@@ -3,18 +3,26 @@ import { StyleSheet, View } from 'react-native'
 
 // Modules
 import { CircleButtonView, GlassSurfaceView, H2View, LabelView, LcdPanelView, LcdTextView, LedView, PrimaryButtonView, SmallView, primaryLabelColor, useTheme, SymbolIconView } from '@/core'
-import { SpectrumBarsView } from '@/player'
+import { SpectrumBarsView, padTime, usePlaybackTime } from '@/player'
+
+// UI
 import { MosaicView } from '../MosaicView/MosaicView'
 
-// Third-Party Libs
-import { SharedValue } from 'react-native-reanimated'
+// Types
+import { PlaylistProgress } from '../../../domain/types/playlistProgress/playlistProgress'
 
 
 const primaryIconSize = 15
 const shuffleIconSize = 17
+const spectrumBarCount = 8
 const spectrumWidth = 54
 const spectrumHeight = 16
 const percent = 100
+const counterDigits = 2
+
+const counter = (value: number) => {
+  return `${value}`.padStart(counterDigits, '0')
+}
 
 type MosaicCover = {
   seed: string
@@ -22,26 +30,33 @@ type MosaicCover = {
 }
 
 type PlaylistHeroViewProps = {
-  counterText: string
+  covers: readonly MosaicCover[]
   eyebrow: string
+  isFocused: boolean
   isPlaying: boolean
-  levels: SharedValue<number[]>
   meta: string
   name: string
   onShuffle: () => void
   onToggle: () => void
   pauseLabel: string
-  peaks: SharedValue<number[]>
   playLabel: string
-  covers: readonly MosaicCover[]
-  progress: number
+  progressAt: (position: number) => PlaylistProgress | undefined
   shuffleLabel: string
-  timeText: string
 }
 
-export function PlaylistHeroView({ counterText, covers, eyebrow, isPlaying, levels, meta, name, onShuffle, onToggle, pauseLabel, peaks, playLabel, progress, shuffleLabel, timeText }: PlaylistHeroViewProps) {
+export function PlaylistHeroView({ covers, eyebrow, isFocused, isPlaying, meta, name, onShuffle, onToggle, pauseLabel, playLabel, progressAt, shuffleLabel }: PlaylistHeroViewProps) {
   const theme = useTheme()
-  const progressWidth = `${Math.min(1, Math.max(0, progress)) * percent}%` as const
+  const playback = usePlaybackTime()
+  const progress = progressAt(playback.position)
+
+  if (!progress) {
+    return null
+  }
+
+  const ratio = progress.total > 0 ? progress.elapsed / progress.total : 0
+  const progressWidth = `${Math.min(1, Math.max(0, ratio)) * percent}%` as const
+  const counterText = `${counter(progress.trackNumber)}/${counter(progress.trackCount)}`
+  const timeText = `${padTime(progress.elapsed)}/${padTime(progress.total)}`
 
   return (
     <GlassSurfaceView style={styles.hero}>
@@ -55,9 +70,13 @@ export function PlaylistHeroView({ counterText, covers, eyebrow, isPlaying, leve
             <LabelView style={{ color: theme.color.amber }}>{eyebrow}</LabelView>
           </View>
 
-          <H2View numberOfLines={1} style={styles.name}>{name}</H2View>
+          <H2View numberOfLines={1} style={styles.name}>
+            {name}
+          </H2View>
 
-          <SmallView numberOfLines={1} style={[styles.meta, { color: theme.color.textSecondary }]}>{meta}</SmallView>
+          <SmallView numberOfLines={1} style={[styles.meta, { color: theme.color.textSecondary }]}>
+            {meta}
+          </SmallView>
 
           <View style={styles.actions}>
             <PrimaryButtonView
@@ -92,15 +111,25 @@ export function PlaylistHeroView({ counterText, covers, eyebrow, isPlaying, leve
         <LcdTextView>{counterText}</LcdTextView>
 
         <View style={styles.bar}>
-          <View style={[styles.barFill, { backgroundColor: theme.color.lcd, shadowColor: theme.color.lcd, width: progressWidth }]} />
+          <View
+            style={[
+              styles.barFill,
+              {
+                backgroundColor: theme.color.lcd,
+                shadowColor: theme.color.lcd,
+                width: progressWidth,
+              },
+            ]}
+          />
         </View>
 
         <LcdTextView>{timeText}</LcdTextView>
 
         <SpectrumBarsView
+          barCount={spectrumBarCount}
           height={spectrumHeight}
-          levels={levels}
-          peaks={peaks}
+          isActive={isPlaying}
+          isFocused={isFocused}
           size="mini"
           width={spectrumWidth}
         />

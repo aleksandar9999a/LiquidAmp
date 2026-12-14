@@ -7,12 +7,10 @@ import { LcdPanelView, LcdTextView, MarqueeView, PressableView, SevenSegmentView
 // UI
 import { SpectrumBarsView } from '../SpectrumBarsView/SpectrumBarsView'
 
-// Third-Party Libs
-import { SharedValue } from 'react-native-reanimated'
-
 
 const digitHeight = 34
 const stateIconSize = 11
+const spectrumBarCount = 16
 const spectrumWidth = 146
 const spectrumHeight = 48
 const bitrateUnit = 'kbps'
@@ -23,13 +21,13 @@ export type DeckStateIcon = 'play.fill' | 'pause.fill' | 'stop.fill'
 type DeckLcdViewProps = {
   bitrateText: string
   bookmarkText: string
+  isActive: boolean
+  isFocused: boolean
   isScrolling: boolean
   isStereo: boolean
-  levels: SharedValue<number[]>
   marqueeText: string
   monoLabel: string
   onTimePress: () => void
-  peaks: SharedValue<number[]>
   sampleRateText: string
   stateIcon: DeckStateIcon
   stereoLabel: string
@@ -38,34 +36,30 @@ type DeckLcdViewProps = {
   trackText: string
 }
 
-export function DeckLcdView({ bitrateText, bookmarkText, isScrolling, isStereo, levels, marqueeText, monoLabel, onTimePress, peaks, sampleRateText, stateIcon, stereoLabel, timeLabel, timeText, trackText }: DeckLcdViewProps) {
+export function DeckLcdView({ bitrateText, bookmarkText, isActive, isFocused, isScrolling, isStereo, marqueeText, monoLabel, onTimePress, sampleRateText, stateIcon, stereoLabel, timeLabel, timeText, trackText }: DeckLcdViewProps) {
   const theme = useTheme()
   const litIndicator = { color: theme.color.lcd }
-  const faintIndicator = { color: theme.color.lcdFaint, textShadowColor: 'transparent' }
+  const faintIndicator = {
+    color: theme.color.lcdFaint,
+    // textShadowColor: 'transparent'
+  }
 
   return (
     <LcdPanelView style={styles.lcd}>
       <View style={styles.left}>
-        <PressableView
-          accessibilityLabel={timeLabel}
-          onPress={onTimePress}
-          style={styles.time}
-        >
-          <View style={[styles.stateIcon, { shadowColor: theme.color.lcd }]}>
-            <SymbolIconView
-              name={stateIcon}
-              size={stateIconSize}
-              tintColor={theme.color.lcd}
-            />
+        <PressableView accessibilityLabel={timeLabel} onPress={onTimePress} style={styles.time}>
+          <View style={styles.stateIcon}>
+            <SymbolIconView name={stateIcon} size={stateIconSize} tintColor={theme.color.lcd} />
           </View>
 
           <SevenSegmentView height={digitHeight} text={timeText} />
         </PressableView>
 
         <SpectrumBarsView
+          barCount={spectrumBarCount}
           height={spectrumHeight}
-          levels={levels}
-          peaks={peaks}
+          isActive={isActive}
+          isFocused={isFocused}
           width={spectrumWidth}
         />
       </View>
@@ -77,13 +71,17 @@ export function DeckLcdView({ bitrateText, bookmarkText, isScrolling, isStereo, 
           <View style={styles.metaBox}>
             <LcdTextView>{bitrateText}</LcdTextView>
 
-            <LcdTextView style={[styles.metaUnit, { color: theme.color.lcdDim }]}>{bitrateUnit}</LcdTextView>
+            <LcdTextView style={[styles.metaUnit, { color: theme.color.lcdDim }]}>
+              {bitrateUnit}
+            </LcdTextView>
           </View>
 
           <View style={styles.metaBox}>
             <LcdTextView>{sampleRateText}</LcdTextView>
 
-            <LcdTextView style={[styles.metaUnit, { color: theme.color.lcdDim }]}>{sampleRateUnit}</LcdTextView>
+            <LcdTextView style={[styles.metaUnit, { color: theme.color.lcdDim }]}>
+              {sampleRateUnit}
+            </LcdTextView>
           </View>
         </View>
 
@@ -144,12 +142,6 @@ const styles = StyleSheet.create({
   },
   stateIcon: {
     paddingTop: 3,
-    shadowOffset: {
-      height: 0,
-      width: 0,
-    },
-    shadowOpacity: 0.7,
-    shadowRadius: 3,
   },
   time: {
     alignItems: 'flex-start',

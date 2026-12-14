@@ -32,9 +32,10 @@ const monoChannelMode = 3
 const pngMimeType = 'image/png'
 const jpegMimeType = 'image/jpeg'
 const pngSignature = [0x89, 0x50, 0x4e, 0x47]
-const mp4aChannelsOffset = 24
-const mp4aRateOffset = 32
-const mp4aEntryBytes = 36
+const sampleEntryChannelsOffset = 24
+const sampleEntryRateOffset = 32
+const sampleEntryBytes = 36
+const audioEntryTypes = ['mp4a', 'alac']
 
 const textItemKeys: Record<string, 'title' | 'artist' | 'album' | 'year'> = {
   '\u00a9nam': 'title',
@@ -44,6 +45,35 @@ const textItemKeys: Record<string, 'title' | 'artist' | 'album' | 'year'> = {
 }
 
 const containerTypes = ['moov', 'trak', 'mdia', 'minf', 'stbl', 'udta', 'ilst', 'meta']
+
+const mpegHeaderBytes = 4
+const xingFramesFlag = 0x1
+const layerI = 3
+const layerIII = 1
+const mpeg1 = 3
+const samplesLayerI = 384
+const samplesFrame = 1152
+const samplesMpeg2LayerIII = 576
+const sideInfoMpeg1Stereo = 32
+const sideInfoMpeg1Mono = 17
+const sideInfoMpeg2Stereo = 17
+const sideInfoMpeg2Mono = 9
+const bitsPerByte = 8
+const streamInfoSampleBit = 108
+const streamInfoSampleBits = 36
+const streamInfoSampleBytes = 18
+
+const mpegBitrateKbps: Record<string, readonly number[]> = {
+  '0-1': [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+  '0-2': [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+  '0-3': [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+  '2-1': [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+  '2-2': [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160],
+  '2-3': [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256],
+  '3-1': [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320],
+  '3-2': [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384],
+  '3-3': [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448],
+}
 
 const mpegRates: Record<number, readonly number[]> = {
   0: [11025, 12000, 8000],
@@ -268,7 +298,79 @@ function applyFrame(id: string, frame: Uint8Array, tags: TrackTags) {
   }
 }
 
-function findMpeg(bytes: Uint8Array) {
+function readBits(bytes: Uint8Array, start: number, width: number) {
+  let value = 0
+
+  for (let bit = 0; bit < width; bit += 1) {
+    const at = start + bit
+    const index = Math.floor(at / 8)
+    const mask = 1 << (7 - (at % 8))
+
+    value *= 2
+
+    if ((bytes[index] ?? 0) & mask) {
+      value += 1
+    }
+  }
+
+  return value
+}
+
+type MpegFrame = {
+  bitrateIndex: number
+  channels: number
+  index: number
+  layer: number
+  sampleRate: number
+  version: number
+}
+
+function samplesInFrame(version: number, layer: number) {
+  if (layer === layerI) {
+    return samplesLayerI
+  }
+
+  if (version !== mpeg1 && layer === layerIII) {
+    return samplesMpeg2LayerIII
+  }
+
+  return samplesFrame
+}
+
+function sideInfoBytes(version: number, channels: number) {
+  if (version === mpeg1) {
+    return channels === 1 ? sideInfoMpeg1Mono : sideInfoMpeg1Stereo
+  }
+
+  return channels === 1 ? sideInfoMpeg2Mono : sideInfoMpeg2Stereo
+}
+
+function durationOfFrame(bytes: Uint8Array, frame: MpegFrame, fileSize: number) {
+  const samples = samplesInFrame(frame.version, frame.layer)
+  const side = sideInfoBytes(frame.version, frame.channels)
+  const marker = frame.index + mpegHeaderBytes + side
+
+  if (marker + 12 <= bytes.byteLength) {
+    const id = ascii(bytes, marker, 4)
+    const flags = uint32(bytes, marker + 4)
+    const frames = uint32(bytes, marker + 8)
+
+    if ((id === 'Xing' || id === 'Info') && (flags & xingFramesFlag) !== 0 && frames > 0 && frame.sampleRate > 0) {
+      return (frames * samples) / frame.sampleRate
+    }
+  }
+
+  const table = mpegBitrateKbps[`${frame.version}-${frame.layer}`]
+  const bitrate = (table?.[frame.bitrateIndex] ?? 0) * 1000
+
+  if (bitrate <= 0 || fileSize <= 0) {
+    return 0
+  }
+
+  return (fileSize * bitsPerByte) / bitrate
+}
+
+function findMpeg(bytes: Uint8Array): MpegFrame | undefined {
   for (let index = 0; index + 3 < bytes.byteLength; index += 1) {
     if (bytes[index] !== 0xff || (bytes[index + 1] & 0xe0) !== 0xe0) {
       continue
@@ -286,8 +388,12 @@ function findMpeg(bytes: Uint8Array) {
     }
 
     return {
-      sampleRate: rates[rateIndex],
+      bitrateIndex: bitrate,
       channels: channelMode === monoChannelMode ? 1 : 2,
+      index,
+      layer,
+      sampleRate: rates[rateIndex],
+      version,
     }
   }
 
@@ -310,6 +416,11 @@ async function readMpeg(source: ByteSource, tags: TrackTags, start: number) {
     if (found) {
       tags.sampleRate = found.sampleRate
       tags.channels = found.channels
+      const duration = durationOfFrame(window, found, source.size())
+
+      if (duration > 0) {
+        tags.duration = duration
+      }
 
       return
     }
@@ -399,15 +510,29 @@ function indexOfAscii(bytes: Uint8Array, text: string) {
   return -1
 }
 
+function audioEntryMarker(body: Uint8Array) {
+  let found = -1
+
+  for (const type of audioEntryTypes) {
+    const marker = indexOfAscii(body, type)
+
+    if (marker >= 4 && (found < 0 || marker < found)) {
+      found = marker
+    }
+  }
+
+  return found
+}
+
 async function readStsd(source: ByteSource, tags: TrackTags, start: number, end: number) {
   const length = end - start
 
-  if (length < mp4aEntryBytes) {
+  if (length < sampleEntryBytes) {
     return
   }
 
   const body = await source.bytesAt(start, length)
-  const marker = indexOfAscii(body, 'mp4a')
+  const marker = audioEntryMarker(body)
 
   if (marker < 4) {
     return
@@ -415,12 +540,12 @@ async function readStsd(source: ByteSource, tags: TrackTags, start: number, end:
 
   const entry = marker - 4
 
-  if (entry + mp4aEntryBytes > body.byteLength) {
+  if (entry + sampleEntryBytes > body.byteLength) {
     return
   }
 
-  const channels = (body[entry + mp4aChannelsOffset] << 8) | body[entry + mp4aChannelsOffset + 1]
-  const sampleRate = (body[entry + mp4aRateOffset] << 8) | body[entry + mp4aRateOffset + 1]
+  const channels = (body[entry + sampleEntryChannelsOffset] << 8) | body[entry + sampleEntryChannelsOffset + 1]
+  const sampleRate = (body[entry + sampleEntryRateOffset] << 8) | body[entry + sampleEntryRateOffset + 1]
 
   if (sampleRate && !tags.sampleRate) {
     tags.sampleRate = sampleRate
@@ -540,7 +665,9 @@ async function walkMp4(source: ByteSource, tags: TrackTags, start: number, end: 
 
     const itemKey = textItemKeys[type] ? type : ''
 
-    if (itemKey || type === 'covr') {
+    if (type === 'mvhd') {
+      applyMvhd(await source.bytesAt(payloadStart, Math.min(next, end) - payloadStart), tags)
+    } else if (itemKey || type === 'covr') {
       await readItem(source, tags, type, payloadStart, Math.min(next, end))
     } else if (type === 'stsd') {
       await readStsd(source, tags, payloadStart, Math.min(next, end))
@@ -566,6 +693,28 @@ async function readMp4(source: ByteSource, tags: TrackTags) {
   await walkMp4(source, tags, 0, source.size())
 }
 
+function applyMvhd(body: Uint8Array, tags: TrackTags) {
+  if (body.byteLength < 20) {
+    return
+  }
+
+  const version = body[0]
+  let timescale = 0
+  let duration = 0
+
+  if (version === 0) {
+    timescale = uint32(body, 12)
+    duration = uint32(body, 16)
+  } else if (version === 1 && body.byteLength >= 32) {
+    timescale = uint32(body, 20)
+    duration = uint32(body, 24) * 2 ** 32 + uint32(body, 28)
+  }
+
+  if (timescale > 0 && duration > 0) {
+    tags.duration = duration / timescale
+  }
+}
+
 function applyStreamInfo(body: Uint8Array, tags: TrackTags) {
   if (body.byteLength < streamInfoRateBytes) {
     return
@@ -580,6 +729,16 @@ function applyStreamInfo(body: Uint8Array, tags: TrackTags) {
 
   if (channels) {
     tags.channels = channels
+  }
+
+  if (body.byteLength < streamInfoSampleBytes || !sampleRate) {
+    return
+  }
+
+  const samples = readBits(body, streamInfoSampleBit, streamInfoSampleBits)
+
+  if (samples > 0) {
+    tags.duration = samples / sampleRate
   }
 }
 
@@ -748,7 +907,11 @@ async function fillTags(handle: FileHandle, tags: TrackTags) {
 
   if (kind.byteLength >= 4 && ascii(kind, 0, 4) === 'fLaC') {
     await readFlac(source, tags)
+
+    return
   }
+
+  await readMpeg(source, tags, 0)
 }
 
 export async function readTrackTags(uri: string): Promise<TrackTags> {

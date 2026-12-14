@@ -5,18 +5,21 @@ import { StyleSheet, View } from 'react-native'
 import { LabelView, SliderView, useTheme } from '@/core'
 
 
-const centeredBalance = 0.5
 const meterLocations = [0, 0.7, 0.88, 1] as const
 
 type MixerViewProps = {
-  balanceLabel: string
   onVolumeChange: (volume: number) => void
+  onVolumePreview: (volume: number) => void
   volume: number
   volumeLabel: string
 }
 
-export function MixerView({ balanceLabel, onVolumeChange, volume, volumeLabel }: MixerViewProps) {
+export function MixerView({ onVolumeChange, onVolumePreview, volume, volumeLabel }: MixerViewProps) {
   const theme = useTheme()
+
+  function handleCancel() {
+    onVolumePreview(volume)
+  }
 
   return (
     <View style={styles.mix}>
@@ -28,25 +31,12 @@ export function MixerView({ balanceLabel, onVolumeChange, volume, volumeLabel }:
           fillColors={[theme.color.meterGreen, theme.color.meterYellow, theme.color.meterOrange, theme.color.meterRed]}
           fillLocations={meterLocations}
           fillMode="fixed"
-          onChange={onVolumeChange}
+          onCancel={handleCancel}
+          onChange={onVolumePreview}
           onRelease={onVolumeChange}
           size="mix"
           style={styles.volume}
           value={volume}
-        />
-      </View>
-
-      <View style={styles.balanceGroup}>
-        <LabelView style={{ color: theme.color.textSecondary }}>{balanceLabel}</LabelView>
-
-        <SliderView
-          accessibilityLabel={balanceLabel}
-          disabled
-          fillColors={[theme.color.groove, theme.color.groove]}
-          hasCenterMark
-          size="mix"
-          style={styles.balance}
-          value={centeredBalance}
         />
       </View>
     </View>
@@ -54,9 +44,6 @@ export function MixerView({ balanceLabel, onVolumeChange, volume, volumeLabel }:
 }
 
 const styles = StyleSheet.create({
-  balance: {
-    width: 80,
-  },
   balanceGroup: {
     alignItems: 'center',
     flexDirection: 'row',

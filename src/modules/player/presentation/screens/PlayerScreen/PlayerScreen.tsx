@@ -1,9 +1,9 @@
 // React
 import { useEffect, useState } from 'react'
-import { Alert, StyleSheet, View } from 'react-native'
+import { Alert, Animated, StyleSheet, View } from 'react-native'
 
 // Modules
-import { ArtworkWallView, BottomScrimView, ChipView, CircleButtonView, EntranceView, GlassSurfaceView, SwapKind, SymbolIconView, SymbolName, TitleBarView, TopBarView, TransportButtonView, coverSeedOf, useLocalization, useTheme } from '@/core'
+import { ArtworkWallView, BottomScrimView, ChipView, CircleButtonView, EntranceView, GlassSurfaceView, SwapKind, SymbolIconView, SymbolName, TitleBarView, TopBarView, TransportButtonView, coverSeedOf, nativeValue, useLocalization, useTheme } from '@/core'
 
 // UI
 import { ArtworkCardView } from '../../components/ArtworkCardView/ArtworkCardView'
@@ -24,19 +24,17 @@ import { TrackStep } from '../../../domain/types/trackStep/trackStep'
 
 // Third-Party Libs
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 // Hooks
+import { usePlaybackTime } from '../../hooks/usePlaybackTime/usePlaybackTime'
 import { usePlayer } from '../../hooks/usePlayer/usePlayer'
-import { useSpectrum } from '../../hooks/useSpectrum/useSpectrum'
 
 
 const transportIconSize = 21
 const brandIconSize = 13
 const circleIconSize = 20
 const markIconSize = 12
-const spectrumBarCount = 16
 const counterDigits = 2
 const kilohertz = 1000
 const sinkDistance = 24
@@ -74,16 +72,40 @@ export function PlayerScreen() {
   const isFocused = useIsFocused()
   const params = useLocalSearchParams<{ from?: string }>()
   const player = usePlayer()
+  const time = usePlaybackTime()
   const [isRemainingShown, setIsRemainingShown] = useState(false)
   const [isSelecting, setIsSelecting] = useState(false)
   const [selectedIndices, setSelectedIndices] = useState<number[]>([])
   const isOpenedFromMini = params.from === miniPlayerSource
-  const entranceVariant = isOpenedFromMini ? 'expand' : 'rise'
   const [isSheetOpen, setIsSheetOpen] = useState(false)
-  const sheetProgress = useSharedValue(0)
+  const [sheetProgress] = useState(() => nativeValue(0))
+  const [deckStyle] = useState(() => {
+    return {
+      opacity: sheetProgress.interpolate({
+        extrapolate: 'clamp',
+        inputRange: [0, 1],
+        outputRange: [1, 0],
+      }),
+      transform: [
+        {
+          translateY: sheetProgress.interpolate({
+            extrapolate: 'clamp',
+            inputRange: [0, 1],
+            outputRange: [0, sinkDistance],
+          }),
+        },
+        {
+          scale: sheetProgress.interpolate({
+            extrapolate: 'clamp',
+            inputRange: [0, 1],
+            outputRange: [1, 1 - sinkScale],
+          }),
+        },
+      ],
+    }
+  })
   const isPlaying = player.playbackState === PlaybackState.Playing
   const isPaused = player.playbackState === PlaybackState.Paused
-  const spectrum = useSpectrum(spectrumBarCount, isPlaying)
   const track = player.track
   const hasTrack = player.hasTrack
   const coverSeed = track ? coverSeedOf(track) : emptyCoverSeed
@@ -97,16 +119,41 @@ export function PlayerScreen() {
   const trackNumber = player.queueIndex + 1
   // eslint-disable-next-line no-restricted-syntax -- Index 0 is the first track in the queue.
   const nextTrack = player.nextIndex === undefined ? undefined : player.queue[player.nextIndex]
-  const upNextText = nextTrack ? `${(player.nextIndex ?? 0) + 1}. ${artistLabel(nextTrack.artist)} - ${nextTrack.title}` : ''
-  const queueCounter = hasTrack ? `${counter(trackNumber)}/${counter(player.queue.length)}` : `${unknownValue}/${unknownValue}`
-  const durationOf = (index: number, duration: number) => (index === player.queueIndex ? player.duration : duration)
-  const elapsedBefore = player.queue.slice(0, player.queueIndex).reduce((sum, queued, index) => sum + durationOf(index, queued.duration), 0)
-  const queueLength = player.queue.reduce((sum, queued, index) => sum + durationOf(index, queued.duration), 0)
-  const timeText = !hasTrack ? emptyTime : isRemainingShown ? `-${formatTime(player.duration - player.position)}` : padTime(player.position)
-  const cardTag = track?.album && track.year ? `${track.album} · ${track.year}` : track ? artistLabel(track.artist) : ''
-  const marqueeLine = track ? marqueeText(trackNumber, artistLabel(track.artist), track.title, player.duration) : localization.dict.nothingPlaying
+  const upNextText = nextTrack
+    ? `${(player.nextIndex ?? 0) + 1}. ${artistLabel(nextTrack.artist)} - ${nextTrack.title}`
+    : ''
+  const queueCounter = hasTrack
+    ? `${counter(trackNumber)}/${counter(player.queue.length)}`
+    : `${unknownValue}/${unknownValue}`
+  const durationOf = (index: number, duration: number) =>
+    index === player.queueIndex ? time.duration : duration
+  const elapsedBefore = player.queue
+    .slice(0, player.queueIndex)
+    .reduce((sum, queued, index) => sum + durationOf(index, queued.duration), 0)
+  const queueLength = player.queue.reduce(
+    (sum, queued, index) => sum + durationOf(index, queued.duration),
+    0,
+  )
+  const timeText = !hasTrack
+    ? emptyTime
+    : isRemainingShown
+      ? `-${formatTime(time.duration - time.position)}`
+      : padTime(time.position)
+  const cardTag =
+    track?.album && track.year
+      ? `${track.album} · ${track.year}`
+      : track
+        ? artistLabel(track.artist)
+        : ''
+  const marqueeLine = track
+    ? marqueeText(trackNumber, artistLabel(track.artist), track.title, time.duration)
+    : localization.dict.nothingPlaying
   const bookmarkPositions = player.bookmarks.map((bookmark) => bookmark.position)
-  const bookmarkLine = player.bookmarks.map((bookmark) => `${formatTime(bookmark.position)} ${localization.dict.mark} ${bookmark.number}`).join(' · ')
+  const bookmarkLine = player.bookmarks
+    .map(
+      (bookmark) => `${formatTime(bookmark.position)} ${localization.dict.mark} ${bookmark.number}`,
+    )
+    .join(' · ')
   const queueRows: QueueRow[] = player.queue.map((queued, index) => {
     return {
       key: `${queued.id}-${index}`,
@@ -116,15 +163,6 @@ export function PlayerScreen() {
       durationText: formatTime(durationOf(index, queued.duration)),
       isCurrent: index === player.queueIndex,
       isSelected: selectedIndices.includes(index),
-    }
-  })
-  const fadeStyle = useAnimatedStyle(() => {
-    // The sheet stretches past its ends, while the deck stops at full fade.
-    const amount = Math.min(1, Math.max(0, sheetProgress.get()))
-
-    return {
-      opacity: 1 - amount,
-      transform: [{ translateY: amount * sinkDistance }, { scale: 1 - amount * sinkScale }],
     }
   })
 
@@ -204,13 +242,7 @@ export function PlayerScreen() {
   }
 
   function transportIcon(name: SymbolName) {
-    return (
-      <SymbolIconView
-        name={name}
-        size={transportIconSize}
-        tintColor={theme.color.text}
-      />
-    )
+    return <SymbolIconView name={name} size={transportIconSize} tintColor={theme.color.text} />
   }
 
   return (
@@ -238,7 +270,7 @@ export function PlayerScreen() {
           rows={queueRows}
           selectLabel={localization.dict.select}
           title={`${localization.dict.playlist} · ${player.queueTitle}`}
-          totalText={`${padTime(elapsedBefore + player.position)}/${padTime(queueLength)}`}
+          totalText={`${padTime(elapsedBefore + time.position)}/${padTime(queueLength)}`}
           upNextLabel={localization.dict.upNext}
           upNextText={upNextText}
         >
@@ -268,12 +300,8 @@ export function PlayerScreen() {
               />
             </TopBarView>
 
-            <Animated.View style={[styles.card, fadeStyle]}>
-              <EntranceView
-                isShown={isFocused}
-                style={styles.fill}
-                variant={entranceVariant}
-              >
+            <Animated.View style={[styles.card, deckStyle]}>
+              <EntranceView isShown={isFocused} style={styles.fill}>
                 <ArtworkCardView
                   expandLabel={localization.dict.fullScreen}
                   seed={coverSeed}
@@ -284,24 +312,24 @@ export function PlayerScreen() {
               </EntranceView>
             </Animated.View>
 
-            <Animated.View style={fadeStyle}>
-              <EntranceView
-                index={1}
-                isShown={isFocused}
-                variant={entranceVariant}
-              >
+            <Animated.View style={deckStyle}>
+              <EntranceView isShown={isFocused}>
                 <GlassSurfaceView style={styles.deck}>
                   <DeckLcdView
                     bitrateText={track?.bitrate ? `${track.bitrate}` : unknownValue}
                     bookmarkText={`${localization.dict.bookmarkShort} ${player.bookmarks.length}`}
+                    isActive={isPlaying}
+                    isFocused={isFocused}
                     isScrolling={isPlaying}
                     isStereo={(track?.channels ?? 2) > 1}
-                    levels={spectrum.levels}
-                    peaks={spectrum.peaks}
                     marqueeText={marqueeLine}
                     monoLabel={localization.dict.mono}
                     onTimePress={handleTimePress}
-                    sampleRateText={track?.sampleRate ? `${Math.round(track.sampleRate / kilohertz)}` : unknownValue}
+                    sampleRateText={
+                      track?.sampleRate
+                        ? `${Math.round(track.sampleRate / kilohertz)}`
+                        : unknownValue
+                    }
                     stateIcon={stateIconByPlayback[player.playbackState]}
                     stereoLabel={localization.dict.stereo}
                     timeLabel={localization.dict.timeMode}
@@ -312,17 +340,17 @@ export function PlayerScreen() {
                   <SeekBarView
                     key={track ? track.id : emptyCoverSeed}
                     accessibilityLabel={localization.dict.seek}
-                    duration={player.duration}
+                    duration={time.duration}
                     isGliding={isPlaying}
                     marks={bookmarkPositions}
                     middleText={bookmarkLine}
                     onSeek={player.seek}
-                    position={player.position}
+                    position={time.position}
                   />
 
                   <MixerView
-                    balanceLabel={localization.dict.balance}
                     onVolumeChange={player.setVolume}
+                    onVolumePreview={player.previewVolume}
                     volume={player.volume}
                     volumeLabel={localization.dict.volume}
                   />

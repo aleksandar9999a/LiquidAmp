@@ -43,11 +43,17 @@ export function SearchScreen() {
   const [scope, setScope] = useState(SearchScope.All)
   const dict = localization.dict
   const currentTrackId = player.track?.id ?? ''
-  const pads = library.bookmarkPads(player.allBookmarks, library.songs, currentTrackId, BookmarkFilter.All)
+  const pads = library.bookmarkPads(
+    player.allBookmarks,
+    library.songs,
+    currentTrackId,
+    BookmarkFilter.All,
+  )
   const results = library.searchLibrary(query, library.songs, library.albums, pads, dict.mark)
   const foundSongs = results.songs.map((hit) => hit.song)
   const hasQuery = query.trim().length > 0
-  const hitCount = results.songs.length + results.albums.length + results.artists.length + results.marks.length
+  const hitCount =
+    results.songs.length + results.albums.length + results.artists.length + results.marks.length
 
   const isShown = (target: SearchScope) => {
     return scope === SearchScope.All || scope === target
@@ -76,7 +82,9 @@ export function SearchScreen() {
         seed: album.title,
         uri: album.artworkUri,
         isRound: false,
-        meta: album.year ? `${dict.album} · ${album.artist} · ${album.year}` : `${dict.album} · ${album.artist}`,
+        meta: album.year
+          ? `${dict.album} · ${album.artist} · ${album.year}`
+          : `${dict.album} · ${album.artist}`,
       }
     }
 
@@ -223,7 +231,7 @@ export function SearchScreen() {
 
     return (
       <ReflowView style={styles.section}>
-        <EntranceView index={1} isShown={isFocused}>
+        <EntranceView isShown={isFocused}>
           {scope === SearchScope.Songs
             ? (
               <SectionHeaderView title={songsTitle} />
@@ -237,7 +245,7 @@ export function SearchScreen() {
             )
           }
 
-          <LcdPanelView canReflow style={styles.songList}>
+          <LcdPanelView style={styles.songList}>
             {results.songs.map((hit, index) => (
               <ReflowView key={hit.song.id}>
                 <SongRowView
@@ -268,7 +276,7 @@ export function SearchScreen() {
 
     return (
       <ReflowView style={styles.section}>
-        <EntranceView index={2} isShown={isFocused}>
+        <EntranceView isShown={isFocused}>
           <SectionHeaderView title={`${dict.albums} · ${results.albums.length}`} />
 
           <ScrollView
@@ -301,7 +309,7 @@ export function SearchScreen() {
 
     return (
       <ReflowView style={styles.section}>
-        <EntranceView index={3} isShown={isFocused}>
+        <EntranceView isShown={isFocused}>
           <SectionHeaderView title={`${dict.artists} · ${results.artists.length}`} />
 
           <GlassSurfaceView style={styles.artistList}>
@@ -331,7 +339,7 @@ export function SearchScreen() {
 
     return (
       <ReflowView style={styles.section}>
-        <EntranceView index={4} isShown={isFocused}>
+        <EntranceView isShown={isFocused}>
           <SectionHeaderView title={`${dict.marks} · ${results.marks.length}`} />
 
           <View style={styles.pads}>
@@ -343,7 +351,11 @@ export function SearchScreen() {
                   jumpLabel={dict.jump}
                   name={hit.name}
                   onPress={handleMarkPress}
-                  progress={hit.pad.track.duration > 0 ? hit.pad.bookmark.position / hit.pad.track.duration : 0}
+                  progress={
+                    hit.pad.track.duration > 0
+                      ? hit.pad.bookmark.position / hit.pad.track.duration
+                      : 0
+                  }
                   seed={coverSeedOf(hit.pad.track)}
                   subtitle={`${hit.pad.track.title} · ${hit.pad.track.artist ? hit.pad.track.artist : dict.unknownArtist}`}
                   uri={hit.pad.track.artworkUri}
@@ -361,7 +373,9 @@ export function SearchScreen() {
     if (!hasQuery) {
       return (
         <EntranceView isShown={isFocused}>
-          <PView style={[styles.message, { color: theme.color.textSecondary }]}>{library.songs.length > 0 ? dict.searchHint : dict.libraryEmpty}</PView>
+          <PView style={[styles.message, { color: theme.color.textSecondary }]}>
+            {library.songs.length > 0 ? dict.searchHint : dict.libraryEmpty}
+          </PView>
         </EntranceView>
       )
     }
@@ -369,7 +383,9 @@ export function SearchScreen() {
     if (hitCount === 0) {
       return (
         <EntranceView isShown={isFocused}>
-          <PView style={[styles.message, { color: theme.color.textSecondary }]}>{`${dict.noResults} “${query.trim()}”`}</PView>
+          <PView
+            style={[styles.message, { color: theme.color.textSecondary }]}
+          >{`${dict.noResults} “${query.trim()}”`}</PView>
         </EntranceView>
       )
     }
